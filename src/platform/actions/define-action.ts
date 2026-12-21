@@ -14,6 +14,8 @@ export type ActionSpec<I, O> = {
   module?: ModuleKey;
   /** Optional automatic audit row; handlers needing before/after call recordAudit themselves. */
   audit?: { action: string; entity: string };
+  /** Write allowed while READ_ONLY (never while SUSPENDED): only for what gets a company out of read-only, e.g. declaring a payment. */
+  allowWhenReadOnly?: boolean;
   handler: (args: { ctx: RequestContext; input: I; tx: Tx }) => Promise<O>;
 };
 
@@ -37,7 +39,8 @@ export async function runAction<I, O>(spec: ActionSpec<I, O>, ctx: RequestContex
 }
 
 async function runActionInner<I, O>(spec: ActionSpec<I, O>, ctx: RequestContext, raw: unknown): Promise<ActionResult<O>> {
-  if ((ctx.tenantStatus === "READ_ONLY" || ctx.tenantStatus === "SUSPENDED") && !isReadAction(spec.permission)) {
+  const blocked = ctx.tenantStatus === "SUSPENDED" || (ctx.tenantStatus === "READ_ONLY" && !spec.allowWhenReadOnly);
+  if (blocked && !isReadAction(spec.permission)) {
     return fail("READ_ONLY");
   }
   if (!can(ctx.permissions, spec.permission)) return fail("FORBIDDEN");

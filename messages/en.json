@@ -127,7 +127,12 @@
     "trial_days_range": "Between 1 and 90 days.",
     "reason_required": "Give a reason (at least 5 characters).",
     "platform_settings_missing": "Fill in the platform profile first (ICE, RIB…): no invoice can be issued without it.",
-    "invoice_not_cancellable": "Only an issued invoice with no validated payment can be cancelled by credit note."
+    "invoice_not_cancellable": "Only an issued invoice with no validated payment can be cancelled by credit note.",
+    "reference_required": "Enter the transfer reference or the cheque number.",
+    "amount_positive": "The amount must be greater than zero.",
+    "date_future": "The date cannot be in the future.",
+    "invoice_not_payable": "This invoice is no longer payable (paid or cancelled).",
+    "payment_already_decided": "This payment was already validated or rejected."
   },
   "dashboard": {
     "title": "Dashboard",

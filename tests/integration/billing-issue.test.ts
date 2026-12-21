@@ -22,10 +22,8 @@ beforeAll(async () => {
     where: { code_effectiveFrom: { code: "VAT_20", effectiveFrom: new Date("2026-01-01") } }, update: {},
     create: { code: "VAT_20", ratePercent: "20", label: { fr: "TVA 20 %" }, effectiveFrom: new Date("2026-01-01") },
   });
-  await platformDb.platformSetting.upsert({
-    where: { id: 1 }, update: { invoiceDueDays: 15 },
-    create: { id: 1, legalName: "Plateforme SARL", ice: "001234567000089", taxId: "12345678", rc: "1234", rcCity: "Casablanca", address: "1 rue", city: "Casablanca", bankName: "Banque", rib: "011780000012345678901234", invoiceDueDays: 15 },
-  });
+  // Global settings may have been changed by another test file: always reset them fully.
+  await platformDb.platformSetting.upsert({ where: { id: 1 }, update: { legalName: "Plateforme SARL", ice: "001234567000089", taxId: "12345678", rc: "1234", rcCity: "Casablanca", address: "1 rue", city: "Casablanca", bankName: "Banque", rib: "011780000012345678901234", invoiceDueDays: 15 }, create: { id: 1, ...{ legalName: "Plateforme SARL", ice: "001234567000089", taxId: "12345678", rc: "1234", rcCity: "Casablanca", address: "1 rue", city: "Casablanca", bankName: "Banque", rib: "011780000012345678901234", invoiceDueDays: 15 } } });
   paidPlanId = (await platformDb.plan.create({ data: { code: `P_${randomUUID().slice(0, 6).toUpperCase()}`, name: { fr: "Payant" }, limits: {}, modules: [], priceMonthlyMad: "299.00" } })).id;
   freePlanId = (await platformDb.plan.create({ data: { code: `F_${randomUUID().slice(0, 6).toUpperCase()}`, name: { fr: "Gratuit" }, limits: {}, modules: [], priceMonthlyMad: "0" } })).id;
 });
