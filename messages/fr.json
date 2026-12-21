@@ -38,7 +38,12 @@
     "resetInvalid": "Ce lien est invalide ou a expiré.",
     "selectTitle": "Choisissez une entreprise",
     "selectSubtitle": "Votre compte a accès à plusieurs entreprises.",
-    "noCompany": "Votre compte n'est rattaché à aucune entreprise active."
+    "noCompany": "Votre compte n'est rattaché à aucune entreprise active.",
+    "invitationTitle": "Invitation",
+    "invitationSubtitle": "Rejoindre {company} avec l'adresse {email}",
+    "invitationAccept": "Accepter l'invitation",
+    "invitationAccepted": "Invitation acceptée. Vous pouvez vous connecter.",
+    "invitationInvalid": "Cette invitation est invalide, déjà utilisée ou expirée."
   },
   "errors": {
     "required": "Ce champ est obligatoire.",
@@ -80,7 +85,15 @@
     "fiscalYearClosed": "Cet exercice est déjà clôturé.",
     "fiscalYearEarlierOpen": "Clôturez d'abord les exercices antérieurs.",
     "sequence_format": "Le format doit contenir {SEQ} (ex. FA-{YYYY}-{SEQ:5}).",
-    "sequenceInUse": "Cette série a déjà servi : son format ne peut plus changer."
+    "sequenceInUse": "Cette série a déjà servi : son format ne peut plus changer.",
+    "alreadyMember": "Cette personne est déjà membre de l'entreprise.",
+    "branchRequired": "Choisissez au moins une agence.",
+    "cannotGrant": "Vous ne pouvez pas attribuer des droits que vous n'avez pas.",
+    "lastAdmin": "L'entreprise doit garder au moins un administrateur actif.",
+    "unknownPermission": "Permission inconnue.",
+    "adminRoleLocked": "Les droits du rôle Administrateur ne sont pas modifiables.",
+    "systemRole": "Un rôle par défaut ne peut pas être supprimé.",
+    "roleInUse": "Ce rôle est attribué à des membres."
   },
   "dashboard": {
     "title": "Tableau de bord",

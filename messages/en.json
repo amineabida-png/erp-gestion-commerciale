@@ -38,7 +38,12 @@
     "resetInvalid": "This link is invalid or has expired.",
     "selectTitle": "Choose a company",
     "selectSubtitle": "Your account has access to several companies.",
-    "noCompany": "Your account is not linked to any active company."
+    "noCompany": "Your account is not linked to any active company.",
+    "invitationTitle": "Invitation",
+    "invitationSubtitle": "Join {company} with {email}",
+    "invitationAccept": "Accept invitation",
+    "invitationAccepted": "Invitation accepted. You can now sign in.",
+    "invitationInvalid": "This invitation is invalid, already used or expired."
   },
   "errors": {
     "required": "This field is required.",
@@ -80,7 +85,15 @@
     "fiscalYearClosed": "This fiscal year is already closed.",
     "fiscalYearEarlierOpen": "Close earlier fiscal years first.",
     "sequence_format": "The format must contain {SEQ} (e.g. FA-{YYYY}-{SEQ:5}).",
-    "sequenceInUse": "This series has been used: its format can no longer change."
+    "sequenceInUse": "This series has been used: its format can no longer change.",
+    "alreadyMember": "This person is already a member of the company.",
+    "branchRequired": "Choose at least one branch.",
+    "cannotGrant": "You cannot grant permissions you do not have.",
+    "lastAdmin": "The company must keep at least one active administrator.",
+    "unknownPermission": "Unknown permission.",
+    "adminRoleLocked": "The Administrator role's permissions cannot be changed.",
+    "systemRole": "A default role cannot be deleted.",
+    "roleInUse": "This role is assigned to members."
   },
   "dashboard": {
     "title": "Dashboard",

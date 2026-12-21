@@ -38,7 +38,12 @@
     "resetInvalid": "هذا الرابط غير صالح أو منتهي الصلاحية.",
     "selectTitle": "اختر مقاولة",
     "selectSubtitle": "حسابك مرتبط بعدة مقاولات.",
-    "noCompany": "حسابك غير مرتبط بأي مقاولة نشطة."
+    "noCompany": "حسابك غير مرتبط بأي مقاولة نشطة.",
+    "invitationTitle": "دعوة",
+    "invitationSubtitle": "الانضمام إلى {company} بالعنوان {email}",
+    "invitationAccept": "قبول الدعوة",
+    "invitationAccepted": "تم قبول الدعوة. يمكنك تسجيل الدخول.",
+    "invitationInvalid": "هذه الدعوة غير صالحة أو مستعملة أو منتهية الصلاحية."
   },
   "errors": {
     "required": "هذا الحقل إلزامي.",
@@ -80,7 +85,15 @@
     "fiscalYearClosed": "هذه السنة المالية مغلقة بالفعل.",
     "fiscalYearEarlierOpen": "أغلق أولًا السنوات المالية السابقة.",
     "sequence_format": "يجب أن يحتوي التنسيق على {SEQ} (مثال: FA-{YYYY}-{SEQ:5}).",
-    "sequenceInUse": "تم استعمال هذه السلسلة: لا يمكن تغيير تنسيقها."
+    "sequenceInUse": "تم استعمال هذه السلسلة: لا يمكن تغيير تنسيقها.",
+    "alreadyMember": "هذا الشخص عضو بالفعل في المقاولة.",
+    "branchRequired": "اختر وكالة واحدة على الأقل.",
+    "cannotGrant": "لا يمكنك منح صلاحيات لا تملكها.",
+    "lastAdmin": "يجب أن تحتفظ المقاولة بمدير نشط واحد على الأقل.",
+    "unknownPermission": "صلاحية غير معروفة.",
+    "adminRoleLocked": "لا يمكن تعديل صلاحيات دور المدير.",
+    "systemRole": "لا يمكن حذف دور افتراضي.",
+    "roleInUse": "هذا الدور مسند إلى أعضاء."
   },
   "dashboard": {
     "title": "لوحة القيادة",
