@@ -65,3 +65,23 @@ Ne jamais utiliser `migrate dev` ni `migrate reset` en production.
 - Restauration testée sur une base vide : `pg_restore --no-owner --dbname "$URL_VIDE" erp-AAAA-MM-JJ.dump`,
   puis recréation des droits (`GRANT …` de la migration RLS) et `npm test` pointé sur cette base de contrôle.
 - Les journaux d'audit ne sont jamais supprimés (conservation 10 ans, spec §10 bis).
+
+## 7. Constat de l'inspection en lecture seule de PRACTICAL-GRACE (2026-12-21)
+
+Inspection autorisée par le propriétaire, connexion en transaction `READ ONLY`, aucune modification.
+
+- Service `Postgres` : image `postgres-ssl:18`, **PostgreSQL 18.7**, volume 319 Mo utilisés sur 5 000 Mo,
+  `max_connections` 500 (11 connexions actives), UTF8, `row_security` actif, extension `pgcrypto` disponible.
+- L'instance est **partagée** : une seule base `railway` (43 Mo) où chaque application a **son propre schéma**
+  (27 schémas). Le schéma `public` est déjà occupé par une autre application (aucun nom en conflit avec l'ERP, mais
+  il ne faut pas s'y installer).
+- Aucun rôle `erp_*` n'existe encore.
+
+**Conséquences pour le déploiement (à valider avant toute action) :**
+1. Installer l'ERP dans un **schéma dédié** (`erp_gestion`) de la base `railway`, comme les autres applications, au lieu
+   de `public` : les migrations ne nomment aucun schéma, il suffit de `?schema=erp_gestion` dans les URL et d'un
+   `search_path` fixé sur les rôles `erp_*`.
+2. Créer les rôles `erp_owner`, `erp_app` (NOBYPASSRLS), `erp_platform` et `erp_backup` avec des droits limités à ce
+   schéma : les autres schémas restent inaccessibles à l'ERP.
+3. Aligner le développement et la CI sur PostgreSQL 18 (aujourd'hui 17) avant la mise en ligne.
+4. Sauvegardes : un `pg_dump --schema=erp_gestion` ne touche que les données de l'ERP.
