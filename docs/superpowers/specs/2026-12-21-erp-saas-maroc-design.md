@@ -190,6 +190,34 @@ enregistrables, fiches à onglets, formulaires en sections, statuts colorés et 
 Le design system (jetons de couleur, typographie compatible avec l'arabe comme IBM Plex Sans Arabic ou Noto,
 espacements, composants et leurs états) est produit avec la compétence `replica-design`, avec vérification des contrastes WCAG AA.
 
+## 10 bis. Décisions du constructeur (à relire par le client)
+
+- **Un tenant = une entité juridique (un ICE).** Un groupe de sociétés ouvre plusieurs tenants ; un même utilisateur
+  passe de l'un à l'autre avec un seul compte (`memberships`).
+- **Séries de numérotation** : clé = tenant + type de document + exercice + **agence (optionnelle)**, pour permettre
+  `FA-CAS-…` / `FA-RAB-…` dès la phase 1 sans migration ultérieure.
+- **Timbre sur espèces** : calculé **au moment de l'encaissement en espèces**, porté sur le reçu de paiement et
+  comptabilisé séparément. Le total de la facture validée ne change jamais. À confirmer par l'expert-comptable.
+- **Arrondi TVA** : prix saisis HT par défaut (TTC possible par liste de prix) ; TVA calculée **par taux sur le total
+  des lignes**, arrondie au centime (arrondi commercial). Méthode paramétrable par tenant, à confirmer par l'expert-comptable.
+- **Factures d'abonnement** : la plateforme a son propre profil d'émetteur (ICE, IF, RC, TP, séquence, TVA), saisi par le Super Admin.
+- **Impayé ou fin d'essai** : passage en **lecture seule avec export complet** (jamais de suppression ni de blocage de
+  l'accès aux factures) ; conservation 10 ans ; suppression uniquement sur demande explicite du client et après export.
+
+## 10 ter. Décisions du client (2026-12-21)
+
+- **Caisse** : la phase 3 livre la gestion de caisse (ouverture/fermeture, encaissements, écarts). Le **point de vente**
+  (écran tactile, codes-barres, tickets anonymes) fait l'objet d'une phase dédiée juste après ; le type de document
+  `ticket` et sa séquence existent dès le socle.
+- **Comptabilité** : les écritures sont **toujours générées** (dans la transaction de l'opération), même si le module
+  Comptabilité est désactivé ; le module ne fait qu'afficher les états et gérer les clôtures. Export toujours disponible.
+  Rôle **« expert-comptable externe »** dès la phase 1 : un utilisateur rattaché à plusieurs tenants clients.
+- **Accès du support** : possible uniquement sur **autorisation explicite du client**, limité dans le temps (24 h par défaut),
+  entièrement audité et visible par le client. Mis en œuvre par une `support_grant` vérifiée côté serveur ; la RLS n'a
+  aucun contournement en dehors de ce mécanisme.
+
+Statut : **approuvé par le client** le 2026-12-21.
+
 ## 11. Laissé au constructeur, ou à décider plus tard
 
 - Le constructeur décide : les noms exacts des tables, la librairie d'icônes (Lucide), la palette exacte et le découpage fin des tâches.
