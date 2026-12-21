@@ -442,5 +442,13 @@
     "sourceUrl": "Adresse de la source officielle",
     "verifiedBy": "Validé par",
     "verifiedByHelp": "Nom de l'expert-comptable"
+  },
+  "tenantStatus": {
+    "title_read_only": "Espace en lecture seule",
+    "title_suspended": "Espace suspendu",
+    "reason_trial_expired": "Votre période d'essai est terminée. Vos données restent consultables et exportables ; réglez votre abonnement pour retrouver toutes les fonctions.",
+    "reason_invoice_overdue": "Une facture d'abonnement est impayée au-delà de son échéance. Vos données restent consultables et exportables jusqu'au règlement.",
+    "reason_suspended": "Votre espace a été suspendu par la plateforme. Vos données restent consultables et exportables ; contactez-nous.",
+    "reason_manual": "Vos données restent consultables et exportables. Contactez-nous pour réactiver votre espace."
   }
 }

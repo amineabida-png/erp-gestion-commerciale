@@ -442,5 +442,13 @@
     "sourceUrl": "Official source address",
     "verifiedBy": "Validated by",
     "verifiedByHelp": "Chartered accountant's name"
+  },
+  "tenantStatus": {
+    "title_read_only": "Read-only workspace",
+    "title_suspended": "Workspace suspended",
+    "reason_trial_expired": "Your trial has ended. Your data remains viewable and exportable; pay your subscription to get every feature back.",
+    "reason_invoice_overdue": "A subscription invoice is unpaid past its due date. Your data remains viewable and exportable until payment.",
+    "reason_suspended": "Your workspace was suspended by the platform. Your data remains viewable and exportable; please contact us.",
+    "reason_manual": "Your data remains viewable and exportable. Contact us to reactivate your workspace."
   }
 }

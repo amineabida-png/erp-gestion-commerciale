@@ -7,6 +7,7 @@ import { buildNav } from "@/components/shell/nav-config";
 import { AppShell } from "@/components/shell/app-shell";
 import { Toaster } from "@/components/ui/toast";
 import { SupportBanner } from "@/components/shell/support-banner";
+import { StatusBanner } from "@/components/shell/status-banner";
 
 // Every page under (app) requires a session AND an active membership, checked on each request.
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -32,6 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
       {ctx.isSupportSession ? <SupportBanner tenantName={tenantName} /> : null}
+      <StatusBanner status={ctx.tenantStatus} reason={ctx.statusReason} />
       <AppShell sections={sections} tenants={tenants} activeTenantId={ctx.tenantId} userName={user.name}>
         {children}
       </AppShell>
