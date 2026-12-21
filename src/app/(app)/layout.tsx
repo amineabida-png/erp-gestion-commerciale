@@ -33,7 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
       {ctx.isSupportSession ? <SupportBanner tenantName={tenantName} /> : null}
-      <StatusBanner status={ctx.tenantStatus} reason={ctx.statusReason} />
+      <StatusBanner status={ctx.tenantStatus} reason={ctx.statusReason} canSeeSubscription={ctx.permissions.has("settings.subscription.view")} />
       <AppShell sections={sections} tenants={tenants} activeTenantId={ctx.tenantId} userName={user.name}>
         {children}
       </AppShell>

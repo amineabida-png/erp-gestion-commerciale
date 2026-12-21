@@ -72,3 +72,27 @@ export const declarePaymentSpec: ActionSpec<z.output<typeof declareInput>, { id:
     return { id: p.id };
   },
 };
+
+/** One of the company's own invoices (RLS: another company's id gives NOT_FOUND). */
+export const getInvoiceSpec: ActionSpec<{ id: string }, import("@/components/billing/invoice-document").InvoiceView> = {
+  permission: "settings.subscription.view",
+  input: z.object({ id: z.uuid() }),
+  handler: async ({ tx, input }) => {
+    const i = await tx.subscriptionInvoice.findUnique({ where: { id: input.id }, include: { creditedInvoice: { select: { number: true } } } });
+    if (!i) throw new ActionError("NOT_FOUND", "errors.notFound");
+    return toInvoiceView(i);
+  },
+};
+
+export function toInvoiceView(i: {
+  number: string; kind: string; status: string; creditedInvoice: { number: string } | null; planName: unknown; periodStart: Date; periodEnd: Date;
+  issuedAt: Date; dueAt: Date; amountHt: { toFixed(n: number): string }; vatRate: { toFixed(n: number): string }; vatAmount: { toFixed(n: number): string };
+  amountTtc: { toFixed(n: number): string }; vatRuleStatus: string; issuer: unknown; customer: unknown;
+}) {
+  return {
+    number: i.number, kind: i.kind, status: i.status, creditedNumber: i.creditedInvoice?.number ?? null, planName: i.planName,
+    periodStart: i.periodStart, periodEnd: i.periodEnd, issuedAt: i.issuedAt, dueAt: i.dueAt,
+    amountHt: i.amountHt.toFixed(2), vatRate: i.vatRate.toFixed(2), vatAmount: i.vatAmount.toFixed(2), amountTtc: i.amountTtc.toFixed(2),
+    vatRuleStatus: i.vatRuleStatus, issuer: i.issuer as Record<string, string | null>, customer: i.customer as Record<string, string | null>,
+  };
+}

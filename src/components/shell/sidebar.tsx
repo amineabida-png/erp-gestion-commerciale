@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
-  Building2, CalendarRange, ClipboardList, Hash, LayoutDashboard, LifeBuoy, MapPin, Percent, Puzzle, ShieldCheck, Users, Warehouse,
+  Building2, CalendarRange, ClipboardList, CreditCard, Hash, LayoutDashboard, LifeBuoy, MapPin, Percent, Puzzle, ShieldCheck, Users, Warehouse,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -12,7 +12,7 @@ import type { NavIcon, NavSection } from "./nav-config";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   dashboard: LayoutDashboard, company: Building2, branches: MapPin, warehouses: Warehouse, fiscalYears: CalendarRange,
-  sequences: Hash, modules: Puzzle, members: Users, roles: ShieldCheck, audit: ClipboardList, taxes: Percent, support: LifeBuoy,
+  sequences: Hash, modules: Puzzle, members: Users, roles: ShieldCheck, audit: ClipboardList, taxes: Percent, support: LifeBuoy, subscription: CreditCard,
 };
 
 export function SidebarNav({ sections, collapsed, onNavigate }: { sections: NavSection[]; collapsed?: boolean; onNavigate?: () => void }) {

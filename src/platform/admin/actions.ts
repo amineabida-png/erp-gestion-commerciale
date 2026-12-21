@@ -8,6 +8,7 @@ import { updatePlatformSettings } from "./settings";
 import { createPlan, updatePlan } from "./plans";
 import { changeTenantPlan, extendTrial, setTenantSuspended } from "./tenants";
 import { cancelInvoice, issueDueInvoices, PlatformSettingsMissingError } from "./billing/issue";
+import { decidePayment, recordPayment } from "./billing/payments";
 import { revalidatePath } from "next/cache";
 import { endSupportSession, startSupportSession } from "./support";
 import { clientIp } from "@/platform/auth/request-context";
@@ -88,5 +89,19 @@ export async function cancelInvoiceAction(raw: unknown) {
   const admin = await requirePlatformAdmin();
   const res = await cancelInvoice(admin.userId, raw);
   if (res.ok) revalidatePath("/admin/billing", "layout");
+  return res;
+}
+
+export async function decidePaymentAction(raw: unknown) {
+  const admin = await requirePlatformAdmin();
+  const res = await decidePayment(admin.userId, raw);
+  if (res.ok) revalidatePath("/admin/billing");
+  return res;
+}
+
+export async function recordPaymentAction(raw: unknown) {
+  const admin = await requirePlatformAdmin();
+  const res = await recordPayment(admin.userId, raw);
+  if (res.ok) revalidatePath("/admin/billing");
   return res;
 }
