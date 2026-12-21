@@ -116,7 +116,11 @@
     "roleInUse": "This role is assigned to members.",
     "source_ref_required": "Enter the legal reference (e.g. CGI 2026, art. 99).",
     "source_url_required": "Enter the https address of the official source.",
-    "verified_by_required": "Enter the validator's name."
+    "verified_by_required": "Enter the validator's name.",
+    "rib_format": "The RIB must have 24 digits.",
+    "due_days_range": "Between 1 and 90 days.",
+    "grace_days_range": "Between 0 and 60 days.",
+    "email_format": "Invalid email address."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -441,7 +445,9 @@
     "sourceRefHelp": "E.g. CGI 2026, art. 99; circular note no. 737",
     "sourceUrl": "Official source address",
     "verifiedBy": "Validated by",
-    "verifiedByHelp": "Chartered accountant's name"
+    "verifiedByHelp": "Chartered accountant's name",
+    "settings": "Platform profile",
+    "settingsDescription": "Subscription invoice issuer identity and bank details."
   },
   "tenantStatus": {
     "title_read_only": "Read-only workspace",
@@ -450,5 +456,28 @@
     "reason_invoice_overdue": "A subscription invoice is unpaid past its due date. Your data remains viewable and exportable until payment.",
     "reason_suspended": "Your workspace was suspended by the platform. Your data remains viewable and exportable; please contact us.",
     "reason_manual": "Your data remains viewable and exportable. Contact us to reactivate your workspace."
+  },
+  "platformSettings": {
+    "title": "Platform profile",
+    "description": "Issuer identity printed on every subscription invoice, and bank details for payments.",
+    "legalName": "Legal name",
+    "ice": "ICE",
+    "taxId": "Tax ID (IF)",
+    "rc": "Trade register (RC)",
+    "rcCity": "RC court (city)",
+    "tp": "Business tax (TP)",
+    "address": "Address",
+    "city": "City",
+    "email": "Billing email",
+    "phone": "Phone",
+    "bankName": "Bank",
+    "rib": "RIB (24 digits)",
+    "ribHelp": "Shown to customers for their transfers. Only the format is checked.",
+    "invoiceDueDays": "Invoice due date (days)",
+    "invoiceDueDaysHelp": "Days between issue and due date (1 to 90).",
+    "graceDays": "Grace period (days)",
+    "graceDaysHelp": "After the due date, days before switching to read-only (0 to 60).",
+    "save": "Save",
+    "saved": "Profile saved"
   }
 }

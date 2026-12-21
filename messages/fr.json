@@ -116,7 +116,11 @@
     "roleInUse": "Ce rôle est attribué à des membres.",
     "source_ref_required": "Indiquez la référence du texte (ex. CGI 2026, art. 99).",
     "source_url_required": "Indiquez l'adresse https de la source officielle.",
-    "verified_by_required": "Indiquez le nom du validateur."
+    "verified_by_required": "Indiquez le nom du validateur.",
+    "rib_format": "Le RIB doit comporter 24 chiffres.",
+    "due_days_range": "Entre 1 et 90 jours.",
+    "grace_days_range": "Entre 0 et 60 jours.",
+    "email_format": "Adresse email invalide."
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -441,7 +445,9 @@
     "sourceRefHelp": "Ex. CGI 2026, art. 99 ; note circulaire n° 737",
     "sourceUrl": "Adresse de la source officielle",
     "verifiedBy": "Validé par",
-    "verifiedByHelp": "Nom de l'expert-comptable"
+    "verifiedByHelp": "Nom de l'expert-comptable",
+    "settings": "Profil de la plateforme",
+    "settingsDescription": "Identité de l'émetteur des factures d'abonnement et coordonnées bancaires."
   },
   "tenantStatus": {
     "title_read_only": "Espace en lecture seule",
@@ -450,5 +456,28 @@
     "reason_invoice_overdue": "Une facture d'abonnement est impayée au-delà de son échéance. Vos données restent consultables et exportables jusqu'au règlement.",
     "reason_suspended": "Votre espace a été suspendu par la plateforme. Vos données restent consultables et exportables ; contactez-nous.",
     "reason_manual": "Vos données restent consultables et exportables. Contactez-nous pour réactiver votre espace."
+  },
+  "platformSettings": {
+    "title": "Profil de la plateforme",
+    "description": "Identité de l'émetteur imprimée sur chaque facture d'abonnement, et coordonnées bancaires pour les paiements.",
+    "legalName": "Raison sociale",
+    "ice": "ICE",
+    "taxId": "Identifiant fiscal (IF)",
+    "rc": "Registre de commerce (RC)",
+    "rcCity": "Tribunal du RC (ville)",
+    "tp": "Taxe professionnelle (TP)",
+    "address": "Adresse",
+    "city": "Ville",
+    "email": "Email de facturation",
+    "phone": "Téléphone",
+    "bankName": "Banque",
+    "rib": "RIB (24 chiffres)",
+    "ribHelp": "Affiché au client pour ses virements. Seul le format est contrôlé.",
+    "invoiceDueDays": "Échéance des factures (jours)",
+    "invoiceDueDaysHelp": "Nombre de jours entre l'émission et l'échéance (1 à 90).",
+    "graceDays": "Délai de grâce (jours)",
+    "graceDaysHelp": "Après l'échéance, jours avant le passage en lecture seule (0 à 60).",
+    "save": "Enregistrer",
+    "saved": "Profil enregistré"
   }
 }

@@ -1,15 +1,12 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { LifeBuoy, Percent } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
+import { ADMIN_NAV } from "./nav";
 
 export default async function AdminHome() {
   const t = await getTranslations("admin");
-  const items = [
-    { href: "/admin/fiscal", icon: Percent, title: t("fiscal"), text: t("fiscalDescription") },
-    { href: "/admin/support", icon: LifeBuoy, title: t("support"), text: t("supportDescription") },
-  ];
+  const items = ADMIN_NAV.map((n) => ({ href: n.href, icon: n.icon, title: t(n.key), text: t(`${n.key}Description`) }));
   return (
     <>
       <PageHeader title={t("title")} description={t("description")} />

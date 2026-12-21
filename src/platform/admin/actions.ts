@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requirePlatformAdmin } from "./guard-server";
 import { validateRule } from "./fiscal";
+import { updatePlatformSettings } from "./settings";
 import { endSupportSession, startSupportSession } from "./support";
 import { clientIp } from "@/platform/auth/request-context";
 import type { ActionResult } from "@/platform/actions/errors";
@@ -27,4 +28,9 @@ export async function endSupportSessionAction(): Promise<void> {
   const admin = await requirePlatformAdmin();
   await endSupportSession({ adminUserId: admin.userId, sessionId: admin.sessionId });
   redirect("/admin/support");
+}
+
+export async function updatePlatformSettingsAction(raw: unknown): Promise<ActionResult<{ id: number }>> {
+  const admin = await requirePlatformAdmin();
+  return updatePlatformSettings(admin.userId, raw);
 }
