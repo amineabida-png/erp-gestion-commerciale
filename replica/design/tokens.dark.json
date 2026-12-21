@@ -1,0 +1,194 @@
+{
+  "_about": "ERP Maroc — thème sombre.",
+  "color": {
+    "bg": "#0f1217",
+    "surface": "#151a21",
+    "surface-2": "#1c222b",
+    "border": "#2a313c",
+    "border-input": "#6f7a89",
+    "text": "#e7eaee",
+    "text-muted": "#a5aebb",
+    "accent": "#7aa2ff",
+    "accent-hover": "#9ab8ff",
+    "accent-bg": "#16223d",
+    "on-accent": "#0b1220",
+    "danger": "#f68b8b",
+    "danger-bg": "#2b1618",
+    "success": "#5fd38d",
+    "success-bg": "#10261a",
+    "warning": "#f5c451",
+    "warning-bg": "#2a2210",
+    "info": "#5ec3f2",
+    "info-bg": "#0f2331"
+  },
+  "pairs": [
+    [
+      "text",
+      "bg"
+    ],
+    [
+      "text",
+      "surface"
+    ],
+    [
+      "text",
+      "surface-2"
+    ],
+    [
+      "text-muted",
+      "bg"
+    ],
+    [
+      "text-muted",
+      "surface"
+    ],
+    [
+      "text-muted",
+      "surface-2"
+    ],
+    [
+      "on-accent",
+      "accent"
+    ],
+    [
+      "on-accent",
+      "accent-hover"
+    ],
+    [
+      "accent",
+      "bg"
+    ],
+    [
+      "accent",
+      "surface"
+    ],
+    [
+      "accent",
+      "accent-bg"
+    ],
+    [
+      "danger",
+      "bg"
+    ],
+    [
+      "danger",
+      "danger-bg"
+    ],
+    [
+      "on-accent",
+      "danger"
+    ],
+    [
+      "success",
+      "bg"
+    ],
+    [
+      "success",
+      "success-bg"
+    ],
+    [
+      "warning",
+      "bg"
+    ],
+    [
+      "warning",
+      "warning-bg"
+    ],
+    [
+      "info",
+      "info-bg"
+    ],
+    [
+      "border-input",
+      "bg",
+      "ui"
+    ],
+    [
+      "border-input",
+      "surface",
+      "ui"
+    ],
+    [
+      "accent",
+      "bg",
+      "ui"
+    ]
+  ],
+  "font": {
+    "sans": "IBM Plex Sans, IBM Plex Sans Arabic, system-ui, sans-serif",
+    "arabic": "IBM Plex Sans Arabic, IBM Plex Sans, system-ui, sans-serif",
+    "mono": "ui-monospace, SFMono-Regular, Menlo, monospace"
+  },
+  "type": {
+    "xs": {
+      "size": 12,
+      "line": 16,
+      "weight": 500
+    },
+    "sm": {
+      "size": 14,
+      "line": 20,
+      "weight": 400
+    },
+    "base": {
+      "size": 16,
+      "line": 24,
+      "weight": 400
+    },
+    "lg": {
+      "size": 18,
+      "line": 28,
+      "weight": 600
+    },
+    "xl": {
+      "size": 24,
+      "line": 32,
+      "weight": 600
+    },
+    "display": {
+      "size": 30,
+      "line": 36,
+      "weight": 700
+    }
+  },
+  "space": [
+    0,
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64
+  ],
+  "radius": {
+    "sm": 6,
+    "md": 8,
+    "lg": 12,
+    "pill": 999
+  },
+  "shadow": {
+    "card": "0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08)",
+    "pop": "0 12px 32px rgba(16,24,40,.18)"
+  },
+  "motion": {
+    "fast": "120ms",
+    "base": "200ms",
+    "ease": "cubic-bezier(.2,.8,.2,1)"
+  },
+  "layout": {
+    "sidebar": 256,
+    "sidebarCollapsed": 72,
+    "header": 56,
+    "contentMax": 1440,
+    "breakpoints": {
+      "sm": 640,
+      "md": 768,
+      "lg": 1024,
+      "xl": 1280
+    }
+  }
+}

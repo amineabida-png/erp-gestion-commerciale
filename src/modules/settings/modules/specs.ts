@@ -50,3 +50,9 @@ export async function listModuleStatus(tx: Parameters<ActionSpec<unknown, unknow
     enabled: rows.some((r) => r.moduleKey === m.key && r.enabled),
   }));
 }
+
+export const listModulesSpec: ActionSpec<Record<string, never>, ModuleStatus[]> = {
+  permission: "settings.modules.view",
+  input: z.object({}) as unknown as z.ZodType<Record<string, never>>,
+  handler: async ({ ctx, tx }) => listModuleStatus(tx, ctx.tenantId),
+};

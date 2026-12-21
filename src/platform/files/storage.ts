@@ -4,7 +4,8 @@ import path from "node:path";
 
 // Tenant files on disk under STORAGE_DIR/<tenantId>/<kind>/<uuid>.<ext>.
 // In production STORAGE_DIR must point to a persistent volume (see docs/deploiement.md).
-const root = () => path.resolve(process.env.STORAGE_DIR ?? path.join(process.cwd(), "storage"));
+// turbopackIgnore: runtime data directory, not part of the build output trace.
+const root = () => path.resolve(/* turbopackIgnore: true */ process.env.STORAGE_DIR ?? path.join(/* turbopackIgnore: true */ process.cwd(), "storage"));
 
 export const IMAGE_TYPES = {
   "image/png": { ext: "png", magic: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },

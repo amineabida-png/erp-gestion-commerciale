@@ -31,7 +31,7 @@ function ResetForm() {
   }
 
   return done ? (
-    <p role="status" className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">
+    <p role="status" className="rounded-md bg-success-subtle px-3 py-2 text-sm text-success">
       {t("resetDone")} <Link href="/login" className="font-medium underline">{t("login")}</Link>
     </p>
   ) : (

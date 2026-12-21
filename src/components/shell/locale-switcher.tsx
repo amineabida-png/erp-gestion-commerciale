@@ -21,7 +21,7 @@ export function LocaleSwitcher({ className }: { className?: string }) {
         value={current}
         disabled={pending}
         onChange={(e) => start(async () => { await setLocaleAction(e.target.value); router.refresh(); })}
-        className="rounded-md border border-gray-300 bg-transparent px-2 py-1 text-sm"
+        className="rounded-md border border-input bg-transparent px-2 py-1 text-sm"
       >
         {locales.map((l) => (
           <option key={l} value={l} lang={l}>{LABELS[l]}</option>

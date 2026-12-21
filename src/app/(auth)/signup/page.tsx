@@ -26,8 +26,8 @@ export default function SignupPage() {
         <Field label={t("password")} name="password" type="password" autoComplete="new-password" help={t("passwordHelp")} errors={fe("password")} />
         <SubmitButton pending={pending}>{t("signup")}</SubmitButton>
       </form>
-      <p className="mt-6 text-center text-sm text-gray-600">
-        {t("haveAccount")} <Link href="/login" className="text-blue-700 hover:underline">{t("login")}</Link>
+      <p className="mt-6 text-center text-sm text-muted">
+        {t("haveAccount")} <Link href="/login" className="text-accent hover:underline">{t("login")}</Link>
       </p>
     </AuthCard>
   );

@@ -5,6 +5,8 @@ const withNextIntl = createNextIntlPlugin("./src/platform/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The dev badge sits over the sidebar collapse button (bottom corner) and intercepts clicks.
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },

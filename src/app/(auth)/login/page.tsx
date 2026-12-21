@@ -39,12 +39,12 @@ export default function LoginPage() {
         <Field label={t("email")} name="email" type="email" autoComplete="email" />
         <Field label={t("password")} name="password" type="password" autoComplete="current-password" />
         <div className="mb-4 text-end text-sm">
-          <Link href="/forgot-password" className="text-blue-700 hover:underline">{t("forgotLink")}</Link>
+          <Link href="/forgot-password" className="text-accent hover:underline">{t("forgotLink")}</Link>
         </div>
         <SubmitButton pending={pending}>{t("login")}</SubmitButton>
       </form>
-      <p className="mt-6 text-center text-sm text-gray-600">
-        {t("noAccount")} <Link href="/signup" className="text-blue-700 hover:underline">{t("createAccount")}</Link>
+      <p className="mt-6 text-center text-sm text-muted">
+        {t("noAccount")} <Link href="/signup" className="text-accent hover:underline">{t("createAccount")}</Link>
       </p>
     </AuthCard>
   );

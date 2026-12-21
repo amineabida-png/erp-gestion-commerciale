@@ -5,7 +5,8 @@ import { recordAudit } from "@/platform/audit/audit";
 import { cnssSchema, iceSchema, ifSchema, phoneMaSchema, tpSchema, normalizeDigits } from "@/lib/morocco/identifiers";
 import { saveTenantFile, sniffImageType } from "@/platform/files/storage";
 
-export const LEGAL_FORMS = ["SARL", "SARL_AU", "SA", "SNC", "SCS", "SCA", "SAS", "EI", "AUTO_ENTREPRENEUR", "COOPERATIVE", "AUTRE"] as const;
+import { LEGAL_FORMS } from "./legal-forms";
+export { LEGAL_FORMS };
 export const LOGO_MAX_BYTES = 1024 * 1024;
 
 const optional = <T extends z.ZodType>(schema: T) =>

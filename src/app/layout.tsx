@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
+import { cookies } from "next/headers";
 import { isLocale, isRtl } from "@/platform/i18n/config";
 import "./globals.css";
 
@@ -16,9 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   const dir = isLocale(locale) && isRtl(locale) ? "rtl" : "ltr";
+  const theme = (await cookies()).get("theme")?.value;
+  const themeClass = theme === "dark" ? "dark" : theme === "light" ? "light" : "";
   return (
-    <html lang={locale} dir={dir} className={`${plexSans.variable} ${plexArabic.variable} h-full antialiased`} suppressHydrationWarning>
-      <body className="min-h-full bg-background text-foreground">
+    <html lang={locale} dir={dir} className={`${plexSans.variable} ${plexArabic.variable} ${themeClass} h-full antialiased`} suppressHydrationWarning>
+      <body className="min-h-full">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>

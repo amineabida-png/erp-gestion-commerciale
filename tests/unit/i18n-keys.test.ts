@@ -32,8 +32,8 @@ describe("messages fr/ar/en", () => {
       expect(placeholders(files.en[k]), `en:${k}`).toEqual(placeholders(files.fr[k]));
     }
   });
-  it("aucune clé ne contient de point (next-intl les lit comme des niveaux)", () => {
-    const leafNames = Object.keys(files.fr).map((k) => k.split(".").length);
-    expect(Math.max(...leafNames)).toBeLessThanOrEqual(2);
+  it("aucun nom de clé ne contient de point (next-intl les lit comme des niveaux)", () => {
+    const names = (tree: Tree): string[] => Object.entries(tree).flatMap(([k, v]) => [k, ...(typeof v === "string" ? [] : names(v))]);
+    for (const tree of [fr, ar, en]) expect(names(tree as Tree).filter((k) => k.includes("."))).toEqual([]);
   });
 });

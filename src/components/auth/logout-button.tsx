@@ -10,7 +10,7 @@ export function LogoutButton({ className }: { className?: string }) {
   return (
     <button
       type="button"
-      className={className ?? "text-sm text-gray-700 hover:underline"}
+      className={className ?? "text-sm text-muted hover:underline"}
       onClick={async () => {
         await authClient.signOut();
         router.push("/login");

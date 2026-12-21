@@ -27,7 +27,7 @@ export default function ForgotPasswordPage() {
   return (
     <AuthCard title={t("forgotTitle")} subtitle={t("forgotSubtitle")}>
       {sent ? (
-        <p role="status" className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{t("forgotSent")}</p>
+        <p role="status" className="rounded-md bg-success-subtle px-3 py-2 text-sm text-success">{t("forgotSent")}</p>
       ) : (
         <form onSubmit={onSubmit} noValidate>
           <FormError message={error} />
@@ -35,7 +35,7 @@ export default function ForgotPasswordPage() {
           <SubmitButton pending={pending}>{t("sendLink")}</SubmitButton>
         </form>
       )}
-      <p className="mt-6 text-center text-sm"><Link href="/login" className="text-blue-700 hover:underline">{t("login")}</Link></p>
+      <p className="mt-6 text-center text-sm"><Link href="/login" className="text-accent hover:underline">{t("login")}</Link></p>
     </AuthCard>
   );
 }

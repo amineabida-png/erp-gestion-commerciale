@@ -5,9 +5,9 @@ export function AuthCard({ title, subtitle, children }: { title: string; subtitl
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-4">
       <div className="flex w-full max-w-md justify-end"><LocaleSwitcher /></div>
-      <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
+      <div className="w-full max-w-md rounded-xl border border-border bg-background p-8 shadow-sm">
         <h1 className="text-2xl font-semibold">{title}</h1>
-        {subtitle ? <p className="mt-1 text-sm text-gray-600">{subtitle}</p> : null}
+        {subtitle ? <p className="mt-1 text-sm text-muted">{subtitle}</p> : null}
         <div className="mt-6">{children}</div>
       </div>
     </main>
@@ -27,12 +27,12 @@ export function Field({
       <input
         id={name} name={name} type={type} required={required} autoComplete={autoComplete} defaultValue={defaultValue}
         aria-invalid={errors?.length ? true : undefined} aria-describedby={describedBy}
-        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+        className="w-full rounded-md border border-input px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
       />
       {errors?.length ? (
-        <p id={`${name}-error`} className="mt-1 text-sm text-red-700">{errors.join(" ")}</p>
+        <p id={`${name}-error`} className="mt-1 text-sm text-danger">{errors.join(" ")}</p>
       ) : help ? (
-        <p id={`${name}-help`} className="mt-1 text-xs text-gray-500">{help}</p>
+        <p id={`${name}-help`} className="mt-1 text-xs text-muted">{help}</p>
       ) : null}
     </div>
   );
@@ -42,7 +42,7 @@ export function SubmitButton({ children, pending }: { children: ReactNode; pendi
   return (
     <button
       type="submit" disabled={pending}
-      className="w-full rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+      className="w-full rounded-md bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
     >
       {children}
     </button>
@@ -51,5 +51,5 @@ export function SubmitButton({ children, pending }: { children: ReactNode; pendi
 
 export function FormError({ message }: { message?: string }) {
   if (!message) return null;
-  return <p role="alert" className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{message}</p>;
+  return <p role="alert" className="mb-4 rounded-md bg-danger-subtle px-3 py-2 text-sm text-danger">{message}</p>;
 }
