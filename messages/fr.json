@@ -70,7 +70,17 @@
     "amount_format": "Montant invalide (ex. 100000.00).",
     "url": "Adresse web invalide (https://…).",
     "fileTooLarge": "Le fichier dépasse 1 Mo.",
-    "fileType": "Formats acceptés : PNG, JPEG ou WebP."
+    "fileType": "Formats acceptés : PNG, JPEG ou WebP.",
+    "code_format": "Code de 2 à 10 caractères : lettres, chiffres, - ou _.",
+    "code_taken": "Ce code est déjà utilisé.",
+    "date_format": "Date invalide.",
+    "endBeforeStart": "La date de fin doit suivre la date de début.",
+    "fiscalYearTooLong": "Un exercice ne peut pas dépasser 24 mois.",
+    "fiscalYearOverlap": "Cet exercice chevauche un exercice existant.",
+    "fiscalYearClosed": "Cet exercice est déjà clôturé.",
+    "fiscalYearEarlierOpen": "Clôturez d'abord les exercices antérieurs.",
+    "sequence_format": "Le format doit contenir {SEQ} (ex. FA-{YYYY}-{SEQ:5}).",
+    "sequenceInUse": "Cette série a déjà servi : son format ne peut plus changer."
   },
   "dashboard": {
     "title": "Tableau de bord",

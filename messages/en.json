@@ -70,7 +70,17 @@
     "amount_format": "Invalid amount (e.g. 100000.00).",
     "url": "Invalid web address (https://…).",
     "fileTooLarge": "The file exceeds 1 MB.",
-    "fileType": "Accepted formats: PNG, JPEG or WebP."
+    "fileType": "Accepted formats: PNG, JPEG or WebP.",
+    "code_format": "2 to 10 characters: letters, digits, - or _.",
+    "code_taken": "This code is already in use.",
+    "date_format": "Invalid date.",
+    "endBeforeStart": "End date must be after start date.",
+    "fiscalYearTooLong": "A fiscal year cannot exceed 24 months.",
+    "fiscalYearOverlap": "This fiscal year overlaps an existing one.",
+    "fiscalYearClosed": "This fiscal year is already closed.",
+    "fiscalYearEarlierOpen": "Close earlier fiscal years first.",
+    "sequence_format": "The format must contain {SEQ} (e.g. FA-{YYYY}-{SEQ:5}).",
+    "sequenceInUse": "This series has been used: its format can no longer change."
   },
   "dashboard": {
     "title": "Dashboard",
