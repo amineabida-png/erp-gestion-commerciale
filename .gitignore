@@ -51,3 +51,4 @@ next-env.d.ts
 /.dev-mail/
 
 /src/generated/prisma
+/src/generated/
