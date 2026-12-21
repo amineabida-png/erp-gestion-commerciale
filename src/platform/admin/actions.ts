@@ -7,6 +7,7 @@ import { validateRule } from "./fiscal";
 import { updatePlatformSettings } from "./settings";
 import { createPlan, updatePlan } from "./plans";
 import { changeTenantPlan, extendTrial, setTenantSuspended } from "./tenants";
+import { cancelInvoice, issueDueInvoices, PlatformSettingsMissingError } from "./billing/issue";
 import { revalidatePath } from "next/cache";
 import { endSupportSession, startSupportSession } from "./support";
 import { clientIp } from "@/platform/auth/request-context";
@@ -67,5 +68,25 @@ export async function setTenantSuspendedAction(raw: unknown) {
   const admin = await requirePlatformAdmin();
   const res = await setTenantSuspended(admin.userId, raw);
   if (res.ok) revalidatePath("/admin/tenants", "layout");
+  return res;
+}
+
+/** "Émettre les factures dues": same idempotent function as `npm run billing:run`. */
+export async function issueDueInvoicesAction(): Promise<ActionResult<{ issued: number; free: number; errors: number }>> {
+  const admin = await requirePlatformAdmin();
+  try {
+    const data = await issueDueInvoices(admin.userId, new Date());
+    revalidatePath("/admin/billing");
+    return { ok: true, data };
+  } catch (e) {
+    if (e instanceof PlatformSettingsMissingError) return { ok: false, error: { code: "CONFLICT", messageKey: "errors.platform_settings_missing" } };
+    throw e;
+  }
+}
+
+export async function cancelInvoiceAction(raw: unknown) {
+  const admin = await requirePlatformAdmin();
+  const res = await cancelInvoice(admin.userId, raw);
+  if (res.ok) revalidatePath("/admin/billing", "layout");
   return res;
 }

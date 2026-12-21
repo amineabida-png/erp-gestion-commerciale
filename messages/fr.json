@@ -125,7 +125,9 @@
     "module_unknown": "Module inconnu.",
     "module_requires": "Un module choisi nécessite un autre module non coché.",
     "trial_days_range": "Entre 1 et 90 jours.",
-    "reason_required": "Indiquez un motif (5 caractères minimum)."
+    "reason_required": "Indiquez un motif (5 caractères minimum).",
+    "platform_settings_missing": "Renseignez d'abord le profil de la plateforme (ICE, RIB…) : aucune facture ne peut être émise sans lui.",
+    "invoice_not_cancellable": "Seule une facture émise et sans paiement validé peut être annulée par avoir."
   },
   "dashboard": {
     "title": "Tableau de bord",

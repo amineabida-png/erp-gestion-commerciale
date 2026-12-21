@@ -125,7 +125,9 @@
     "module_unknown": "Unknown module.",
     "module_requires": "A selected module requires another module that is not checked.",
     "trial_days_range": "Between 1 and 90 days.",
-    "reason_required": "Give a reason (at least 5 characters)."
+    "reason_required": "Give a reason (at least 5 characters).",
+    "platform_settings_missing": "Fill in the platform profile first (ICE, RIB…): no invoice can be issued without it.",
+    "invoice_not_cancellable": "Only an issued invoice with no validated payment can be cancelled by credit note."
   },
   "dashboard": {
     "title": "Dashboard",
