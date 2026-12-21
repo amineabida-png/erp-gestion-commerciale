@@ -1,0 +1,61 @@
+{
+  "common": {
+    "appName": "ERP Maroc",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "loading": "Chargement…",
+    "logout": "Se déconnecter",
+    "back": "Retour",
+    "continue": "Continuer"
+  },
+  "auth": {
+    "loginTitle": "Connexion",
+    "loginSubtitle": "Accédez à l'espace de votre entreprise",
+    "email": "Adresse email",
+    "password": "Mot de passe",
+    "login": "Se connecter",
+    "forgotLink": "Mot de passe oublié ?",
+    "noAccount": "Pas encore d'espace entreprise ?",
+    "createAccount": "Créer un espace",
+    "signupTitle": "Créer l'espace de votre entreprise",
+    "signupSubtitle": "Essai gratuit de 30 jours, sans engagement",
+    "legalName": "Raison sociale",
+    "ice": "ICE",
+    "iceHelp": "Identifiant Commun de l'Entreprise, 15 chiffres",
+    "city": "Ville",
+    "ownerName": "Votre nom complet",
+    "passwordHelp": "10 caractères minimum",
+    "signup": "Créer mon espace",
+    "haveAccount": "Déjà un compte ?",
+    "forgotTitle": "Mot de passe oublié",
+    "forgotSubtitle": "Indiquez votre email : si un compte existe, vous recevrez un lien de réinitialisation.",
+    "sendLink": "Envoyer le lien",
+    "forgotSent": "Si un compte correspond à cette adresse, un email vient d'être envoyé.",
+    "resetTitle": "Nouveau mot de passe",
+    "newPassword": "Nouveau mot de passe",
+    "resetSubmit": "Enregistrer le mot de passe",
+    "resetDone": "Mot de passe modifié. Vous pouvez vous connecter.",
+    "resetInvalid": "Ce lien est invalide ou a expiré.",
+    "selectTitle": "Choisissez une entreprise",
+    "selectSubtitle": "Votre compte a accès à plusieurs entreprises.",
+    "noCompany": "Votre compte n'est rattaché à aucune entreprise active."
+  },
+  "errors": {
+    "required": "Ce champ est obligatoire.",
+    "email": "Adresse email invalide.",
+    "email_taken": "Un compte existe déjà avec cette adresse.",
+    "password_min": "Le mot de passe doit contenir au moins 10 caractères.",
+    "ice_length": "L'ICE doit comporter exactement 15 chiffres.",
+    "invalidCredentials": "Email ou mot de passe incorrect.",
+    "tooManyAttempts": "Trop de tentatives. Réessayez dans quelques minutes.",
+    "generic": "Une erreur est survenue. Réessayez.",
+    "forbidden": "Vous n'avez pas l'autorisation d'effectuer cette action.",
+    "noPlan": "Les inscriptions sont momentanément indisponibles."
+  },
+  "dashboard": {
+    "title": "Tableau de bord",
+    "welcome": "Bienvenue, {name}",
+    "empty": "Aucune donnée pour l'instant. Les indicateurs apparaîtront dès vos premières opérations.",
+    "trial": "Période d'essai jusqu'au {date}"
+  }
+}

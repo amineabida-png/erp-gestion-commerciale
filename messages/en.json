@@ -1,0 +1,61 @@
+{
+  "common": {
+    "appName": "ERP Morocco",
+    "save": "Save",
+    "cancel": "Cancel",
+    "loading": "Loading…",
+    "logout": "Sign out",
+    "back": "Back",
+    "continue": "Continue"
+  },
+  "auth": {
+    "loginTitle": "Sign in",
+    "loginSubtitle": "Access your company workspace",
+    "email": "Email address",
+    "password": "Password",
+    "login": "Sign in",
+    "forgotLink": "Forgot password?",
+    "noAccount": "No company workspace yet?",
+    "createAccount": "Create a workspace",
+    "signupTitle": "Create your company workspace",
+    "signupSubtitle": "30-day free trial, no commitment",
+    "legalName": "Legal company name",
+    "ice": "ICE",
+    "iceHelp": "Common Company Identifier, 15 digits",
+    "city": "City",
+    "ownerName": "Your full name",
+    "passwordHelp": "At least 10 characters",
+    "signup": "Create my workspace",
+    "haveAccount": "Already have an account?",
+    "forgotTitle": "Forgot password",
+    "forgotSubtitle": "Enter your email: if an account exists, you will receive a reset link.",
+    "sendLink": "Send link",
+    "forgotSent": "If an account matches this address, an email has been sent.",
+    "resetTitle": "New password",
+    "newPassword": "New password",
+    "resetSubmit": "Save password",
+    "resetDone": "Password changed. You can now sign in.",
+    "resetInvalid": "This link is invalid or has expired.",
+    "selectTitle": "Choose a company",
+    "selectSubtitle": "Your account has access to several companies.",
+    "noCompany": "Your account is not linked to any active company."
+  },
+  "errors": {
+    "required": "This field is required.",
+    "email": "Invalid email address.",
+    "email_taken": "An account already exists with this address.",
+    "password_min": "Password must be at least 10 characters long.",
+    "ice_length": "The ICE must have exactly 15 digits.",
+    "invalidCredentials": "Incorrect email or password.",
+    "tooManyAttempts": "Too many attempts. Try again in a few minutes.",
+    "generic": "Something went wrong. Please try again.",
+    "forbidden": "You are not allowed to perform this action.",
+    "noPlan": "Sign-ups are temporarily unavailable."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome, {name}",
+    "empty": "No data yet. Indicators will appear after your first operations.",
+    "trial": "Trial period until {date}"
+  }
+}
