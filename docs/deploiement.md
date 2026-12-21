@@ -1,0 +1,64 @@
+# Déploiement — Railway (projet PRACTICAL-GRACE)
+
+> **Rien de ce document n'a été exécuté.** Conformément à la condition du propriétaire :
+> aucun déploiement, aucune migration de production, aucune modification de la base PostgreSQL existante,
+> des variables d'environnement ni des paramètres du projet Railway **sans son autorisation explicite**.
+
+## 0. Avant toute chose (lecture seule)
+
+1. Inspecter la base PostgreSQL existante **en lecture seule** (après autorisation) : version, extensions,
+   schémas et tables présents, taille, rôles. Commande type : `psql "$URL" -c '\dn' -c '\dt *.*' -c 'select version()'`.
+2. Décider avec le propriétaire : schéma dédié dans la base existante, ou base dédiée sur la même instance.
+   Ne jamais écrire dans un schéma qui contient déjà des données.
+
+## 1. Rôles PostgreSQL de production
+
+Créés une seule fois par un administrateur de la base, avec des mots de passe générés et gardés dans Railway :
+
+```sql
+CREATE ROLE erp_owner    LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '…';  -- migrations uniquement
+CREATE ROLE erp_app      LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '…';  -- application (RLS)
+CREATE ROLE erp_platform LOGIN NOSUPERUSER BYPASSRLS   PASSWORD '…';  -- Super Admin uniquement
+GRANT CONNECT ON DATABASE <base> TO erp_owner, erp_app, erp_platform;
+```
+
+L'extension `btree_gist` est créée par la première migration (elle est « trusted » depuis PostgreSQL 13).
+
+## 2. Variables d'environnement du service (Railway → Variables)
+
+| Variable | Valeur |
+|---|---|
+| `DATABASE_URL` | URL avec `erp_app` |
+| `DATABASE_URL_PLATFORM` | URL avec `erp_platform` |
+| `DATABASE_URL_OWNER` | URL avec `erp_owner` — **uniquement** dans l'étape de migration, pas dans le service web |
+| `BETTER_AUTH_SECRET` | 32 octets aléatoires |
+| `BETTER_AUTH_URL`, `APP_URL` | URL publique https |
+| `SMTP_URL`, `MAIL_FROM` | fournisseur d'email (obligatoire en production : l'app refuse de démarrer l'envoi sans SMTP) |
+| `STORAGE_DIR` | point de montage du **volume persistant** (logos et fichiers) |
+| `NODE_ENV` | `production` |
+
+## 3. Migrations (après accord explicite)
+
+```bash
+DATABASE_URL_OWNER=… npx prisma migrate deploy   # n'exécute que les migrations versionnées, jamais de reset
+DATABASE_URL_PLATFORM=… SEED_ADMIN_EMAIL=… SEED_ADMIN_PASSWORD=… npx tsx prisma/seed.ts
+```
+
+Le seed est idempotent : il ne modifie ni les plans existants ni une règle fiscale déjà validée.
+Ne jamais utiliser `migrate dev` ni `migrate reset` en production.
+
+## 4. Service web
+
+- Build : `npm ci && npm run build` ; démarrage : `npm start`.
+- Volume persistant monté sur `STORAGE_DIR`.
+- **Désactiver le déploiement automatique** sur push avant de relier le dépôt GitHub (décision du propriétaire).
+- Adresse IP du client : l'application doit lire l'IP ajoutée par le proxy Railway, pas celle fournie par le client
+  (voir `docs/PROGRESS.md`, point de sécurité).
+
+## 5. Sauvegardes et restauration
+
+- Sauvegarde quotidienne : `pg_dump --format=custom --no-owner "$URL_OWNER" > erp-$(date +%F).dump`, conservée hors de Railway
+  (au moins 30 jours glissants + 1 mensuelle sur 12 mois) ; le volume `STORAGE_DIR` est sauvegardé en même temps.
+- Restauration testée sur une base vide : `pg_restore --no-owner --dbname "$URL_VIDE" erp-AAAA-MM-JJ.dump`,
+  puis recréation des droits (`GRANT …` de la migration RLS) et `npm test` pointé sur cette base de contrôle.
+- Les journaux d'audit ne sont jamais supprimés (conservation 10 ans, spec §10 bis).

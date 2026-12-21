@@ -34,11 +34,10 @@ export const listTaxesSpec: ActionSpec<Record<string, never>, {
   input: z.object({}) as unknown as z.ZodType<Record<string, never>>,
   handler: async ({ tx }) => {
     const date = casablancaToday();
-    const [vat, stampRows, mentions] = await Promise.all([
-      getApplicableVatRates(tx, date),
-      tx.stampDutyRule.findMany({ where: inForce(date), orderBy: { code: "asc" } }),
-      tx.invoiceMentionRule.findMany({ where: { status: { not: "RETIRED" } }, orderBy: [{ appliesTo: "asc" }, { key: "asc" }] }),
-    ]);
+    // Sequential: one transaction = one connection.
+    const vat = await getApplicableVatRates(tx, date);
+    const stampRows = await tx.stampDutyRule.findMany({ where: inForce(date), orderBy: { code: "asc" } });
+    const mentions = await tx.invoiceMentionRule.findMany({ where: { status: { not: "RETIRED" } }, orderBy: [{ appliesTo: "asc" }, { key: "asc" }] });
     const stamp = stampRows.map((s) => ({ id: s.id, code: s.code, ratePercent: s.ratePercent.toFixed(2), appliesTo: s.appliesTo, status: s.status, sourceRef: s.sourceRef }));
     const anyUnverified = [...vat, ...stamp, ...mentions].some((r) => r.status === "UNVERIFIED");
     return { date, vat, stamp, mentions: mentions.map((m) => ({ key: m.key, appliesTo: m.appliesTo, required: m.required, status: m.status })), anyUnverified };

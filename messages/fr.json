@@ -213,7 +213,8 @@
     "empty": "Aucun entrepôt pour l'instant.",
     "created": "Entrepôt créé.",
     "archivedDone": "Entrepôt archivé.",
-    "archiveConfirm": "Archiver l'entrepôt {name} ?"
+    "archiveConfirm": "Archiver l'entrepôt {name} ?",
+    "code": "Code"
   },
   "fiscalYears": {
     "title": "Exercices comptables",

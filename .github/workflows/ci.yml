@@ -1,0 +1,55 @@
+# Vérification uniquement : aucune étape de déploiement.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        # Conteneur éphémère propre à la CI : ces mots de passe ne protègent aucune donnée.
+        env:
+          POSTGRES_PASSWORD: ci-superuser
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PG_PORT: "5433"
+      PG_SUPERUSER_PASSWORD: ci-superuser
+      ERP_OWNER_PASSWORD: ci-owner
+      ERP_APP_PASSWORD: ci-app
+      ERP_PLATFORM_PASSWORD: ci-platform
+      DATABASE_URL: postgresql://erp_app:ci-app@localhost:5433/erp_dev
+      DATABASE_URL_OWNER: postgresql://erp_owner:ci-owner@localhost:5433/erp_dev
+      DATABASE_URL_PLATFORM: postgresql://erp_platform:ci-platform@localhost:5433/erp_dev
+      DATABASE_URL_TEST: postgresql://erp_app:ci-app@localhost:5433/erp_test
+      DATABASE_URL_OWNER_TEST: postgresql://erp_owner:ci-owner@localhost:5433/erp_test
+      DATABASE_URL_PLATFORM_TEST: postgresql://erp_platform:ci-platform@localhost:5433/erp_test
+      BETTER_AUTH_SECRET: ci-only-not-a-secret-0123456789abcdef
+      BETTER_AUTH_URL: http://localhost:3000
+      APP_URL: http://localhost:3000
+      SMTP_URL: ""
+      MAIL_FROM: "ERP CI <no-reply@localhost>"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/db-bootstrap.mjs
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

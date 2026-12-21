@@ -213,7 +213,8 @@
     "empty": "لا توجد مستودعات حاليًا.",
     "created": "تم إنشاء المستودع.",
     "archivedDone": "تمت أرشفة المستودع.",
-    "archiveConfirm": "أرشفة المستودع {name}؟"
+    "archiveConfirm": "أرشفة المستودع {name}؟",
+    "code": "الرمز"
   },
   "fiscalYears": {
     "title": "السنوات المالية",

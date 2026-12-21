@@ -9,15 +9,14 @@ export const listAuditSpec: ActionSpec<{ page: number }, { rows: AuditRow[]; tot
   permission: "audit.logs.view",
   input: z.object({ page: z.coerce.number().int().min(1).max(10_000).default(1) }) as unknown as z.ZodType<{ page: number }>,
   handler: async ({ ctx, input, tx }) => {
-    const [total, logs] = await Promise.all([
-      tx.auditLog.count({ where: { tenantId: ctx.tenantId } }),
-      tx.auditLog.findMany({
-        where: { tenantId: ctx.tenantId },
-        orderBy: { at: "desc" },
-        skip: (input.page - 1) * AUDIT_PAGE_SIZE,
-        take: AUDIT_PAGE_SIZE,
-      }),
-    ]);
+    // Sequential: one transaction = one connection (concurrent queries on it are deprecated in pg).
+    const total = await tx.auditLog.count({ where: { tenantId: ctx.tenantId } });
+    const logs = await tx.auditLog.findMany({
+      where: { tenantId: ctx.tenantId },
+      orderBy: { at: "desc" },
+      skip: (input.page - 1) * AUDIT_PAGE_SIZE,
+      take: AUDIT_PAGE_SIZE,
+    });
     const userIds = [...new Set(logs.map((l) => l.userId).filter((x): x is string => !!x))];
     const users = userIds.length ? await tx.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true, email: true } }) : [];
     return {

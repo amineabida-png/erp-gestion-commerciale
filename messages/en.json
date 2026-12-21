@@ -213,7 +213,8 @@
     "empty": "No warehouses yet.",
     "created": "Warehouse created.",
     "archivedDone": "Warehouse archived.",
-    "archiveConfirm": "Archive warehouse {name}?"
+    "archiveConfirm": "Archive warehouse {name}?",
+    "code": "Code"
   },
   "fiscalYears": {
     "title": "Fiscal years",
