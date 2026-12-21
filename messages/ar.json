@@ -6,7 +6,8 @@
     "loading": "جارٍ التحميل…",
     "logout": "تسجيل الخروج",
     "back": "رجوع",
-    "continue": "متابعة"
+    "continue": "متابعة",
+    "language": "اللغة"
   },
   "auth": {
     "loginTitle": "تسجيل الدخول",

@@ -6,7 +6,8 @@
     "loading": "Chargement…",
     "logout": "Se déconnecter",
     "back": "Retour",
-    "continue": "Continuer"
+    "continue": "Continuer",
+    "language": "Langue"
   },
   "auth": {
     "loginTitle": "Connexion",

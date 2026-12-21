@@ -6,7 +6,8 @@
     "loading": "Loading…",
     "logout": "Sign out",
     "back": "Back",
-    "continue": "Continue"
+    "continue": "Continue",
+    "language": "Language"
   },
   "auth": {
     "loginTitle": "Sign in",

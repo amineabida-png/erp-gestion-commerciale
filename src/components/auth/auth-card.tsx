@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
+import { LocaleSwitcher } from "@/components/shell/locale-switcher";
 
 export function AuthCard({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-4">
+      <div className="flex w-full max-w-md justify-end"><LocaleSwitcher /></div>
       <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
         <h1 className="text-2xl font-semibold">{title}</h1>
         {subtitle ? <p className="mt-1 text-sm text-gray-600">{subtitle}</p> : null}
