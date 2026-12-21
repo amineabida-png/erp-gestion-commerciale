@@ -8,7 +8,7 @@ Plan : `docs/superpowers/plans/2026-12-21-phase-1-socle.md` — 14 tâches, tout
 
 | Domaine | Contenu | Preuve |
 |---|---|---|
-| Base et isolation | PostgreSQL 17, 3 rôles (`erp_owner` migrations, `erp_app` soumis à la RLS, `erp_platform` Super Admin), RLS forcée sur toutes les tables à `tenant_id`, aucune ligne visible sans `app.tenant_id` ; identifiants étrangers relus via la RLS avant liaison | `tests/integration/rls.test.ts`, `settings-structure.test.ts` |
+| Base et isolation | PostgreSQL 18.7 (version de production depuis la phase 2), 3 rôles (`erp_owner` migrations, `erp_app` soumis à la RLS, `erp_platform` Super Admin), RLS forcée sur toutes les tables à `tenant_id`, aucune ligne visible sans `app.tenant_id` ; identifiants étrangers relus via la RLS avant liaison | `tests/integration/rls.test.ts`, `settings-structure.test.ts` |
 | Authentification | Inscription d'entreprise en une transaction (tenant, profil, 12 rôles, exercice, séquences, modules), connexion, déconnexion, mot de passe oublié (lien 1 h, sessions révoquées), limitation des tentatives (5 / 15 min), sélection d'entreprise | `signup`, `context`, `e2e/auth.spec.ts` |
 | Permissions | Catalogue ressource × action, 12 rôles par défaut (dont expert-comptable externe), rôles personnalisés, on ne peut accorder que ce qu'on possède, dernier admin protégé | `permissions`, `members`, `e2e/shell.spec.ts` |
 | Actions serveur | Chaîne unique : statut du tenant → permission → Zod → transaction RLS → module → traitement → audit | `define-action.test.ts` |
