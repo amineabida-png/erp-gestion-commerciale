@@ -57,7 +57,10 @@
     "limitReached": "Your subscription limit has been reached.",
     "readOnly": "Your workspace is read-only. Contact us to reactivate it.",
     "conflict": "This operation conflicts with existing data.",
-    "notFound": "Item not found."
+    "notFound": "Item not found.",
+    "moduleNotInPlan": "This module is not included in your subscription.",
+    "moduleRequires": "Enable the modules this one depends on first.",
+    "moduleRequiredBy": "An active module depends on this one: disable it first."
   },
   "dashboard": {
     "title": "Dashboard",

@@ -57,7 +57,10 @@
     "limitReached": "La limite de votre abonnement est atteinte.",
     "readOnly": "Votre espace est en lecture seule. Contactez-nous pour le réactiver.",
     "conflict": "Cette opération est en conflit avec des données existantes.",
-    "notFound": "Élément introuvable."
+    "notFound": "Élément introuvable.",
+    "moduleNotInPlan": "Ce module n'est pas inclus dans votre abonnement.",
+    "moduleRequires": "Activez d'abord les modules dont celui-ci dépend.",
+    "moduleRequiredBy": "Un module actif dépend de celui-ci : désactivez-le d'abord."
   },
   "dashboard": {
     "title": "Tableau de bord",
