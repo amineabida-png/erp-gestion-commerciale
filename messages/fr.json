@@ -725,5 +725,27 @@
     "status_PAID": "Réglée",
     "status_CANCELLED": "Annulée",
     "creditNote": "Avoir"
+  },
+  "adminStats": {
+    "title": "Chiffres clés",
+    "mrr": "Revenu mensuel récurrent (HT)",
+    "mrrHint": "Somme des abonnements des entreprises actives",
+    "invoiced": "Facturé (TTC)",
+    "collected": "Encaissé",
+    "thisMonth": "Ce mois-ci, avoirs déduits",
+    "overdue": "Impayés échus (TTC)",
+    "overdueHint": "Factures dont l'échéance est dépassée",
+    "tenants": "Entreprises",
+    "status_TRIAL": "En essai",
+    "status_ACTIVE": "Actives",
+    "status_READ_ONLY": "En lecture seule",
+    "status_SUSPENDED": "Suspendues",
+    "activeUsers": "Utilisateurs actifs (30 jours)",
+    "signups": "Inscriptions par mois",
+    "signupsHint": "12 derniers mois (heure de Casablanca)",
+    "showTable": "Afficher les valeurs",
+    "month": "Mois",
+    "count": "Inscriptions",
+    "collectedHint": "Paiements validés ce mois-ci"
   }
 }

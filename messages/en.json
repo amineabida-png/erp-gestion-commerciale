@@ -725,5 +725,27 @@
     "status_PAID": "Paid",
     "status_CANCELLED": "Cancelled",
     "creditNote": "Credit note"
+  },
+  "adminStats": {
+    "title": "Key figures",
+    "mrr": "Monthly recurring revenue (excl. VAT)",
+    "mrrHint": "Sum of the plans of active companies",
+    "invoiced": "Invoiced (incl. VAT)",
+    "collected": "Collected",
+    "thisMonth": "This month, net of credit notes",
+    "overdue": "Overdue unpaid (incl. VAT)",
+    "overdueHint": "Invoices past their due date",
+    "tenants": "Companies",
+    "status_TRIAL": "On trial",
+    "status_ACTIVE": "Active",
+    "status_READ_ONLY": "Read-only",
+    "status_SUSPENDED": "Suspended",
+    "activeUsers": "Active users (30 days)",
+    "signups": "Sign-ups per month",
+    "signupsHint": "Last 12 months (Casablanca time)",
+    "showTable": "Show the values",
+    "month": "Month",
+    "count": "Sign-ups",
+    "collectedHint": "Payments validated this month"
   }
 }
