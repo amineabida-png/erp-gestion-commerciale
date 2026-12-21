@@ -6,6 +6,8 @@ import { requirePlatformAdmin } from "./guard-server";
 import { validateRule } from "./fiscal";
 import { updatePlatformSettings } from "./settings";
 import { createPlan, updatePlan } from "./plans";
+import { changeTenantPlan, extendTrial, setTenantSuspended } from "./tenants";
+import { revalidatePath } from "next/cache";
 import { endSupportSession, startSupportSession } from "./support";
 import { clientIp } from "@/platform/auth/request-context";
 import type { ActionResult } from "@/platform/actions/errors";
@@ -44,4 +46,26 @@ export async function createPlanAction(raw: unknown): Promise<ActionResult<{ id:
 export async function updatePlanAction(raw: unknown): Promise<ActionResult<{ id: string }>> {
   const admin = await requirePlatformAdmin();
   return updatePlan(admin.userId, raw);
+}
+
+// Tenant management: each action re-checks the admin and refreshes the tenant page.
+export async function changeTenantPlanAction(raw: unknown) {
+  const admin = await requirePlatformAdmin();
+  const res = await changeTenantPlan(admin.userId, raw);
+  if (res.ok) revalidatePath(`/admin/tenants/${res.data.id}`);
+  return res;
+}
+
+export async function extendTrialAction(raw: unknown) {
+  const admin = await requirePlatformAdmin();
+  const res = await extendTrial(admin.userId, raw);
+  if (res.ok) revalidatePath("/admin/tenants", "layout");
+  return res;
+}
+
+export async function setTenantSuspendedAction(raw: unknown) {
+  const admin = await requirePlatformAdmin();
+  const res = await setTenantSuspended(admin.userId, raw);
+  if (res.ok) revalidatePath("/admin/tenants", "layout");
+  return res;
 }
