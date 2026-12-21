@@ -43,7 +43,11 @@ Pour générer un secret : `node -e "console.log(require('crypto').randomBytes(2
 
 - `/signup`, `/login` : inscription d'une entreprise, connexion.
 - `/` et `/settings/*` : espace de l'entreprise (menus filtrés selon le rôle).
-- `/admin` : espace Super Admin (référentiel fiscal, sessions support) — réservé aux comptes de `platform_admin`.
+- `/settings/subscription` : abonnement de l'entreprise (factures, paiements, déclaration d'un virement ou d'un chèque).
+- `/admin` : espace Super Admin — tableau de bord, entreprises, facturation, profil de la plateforme, abonnements,
+  référentiel fiscal, sessions support — réservé aux comptes de `platform_admin`.
+
+`npm run billing:run` émet les factures d'abonnement dues (même traitement que le bouton de `/admin/billing`).
 
 ## Tests
 

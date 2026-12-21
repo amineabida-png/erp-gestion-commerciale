@@ -47,6 +47,20 @@ DATABASE_URL_PLATFORM=… SEED_ADMIN_EMAIL=… SEED_ADMIN_PASSWORD=… npx tsx p
 Le seed est idempotent : il ne modifie ni les plans existants ni une règle fiscale déjà validée.
 Ne jamais utiliser `migrate dev` ni `migrate reset` en production.
 
+### Après la première mise en production (phase 2)
+
+1. Se connecter en Super Admin, ouvrir **Profil de la plateforme** et renseigner raison sociale, ICE, IF, RC, adresse,
+   banque et RIB : tant que le RIB manque, aucune facture d'abonnement n'est émise (message explicite).
+2. Vérifier les prix des offres dans **Abonnements**.
+
+### Émission mensuelle des factures d'abonnement
+
+- Manuelle : bouton « Émettre les factures dues » dans `/admin/billing`.
+- Automatique (à planifier **avec accord**, par exemple un cron Railway quotidien à 06:00 Africa/Casablanca) :
+  `npm run billing:run` avec `DATABASE_URL_PLATFORM` et les variables SMTP. La commande est idempotente : relancée le
+  même jour, elle n'émet rien de plus (« déjà émise »). Elle affiche le nombre de factures émises, de périodes
+  gratuites et d'erreurs, et sort avec un code non nul s'il y a des erreurs.
+
 ## 4. Service web
 
 - Build : `npm ci && npm run build` ; démarrage : `npm start`.
