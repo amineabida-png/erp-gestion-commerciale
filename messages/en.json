@@ -60,7 +60,17 @@
     "notFound": "Item not found.",
     "moduleNotInPlan": "This module is not included in your subscription.",
     "moduleRequires": "Enable the modules this one depends on first.",
-    "moduleRequiredBy": "An active module depends on this one: disable it first."
+    "moduleRequiredBy": "An active module depends on this one: disable it first.",
+    "if_format": "The tax identifier must have 1 to 10 digits.",
+    "tp_format": "The professional tax number must have 1 to 10 digits.",
+    "cnss_format": "The CNSS number must have 1 to 10 digits.",
+    "rc_format": "The trade register number must have 1 to 10 digits.",
+    "rcCity_required": "Enter the city of the trade register court.",
+    "phone_format": "Invalid Moroccan phone number (e.g. 06 12 34 56 78).",
+    "amount_format": "Invalid amount (e.g. 100000.00).",
+    "url": "Invalid web address (https://…).",
+    "fileTooLarge": "The file exceeds 1 MB.",
+    "fileType": "Accepted formats: PNG, JPEG or WebP."
   },
   "dashboard": {
     "title": "Dashboard",

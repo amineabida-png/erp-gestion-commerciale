@@ -17,3 +17,26 @@ export const iceSchema = z
   .string()
   .transform(normalizeDigits)
   .pipe(z.string().regex(/^\d{15}$/, { message: "errors.ice_length" }));
+
+const digits = (max: number, key: string) =>
+  z.string().transform(normalizeDigits).pipe(z.string().regex(new RegExp(`^\\d{1,${max}}$`), { message: key }));
+
+/** Identifiant fiscal (IF). */
+export const ifSchema = digits(10, "errors.if_format");
+/** Taxe professionnelle (TP, ex-patente). */
+export const tpSchema = digits(10, "errors.tp_format");
+/** Numéro d'affiliation CNSS. */
+export const cnssSchema = digits(10, "errors.cnss_format");
+
+/** Registre du commerce : numéro + ville du tribunal d'immatriculation. */
+export const rcSchema = z.object({
+  number: digits(10, "errors.rc_format"),
+  city: z.string().trim().min(2, { message: "errors.required" }).max(80),
+});
+
+/** Moroccan phone, normalised to +212XXXXXXXXX (9 national digits). */
+export const phoneMaSchema = z
+  .string()
+  .transform((s) => normalizeDigits(s).replace(/[()]/g, ""))
+  .transform((s) => s.replace(/^00212/, "+212").replace(/^0(?=\d{9}$)/, "+212"))
+  .pipe(z.string().regex(/^\+212\d{9}$/, { message: "errors.phone_format" }));

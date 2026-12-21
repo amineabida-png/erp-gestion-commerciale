@@ -60,7 +60,17 @@
     "notFound": "Élément introuvable.",
     "moduleNotInPlan": "Ce module n'est pas inclus dans votre abonnement.",
     "moduleRequires": "Activez d'abord les modules dont celui-ci dépend.",
-    "moduleRequiredBy": "Un module actif dépend de celui-ci : désactivez-le d'abord."
+    "moduleRequiredBy": "Un module actif dépend de celui-ci : désactivez-le d'abord.",
+    "if_format": "L'identifiant fiscal doit contenir 1 à 10 chiffres.",
+    "tp_format": "La taxe professionnelle doit contenir 1 à 10 chiffres.",
+    "cnss_format": "Le numéro CNSS doit contenir 1 à 10 chiffres.",
+    "rc_format": "Le numéro de RC doit contenir 1 à 10 chiffres.",
+    "rcCity_required": "Indiquez la ville du tribunal du RC.",
+    "phone_format": "Numéro marocain invalide (ex. 06 12 34 56 78).",
+    "amount_format": "Montant invalide (ex. 100000.00).",
+    "url": "Adresse web invalide (https://…).",
+    "fileTooLarge": "Le fichier dépasse 1 Mo.",
+    "fileType": "Formats acceptés : PNG, JPEG ou WebP."
   },
   "dashboard": {
     "title": "Tableau de bord",
