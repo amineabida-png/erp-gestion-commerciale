@@ -1,0 +1,459 @@
+// ERP SaaS Maroc — schéma du socle (phase 1).
+// Conventions : tables et colonnes en snake_case ; toute table métier porte tenant_id
+// et est protégée par Row-Level Security (voir migration *_rls).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Authentification (Better Auth) ─────────────────────────────
+// Tables globales (sans tenant), sans RLS : un utilisateur peut appartenir à plusieurs entreprises.
+
+model User {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String
+  email         String       @unique
+  emailVerified Boolean      @default(false) @map("email_verified")
+  image         String?
+  locale        String?
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  sessions      Session[]
+  accounts      Account[]
+  memberships   Membership[]
+
+  @@map("user")
+}
+
+model Session {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(6)
+  token          String   @unique
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  ipAddress      String?  @map("ip_address")
+  userAgent      String?  @map("user_agent")
+  userId         String   @map("user_id") @db.Uuid
+  activeTenantId String?  @map("active_tenant_id") @db.Uuid
+  /// Set only by startSupportSession (Super Admin + active SupportGrant); re-checked on every request.
+  supportGrantId String?  @map("support_grant_id") @db.Uuid
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id") @db.Uuid
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(6)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(6)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model RateLimit {
+  id          String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String @unique
+  count       Int
+  lastRequest BigInt @map("last_request")
+
+  @@map("rate_limit")
+}
+
+// ───────────────────────────── Plateforme ─────────────────────────────
+
+model Plan {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code            String   @unique
+  name            Json
+  /// { maxUsers, maxBranches, maxWarehouses } — null = illimité
+  limits          Json
+  modules         String[]
+  priceMonthlyMad Decimal  @map("price_monthly_mad") @db.Decimal(18, 2)
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenants         Tenant[]
+
+  @@map("plan")
+}
+
+enum TenantStatus {
+  TRIAL
+  ACTIVE
+  READ_ONLY
+  SUSPENDED
+}
+
+model Tenant {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name              String
+  slug              String             @unique
+  status            TenantStatus       @default(TRIAL)
+  planId            String             @map("plan_id") @db.Uuid
+  trialEndsAt       DateTime?          @map("trial_ends_at") @db.Timestamptz(6)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  plan              Plan               @relation(fields: [planId], references: [id])
+  memberships       Membership[]
+  membershipBranchs MembershipBranch[]
+  roles             Role[]
+  rolePermissions   RolePermission[]
+  companyProfiles   CompanyProfile[]
+  branchs           Branch[]
+  warehouses        Warehouse[]
+  fiscalYears       FiscalYear[]
+  documentSequences DocumentSequence[]
+  tenantModules     TenantModule[]
+  tenantSettingss   TenantSettings[]
+  tenantTaxRates    TenantTaxRate[]
+  supportGrants     SupportGrant[]
+
+  @@map("tenant")
+}
+
+model PlatformAdmin {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("platform_admin")
+}
+
+enum RuleStatus {
+  UNVERIFIED
+  VALIDATED
+  RETIRED
+}
+
+model TaxRule {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code          String
+  kind          String     @default("VAT")
+  ratePercent   Decimal    @map("rate_percent") @db.Decimal(5, 2)
+  label         Json
+  effectiveFrom DateTime   @map("effective_from") @db.Date
+  effectiveTo   DateTime?  @map("effective_to") @db.Date
+  status        RuleStatus @default(UNVERIFIED)
+  sourceRef     String?    @map("source_ref")
+  sourceUrl     String?    @map("source_url")
+  verifiedAt    DateTime?  @map("verified_at") @db.Timestamptz(6)
+  verifiedBy    String?    @map("verified_by")
+  notes         String?
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([code, effectiveFrom])
+  @@map("tax_rule")
+}
+
+model StampDutyRule {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code          String
+  ratePercent   Decimal    @map("rate_percent") @db.Decimal(5, 2)
+  appliesTo     String     @default("CASH_PAYMENT") @map("applies_to")
+  effectiveFrom DateTime   @map("effective_from") @db.Date
+  effectiveTo   DateTime?  @map("effective_to") @db.Date
+  status        RuleStatus @default(UNVERIFIED)
+  sourceRef     String?    @map("source_ref")
+  sourceUrl     String?    @map("source_url")
+  verifiedAt    DateTime?  @map("verified_at") @db.Timestamptz(6)
+  verifiedBy    String?    @map("verified_by")
+  notes         String?
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([code, effectiveFrom])
+  @@map("stamp_duty_rule")
+}
+
+model InvoiceMentionRule {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key        String     @unique
+  labelKey   String     @map("label_key")
+  appliesTo  String     @map("applies_to")
+  required   Boolean
+  status     RuleStatus @default(UNVERIFIED)
+  sourceRef  String?    @map("source_ref")
+  sourceUrl  String?    @map("source_url")
+  verifiedAt DateTime?  @map("verified_at") @db.Timestamptz(6)
+  verifiedBy String?    @map("verified_by")
+  notes      String?
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("invoice_mention_rule")
+}
+
+// ───────────────────────────── Tenant (RLS) ─────────────────────────────
+
+enum BranchScope {
+  ALL
+  LIST
+}
+
+enum MembershipStatus {
+  ACTIVE
+  INVITED
+  DISABLED
+}
+
+model Membership {
+  id          String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String             @map("tenant_id") @db.Uuid
+  userId      String             @map("user_id") @db.Uuid
+  roleId      String             @map("role_id") @db.Uuid
+  branchScope BranchScope        @default(ALL) @map("branch_scope")
+  status      MembershipStatus   @default(ACTIVE)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        Role               @relation(fields: [roleId], references: [id])
+  branches    MembershipBranch[]
+  tenant      Tenant             @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, userId])
+  @@index([userId])
+  @@map("membership")
+}
+
+model MembershipBranch {
+  tenantId     String     @map("tenant_id") @db.Uuid
+  membershipId String     @map("membership_id") @db.Uuid
+  branchId     String     @map("branch_id") @db.Uuid
+  membership   Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  branch       Branch     @relation(fields: [branchId], references: [id])
+  tenant       Tenant     @relation(fields: [tenantId], references: [id])
+
+  @@id([membershipId, branchId])
+  @@map("membership_branch")
+}
+
+model Role {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String           @map("tenant_id") @db.Uuid
+  key         String
+  name        Json
+  system      Boolean          @default(false)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  permissions RolePermission[]
+  memberships Membership[]
+  tenant      Tenant           @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, key])
+  @@map("role")
+}
+
+model RolePermission {
+  tenantId   String @map("tenant_id") @db.Uuid
+  roleId     String @map("role_id") @db.Uuid
+  permission String
+  role       Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  tenant     Tenant @relation(fields: [tenantId], references: [id])
+
+  @@id([roleId, permission])
+  @@map("role_permission")
+}
+
+model CompanyProfile {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String   @unique @map("tenant_id") @db.Uuid
+  legalName   String   @map("legal_name")
+  tradeName   String?  @map("trade_name")
+  legalForm   String?  @map("legal_form")
+  ice         String
+  ifNumber    String?  @map("if_number")
+  rcNumber    String?  @map("rc_number")
+  rcCity      String?  @map("rc_city")
+  tpNumber    String?  @map("tp_number")
+  cnssNumber  String?  @map("cnss_number")
+  capitalMad  Decimal? @map("capital_mad") @db.Decimal(18, 2)
+  address     String?
+  city        String
+  phone       String?
+  email       String?
+  website     String?
+  logoFileKey String?  @map("logo_file_key")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@map("company_profile")
+}
+
+model Branch {
+  id            String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String             @map("tenant_id") @db.Uuid
+  code          String
+  name          String
+  address       String?
+  city          String?
+  managerUserId String?            @map("manager_user_id") @db.Uuid
+  active        Boolean            @default(true)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  warehouses    Warehouse[]
+  memberships   MembershipBranch[]
+  sequences     DocumentSequence[]
+  tenant        Tenant             @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, code])
+  @@map("branch")
+}
+
+model Warehouse {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  branchId  String?  @map("branch_id") @db.Uuid
+  code      String
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  branch    Branch?  @relation(fields: [branchId], references: [id])
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, code])
+  @@map("warehouse")
+}
+
+enum FiscalYearStatus {
+  OPEN
+  CLOSED
+}
+
+model FiscalYear {
+  id        String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String             @map("tenant_id") @db.Uuid
+  code      String
+  startDate DateTime           @map("start_date") @db.Date
+  endDate   DateTime           @map("end_date") @db.Date
+  status    FiscalYearStatus   @default(OPEN)
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  sequences DocumentSequence[]
+  tenant    Tenant             @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, code])
+  @@map("fiscal_year")
+}
+
+model DocumentSequence {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String     @map("tenant_id") @db.Uuid
+  docType      String     @map("doc_type")
+  fiscalYearId String     @map("fiscal_year_id") @db.Uuid
+  branchId     String?    @map("branch_id") @db.Uuid
+  /// branch_id ou chaîne vide : clé d'unicité sans NULL
+  branchKey    String     @default("") @map("branch_key")
+  format       String
+  nextValue    Int        @default(1) @map("next_value")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  fiscalYear   FiscalYear @relation(fields: [fiscalYearId], references: [id])
+  branch       Branch?    @relation(fields: [branchId], references: [id])
+  tenant       Tenant     @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, docType, fiscalYearId, branchKey])
+  @@map("document_sequence")
+}
+
+model TenantModule {
+  tenantId  String   @map("tenant_id") @db.Uuid
+  moduleKey String   @map("module_key")
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@id([tenantId, moduleKey])
+  @@map("tenant_module")
+}
+
+model TenantSettings {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String   @unique @map("tenant_id") @db.Uuid
+  defaultLocale String   @default("fr") @map("default_locale")
+  timezone      String   @default("Africa/Casablanca")
+  dateFormat    String   @default("dd/MM/yyyy") @map("date_format")
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant        Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@map("tenant_settings")
+}
+
+model TenantTaxRate {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  taxRuleId   String?  @map("tax_rule_id") @db.Uuid
+  code        String
+  label       Json
+  ratePercent Decimal  @map("rate_percent") @db.Decimal(5, 2)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, code])
+  @@map("tenant_tax_rate")
+}
+
+model AuditLog {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String?  @map("tenant_id") @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  action    String
+  entity    String
+  entityId  String?  @map("entity_id")
+  before    Json?
+  after     Json?
+  support   Boolean  @default(false)
+  ip        String?
+  userAgent String?  @map("user_agent")
+  at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenantId, at])
+  @@map("audit_log")
+}
+
+model SupportGrant {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  grantedByUserId String    @map("granted_by_user_id") @db.Uuid
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, expiresAt])
+  @@map("support_grant")
+}

@@ -1,0 +1,56 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import {
+  Building2, CalendarRange, ClipboardList, Hash, LayoutDashboard, LifeBuoy, MapPin, Percent, Puzzle, ShieldCheck, Users, Warehouse,
+  type LucideIcon,
+} from "lucide-react";
+import { cn } from "@/lib/cn";
+import type { NavIcon, NavSection } from "./nav-config";
+
+const ICONS: Record<NavIcon, LucideIcon> = {
+  dashboard: LayoutDashboard, company: Building2, branches: MapPin, warehouses: Warehouse, fiscalYears: CalendarRange,
+  sequences: Hash, modules: Puzzle, members: Users, roles: ShieldCheck, audit: ClipboardList, taxes: Percent, support: LifeBuoy,
+};
+
+export function SidebarNav({ sections, collapsed, onNavigate }: { sections: NavSection[]; collapsed?: boolean; onNavigate?: () => void }) {
+  const t = useTranslations("nav");
+  const pathname = usePathname();
+  return (
+    <nav aria-label={t("label")} className="flex flex-col gap-6 px-3 py-4">
+      {sections.map((section) => (
+        <div key={section.key}>
+          {!collapsed && section.key !== "main" ? (
+            <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-muted">{t(`section_${section.key}`)}</p>
+          ) : null}
+          <ul className="space-y-0.5">
+            {section.items.map((item) => {
+              const Icon = ICONS[item.key];
+              const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              return (
+                <li key={item.key}>
+                  <Link
+                    href={item.href}
+                    onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    title={collapsed ? t(item.key) : undefined}
+                    className={cn(
+                      "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                      active ? "bg-accent-subtle text-accent" : "text-muted hover:bg-surface-2 hover:text-foreground",
+                      collapsed && "justify-center px-2",
+                    )}
+                  >
+                    <Icon className="h-5 w-5 shrink-0" aria-hidden />
+                    <span className={cn(collapsed && "sr-only")}>{t(item.key)}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}

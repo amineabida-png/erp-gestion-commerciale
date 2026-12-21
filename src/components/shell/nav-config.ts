@@ -1,0 +1,42 @@
+import type { Permission } from "@/platform/permissions/catalog";
+import type { ModuleKey } from "@/platform/tenancy/modules";
+
+export type NavIcon =
+  | "dashboard" | "company" | "branches" | "warehouses" | "fiscalYears" | "sequences"
+  | "modules" | "members" | "roles" | "audit" | "taxes" | "support";
+
+export type NavItem = {
+  key: NavIcon;
+  href: string;
+  section: "main" | "settings";
+  /** null = every member of the company */
+  permission: Permission | null;
+  module?: ModuleKey;
+};
+
+// Only routes that exist are listed (a unit test checks every href against src/app).
+export const NAV_ITEMS: readonly NavItem[] = [
+  { key: "dashboard", href: "/", section: "main", permission: null },
+  { key: "company", href: "/settings/company", section: "settings", permission: "settings.company.view" },
+  { key: "branches", href: "/settings/branches", section: "settings", permission: "settings.branches.view" },
+  { key: "warehouses", href: "/settings/warehouses", section: "settings", permission: "settings.warehouses.view" },
+  { key: "fiscalYears", href: "/settings/fiscal-years", section: "settings", permission: "settings.fiscal_years.view" },
+  { key: "sequences", href: "/settings/sequences", section: "settings", permission: "settings.sequences.view" },
+  { key: "modules", href: "/settings/modules", section: "settings", permission: "settings.modules.view" },
+  { key: "members", href: "/settings/members", section: "settings", permission: "users.members.view" },
+  { key: "roles", href: "/settings/roles", section: "settings", permission: "users.roles.view" },
+  { key: "taxes", href: "/settings/taxes", section: "settings", permission: "settings.taxes.view" },
+  { key: "audit", href: "/settings/audit", section: "settings", permission: "audit.logs.view" },
+  { key: "support", href: "/settings/support", section: "settings", permission: "support.grants.view" },
+];
+
+export type NavSection = { key: NavItem["section"]; items: NavItem[] };
+
+export function buildNav(permissions: ReadonlySet<string>, enabledModules: ReadonlySet<string>): NavSection[] {
+  const visible = NAV_ITEMS.filter(
+    (i) => (i.permission === null || permissions.has(i.permission)) && (!i.module || enabledModules.has(i.module)),
+  );
+  return (["main", "settings"] as const)
+    .map((key) => ({ key, items: visible.filter((i) => i.section === key) }))
+    .filter((s) => s.items.length > 0);
+}
