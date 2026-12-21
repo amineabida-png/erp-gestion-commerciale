@@ -120,7 +120,10 @@
     "rib_format": "Le RIB doit comporter 24 chiffres.",
     "due_days_range": "Entre 1 et 90 jours.",
     "grace_days_range": "Entre 0 et 60 jours.",
-    "email_format": "Adresse email invalide."
+    "email_format": "Adresse email invalide.",
+    "limit_format": "Nombre entier supérieur ou égal à 1, ou vide pour illimité.",
+    "module_unknown": "Module inconnu.",
+    "module_requires": "Un module choisi nécessite un autre module non coché."
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -447,7 +450,9 @@
     "verifiedBy": "Validé par",
     "verifiedByHelp": "Nom de l'expert-comptable",
     "settings": "Profil de la plateforme",
-    "settingsDescription": "Identité de l'émetteur des factures d'abonnement et coordonnées bancaires."
+    "settingsDescription": "Identité de l'émetteur des factures d'abonnement et coordonnées bancaires.",
+    "plans": "Abonnements",
+    "plansDescription": "Prix, limites et modules des offres Starter, Professional et Enterprise."
   },
   "tenantStatus": {
     "title_read_only": "Espace en lecture seule",
@@ -479,5 +484,42 @@
     "graceDaysHelp": "Après l'échéance, jours avant le passage en lecture seule (0 à 60).",
     "save": "Enregistrer",
     "saved": "Profil enregistré"
+  },
+  "plans": {
+    "title": "Abonnements",
+    "description": "Prix mensuels HT en MAD, limites et modules inclus. Les limites sont appliquées côté serveur.",
+    "code": "Code",
+    "codeHelp": "Majuscules, chiffres et _ (3 à 31 caractères). Non modifiable ensuite.",
+    "name": "Nom",
+    "name_fr": "Nom (français)",
+    "name_ar": "Nom (arabe)",
+    "name_en": "Nom (anglais)",
+    "price": "Prix mensuel HT",
+    "priceHt": "Prix mensuel HT (MAD)",
+    "priceHelp": "La TVA est ajoutée à la facturation selon le référentiel fiscal. 0 = aucune facture émise.",
+    "limits": "Limites",
+    "limitsHelp": "vide = illimité",
+    "limitsValue": "{users} utilisateurs · {branches} agences · {warehouses} entrepôts",
+    "unlimited": "illimité",
+    "maxUsers": "Utilisateurs",
+    "maxBranches": "Agences",
+    "maxWarehouses": "Entrepôts",
+    "modules": "Modules",
+    "modulesHelp": "un module retiré est désactivé chez les entreprises de ce plan",
+    "tenants": "Entreprises",
+    "status": "Statut",
+    "active": "Proposé",
+    "inactive": "Retiré",
+    "activeLabel": "Proposé aux nouvelles entreprises",
+    "create": "Nouvel abonnement",
+    "createTitle": "Nouvel abonnement",
+    "edit": "Modifier",
+    "editTitle": "Modifier l'abonnement {code}",
+    "save": "Enregistrer",
+    "saved": "Abonnement enregistré",
+    "errors": {
+      "module_unknown": "Module inconnu.",
+      "module_requires": "Un module choisi nécessite un autre module non coché."
+    }
   }
 }

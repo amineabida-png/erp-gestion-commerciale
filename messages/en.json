@@ -120,7 +120,10 @@
     "rib_format": "The RIB must have 24 digits.",
     "due_days_range": "Between 1 and 90 days.",
     "grace_days_range": "Between 0 and 60 days.",
-    "email_format": "Invalid email address."
+    "email_format": "Invalid email address.",
+    "limit_format": "Whole number of 1 or more, or empty for unlimited.",
+    "module_unknown": "Unknown module.",
+    "module_requires": "A selected module requires another module that is not checked."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -447,7 +450,9 @@
     "verifiedBy": "Validated by",
     "verifiedByHelp": "Chartered accountant's name",
     "settings": "Platform profile",
-    "settingsDescription": "Subscription invoice issuer identity and bank details."
+    "settingsDescription": "Subscription invoice issuer identity and bank details.",
+    "plans": "Plans",
+    "plansDescription": "Prices, limits and modules of the Starter, Professional and Enterprise offers."
   },
   "tenantStatus": {
     "title_read_only": "Read-only workspace",
@@ -479,5 +484,42 @@
     "graceDaysHelp": "After the due date, days before switching to read-only (0 to 60).",
     "save": "Save",
     "saved": "Profile saved"
+  },
+  "plans": {
+    "title": "Plans",
+    "description": "Monthly prices excl. VAT in MAD, limits and included modules. Limits are enforced server-side.",
+    "code": "Code",
+    "codeHelp": "Uppercase letters, digits and _ (3 to 31 characters). Cannot be changed later.",
+    "name": "Name",
+    "name_fr": "Name (French)",
+    "name_ar": "Name (Arabic)",
+    "name_en": "Name (English)",
+    "price": "Monthly price excl. VAT",
+    "priceHt": "Monthly price excl. VAT (MAD)",
+    "priceHelp": "VAT is added at invoicing from the tax reference data. 0 = no invoice issued.",
+    "limits": "Limits",
+    "limitsHelp": "empty = unlimited",
+    "limitsValue": "{users} users · {branches} branches · {warehouses} warehouses",
+    "unlimited": "unlimited",
+    "maxUsers": "Users",
+    "maxBranches": "Branches",
+    "maxWarehouses": "Warehouses",
+    "modules": "Modules",
+    "modulesHelp": "a removed module is switched off for this plan's companies",
+    "tenants": "Companies",
+    "status": "Status",
+    "active": "Offered",
+    "inactive": "Withdrawn",
+    "activeLabel": "Offered to new companies",
+    "create": "New plan",
+    "createTitle": "New plan",
+    "edit": "Edit",
+    "editTitle": "Edit plan {code}",
+    "save": "Save",
+    "saved": "Plan saved",
+    "errors": {
+      "module_unknown": "Unknown module.",
+      "module_requires": "A selected module requires another module that is not checked."
+    }
   }
 }

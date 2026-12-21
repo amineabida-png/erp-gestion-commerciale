@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requirePlatformAdmin } from "./guard-server";
 import { validateRule } from "./fiscal";
 import { updatePlatformSettings } from "./settings";
+import { createPlan, updatePlan } from "./plans";
 import { endSupportSession, startSupportSession } from "./support";
 import { clientIp } from "@/platform/auth/request-context";
 import type { ActionResult } from "@/platform/actions/errors";
@@ -33,4 +34,14 @@ export async function endSupportSessionAction(): Promise<void> {
 export async function updatePlatformSettingsAction(raw: unknown): Promise<ActionResult<{ id: number }>> {
   const admin = await requirePlatformAdmin();
   return updatePlatformSettings(admin.userId, raw);
+}
+
+export async function createPlanAction(raw: unknown): Promise<ActionResult<{ id: string }>> {
+  const admin = await requirePlatformAdmin();
+  return createPlan(admin.userId, raw);
+}
+
+export async function updatePlanAction(raw: unknown): Promise<ActionResult<{ id: string }>> {
+  const admin = await requirePlatformAdmin();
+  return updatePlan(admin.userId, raw);
 }
