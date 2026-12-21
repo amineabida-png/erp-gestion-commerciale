@@ -41,6 +41,10 @@ export async function runAction<I, O>(spec: ActionSpec<I, O>, ctx: RequestContex
     const data = await withTenant(ctx, async (tx) => {
       if (spec.module) await assertModuleEnabled(tx, spec.module);
       const out = await spec.handler({ ctx, input: parsed.data, tx });
+      if (ctx.isSupportSession && !spec.audit) {
+        // Support sessions are read-only, and every access is traced for the customer to see.
+        await recordAudit(tx, ctx, { action: "support.read", entity: spec.permission });
+      }
       if (spec.audit) {
         const entityId = (out as { id?: unknown } | null)?.id;
         await recordAudit(tx, ctx, { ...spec.audit, entityId: typeof entityId === "string" ? entityId : null, after: out });

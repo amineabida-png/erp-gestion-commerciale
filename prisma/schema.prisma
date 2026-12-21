@@ -40,6 +40,8 @@ model Session {
   userAgent      String?  @map("user_agent")
   userId         String   @map("user_id") @db.Uuid
   activeTenantId String?  @map("active_tenant_id") @db.Uuid
+  /// Set only by startSupportSession (Super Admin + active SupportGrant); re-checked on every request.
+  supportGrantId String?  @map("support_grant_id") @db.Uuid
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])

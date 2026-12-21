@@ -1,6 +1,10 @@
 import { withTenant, withUser } from "@/platform/db/tenant";
 import { appDb } from "@/platform/db/client";
 import type { TenantStatus } from "@/generated/prisma/enums";
+import { PERMISSIONS } from "@/platform/permissions/catalog";
+
+/** A support session is read-only: every `.view` permission, nothing else. */
+export const SUPPORT_PERMISSIONS: ReadonlySet<string> = new Set(PERMISSIONS.filter((p) => p.endsWith(".view")));
 
 export type Locale = "fr" | "ar" | "en";
 
@@ -32,6 +36,8 @@ export class NoActiveTenantError extends Error {
 export type ResolveInput = {
   userId: string;
   activeTenantId: string | null;
+  /** From the session; set only by startSupportSession. */
+  supportGrantId?: string | null;
   ip: string | null;
   userAgent: string | null;
   locale: Locale;
@@ -41,6 +47,7 @@ export type ResolveInput = {
 export async function resolveContext(input: ResolveInput): Promise<RequestContext> {
   if (!input.activeTenantId) throw new NoActiveTenantError();
   const tenantId = input.activeTenantId;
+  if (input.supportGrantId) return resolveSupportContext(input, tenantId, input.supportGrantId);
 
   const found = await withTenant({ tenantId, userId: input.userId }, async (tx) => {
     const membership = await tx.membership.findUnique({
@@ -64,6 +71,34 @@ export async function resolveContext(input: ResolveInput): Promise<RequestContex
     tenantStatus: tenant.status,
     locale: input.locale,
     isSupportSession: false,
+    ip: input.ip,
+    userAgent: input.userAgent,
+  };
+}
+
+/**
+ * Support session: the user must still be a platform admin and the grant must belong to this tenant,
+ * be unrevoked and unexpired — checked on EVERY request, so revocation/expiry take effect immediately.
+ * Reads go through withTenant (RLS applies; there is no bypass).
+ */
+async function resolveSupportContext(input: ResolveInput, tenantId: string, grantId: string): Promise<RequestContext> {
+  const found = await withTenant({ tenantId, userId: input.userId }, async (tx) => {
+    const grant = await tx.supportGrant.findFirst({ where: { id: grantId, tenantId, revokedAt: null, expiresAt: { gt: new Date() } }, select: { id: true } });
+    const admin = await tx.platformAdmin.findUnique({ where: { userId: input.userId }, select: { id: true } });
+    const tenant = await tx.tenant.findUnique({ where: { id: tenantId }, select: { status: true } });
+    return { grant, admin, tenant };
+  });
+  if (!found.grant || !found.admin || !found.tenant) throw new NoActiveTenantError();
+  return {
+    userId: input.userId,
+    tenantId,
+    membershipId: "",
+    roleKey: "support",
+    permissions: SUPPORT_PERMISSIONS,
+    branchScope: "ALL",
+    tenantStatus: found.tenant.status,
+    locale: input.locale,
+    isSupportSession: true,
     ip: input.ip,
     userAgent: input.userAgent,
   };
@@ -95,7 +130,7 @@ export async function switchActiveTenant(args: { userId: string; sessionId: stri
   if (!tenants.some((t) => t.tenantId === args.tenantId)) throw new NoActiveTenantError();
   const res = await appDb.session.updateMany({
     where: { id: args.sessionId, userId: args.userId },
-    data: { activeTenantId: args.tenantId },
+    data: { activeTenantId: args.tenantId, supportGrantId: null },
   });
   if (res.count !== 1) throw new UnauthenticatedError();
 }

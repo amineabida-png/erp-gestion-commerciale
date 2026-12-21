@@ -62,7 +62,8 @@
     "invitationSubtitle": "Rejoindre {company} avec l'adresse {email}",
     "invitationAccept": "Accepter l'invitation",
     "invitationAccepted": "Invitation acceptée. Vous pouvez vous connecter.",
-    "invitationInvalid": "Cette invitation est invalide, déjà utilisée ou expirée."
+    "invitationInvalid": "Cette invitation est invalide, déjà utilisée ou expirée.",
+    "adminSpace": "Espace Super Admin"
   },
   "errors": {
     "required": "Ce champ est obligatoire.",
@@ -112,7 +113,10 @@
     "unknownPermission": "Permission inconnue.",
     "adminRoleLocked": "Les droits du rôle Administrateur ne sont pas modifiables.",
     "systemRole": "Un rôle par défaut ne peut pas être supprimé.",
-    "roleInUse": "Ce rôle est attribué à des membres."
+    "roleInUse": "Ce rôle est attribué à des membres.",
+    "source_ref_required": "Indiquez la référence du texte (ex. CGI 2026, art. 99).",
+    "source_url_required": "Indiquez l'adresse https de la source officielle.",
+    "verified_by_required": "Indiquez le nom du validateur."
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -342,5 +346,97 @@
     "support": "Support",
     "export": "Exporter (CSV)",
     "empty": "Aucune entrée."
+  },
+  "taxes": {
+    "title": "Taxes",
+    "description": "Taux et règles en vigueur au {date}, issus du référentiel fiscal de la plateforme.",
+    "bannerTitle": "Taux non validés par un expert — à vérifier",
+    "bannerText": "Certaines règles fiscales n'ont pas encore été validées par un expert-comptable à partir des textes officiels. Vérifiez-les avant toute utilisation fiscale.",
+    "vatTitle": "Taux de TVA",
+    "stampTitle": "Droit de timbre",
+    "mentionsTitle": "Mentions obligatoires des factures",
+    "mentionsDescription": "Elles seront contrôlées à la validation de chaque facture.",
+    "label": "Libellé",
+    "rate": "Taux",
+    "source": "Source",
+    "status": "Statut",
+    "appliesTo": "S'applique à",
+    "mention": "Mention",
+    "cashPayment": "Paiements en espèces",
+    "validated": "Validé",
+    "unverified": "À vérifier"
+  },
+  "fiscal": {
+    "appliesTo": {
+      "SELLER": "Vendeur",
+      "BUYER_B2B": "Client professionnel",
+      "DOCUMENT": "Document"
+    },
+    "mentions": {
+      "seller_identity": "Nom ou raison sociale et adresse du vendeur",
+      "seller_ice": "ICE du vendeur",
+      "seller_if": "Identifiant fiscal du vendeur",
+      "seller_rc": "Registre du commerce du vendeur",
+      "seller_tp": "Taxe professionnelle du vendeur",
+      "buyer_identity": "Nom et adresse du client",
+      "buyer_ice": "ICE du client",
+      "invoice_number": "Numéro de facture séquentiel",
+      "invoice_date": "Date de la facture",
+      "lines_detail": "Désignation, quantités et prix unitaires",
+      "vat_by_rate": "Montant de TVA par taux",
+      "payment_terms": "Date ou délai de paiement"
+    }
+  },
+  "support": {
+    "title": "Accès support",
+    "description": "Le support de la plateforme n'accède à vos données qu'avec votre autorisation, pour une durée limitée, en lecture seule. Chaque accès est tracé dans le journal d'audit.",
+    "historyTitle": "Autorisations",
+    "empty": "Aucune autorisation accordée.",
+    "grantedAt": "Accordée le",
+    "grantedBy": "Par",
+    "expiresAt": "Fin",
+    "statuses": {
+      "ACTIVE": "Active",
+      "EXPIRED": "Expirée",
+      "REVOKED": "Révoquée"
+    },
+    "grantTitle": "Autoriser le support",
+    "grantDescription": "Le support pourra consulter votre espace, sans rien modifier, jusqu'à la fin de la durée choisie.",
+    "hours": "Durée (heures)",
+    "hoursHelp": "De 1 à {max} heures.",
+    "grant": "Autoriser",
+    "granted": "Accès support autorisé.",
+    "revoke": "Révoquer",
+    "revokeConfirm": "Révoquer cet accès ? Une session support en cours est coupée immédiatement.",
+    "revoked": "Accès support révoqué.",
+    "bannerTitle": "Session support — {company}",
+    "bannerText": "Lecture seule. Chaque consultation est enregistrée dans le journal d'audit du client.",
+    "endSession": "Terminer la session"
+  },
+  "admin": {
+    "title": "Super Admin",
+    "description": "Administration de la plateforme.",
+    "fiscal": "Référentiel fiscal",
+    "fiscalDescription": "Taux de TVA, timbre et mentions de facture, avec leurs sources.",
+    "fiscalHelp": "Une règle n'est validée qu'avec la référence du texte officiel, son adresse et le nom du validateur.",
+    "support": "Sessions support",
+    "supportDescription": "Entreprises qui autorisent actuellement le support.",
+    "supportHelp": "Une session n'est possible que pendant une autorisation active du client ; elle est en lecture seule et entièrement tracée.",
+    "supportRefused": "Session refusée : aucune autorisation active pour cette entreprise.",
+    "noGrant": "Aucune entreprise n'autorise le support actuellement.",
+    "company": "Entreprise",
+    "expiresAt": "Autorisation jusqu'au",
+    "openSession": "Ouvrir une session support",
+    "period": "Période",
+    "retired": "Retirée",
+    "validate": "Valider",
+    "validateTitle": "Valider la règle",
+    "validateHelp": "Après lecture du texte officiel en vigueur.",
+    "validated": "Règle validée.",
+    "sourceRef": "Référence du texte",
+    "sourceRefHelp": "Ex. CGI 2026, art. 99 ; note circulaire n° 737",
+    "sourceUrl": "Adresse de la source officielle",
+    "verifiedBy": "Validé par",
+    "verifiedByHelp": "Nom de l'expert-comptable"
   }
 }

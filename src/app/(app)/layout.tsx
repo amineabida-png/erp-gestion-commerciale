@@ -6,6 +6,7 @@ import { withTenant } from "@/platform/db/tenant";
 import { buildNav } from "@/components/shell/nav-config";
 import { AppShell } from "@/components/shell/app-shell";
 import { Toaster } from "@/components/ui/toast";
+import { SupportBanner } from "@/components/shell/support-banner";
 
 // Every page under (app) requires a session AND an active membership, checked on each request.
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -17,14 +18,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     if (e instanceof NoActiveTenantError) redirect("/select-company");
     throw e;
   }
-  const [user, tenants, modules] = await Promise.all([
+  const [user, memberTenants, { modules, tenantName }] = await Promise.all([
     appDb.user.findUniqueOrThrow({ where: { id: ctx.userId }, select: { name: true } }),
     listUserTenants(ctx.userId),
-    withTenant(ctx, (tx) => tx.tenantModule.findMany({ where: { enabled: true }, select: { moduleKey: true } })),
+    withTenant(ctx, async (tx) => ({
+      modules: await tx.tenantModule.findMany({ where: { enabled: true }, select: { moduleKey: true } }),
+      tenantName: (await tx.tenant.findUniqueOrThrow({ where: { id: ctx.tenantId }, select: { name: true } })).name,
+    })),
   ]);
+  // A support agent is not a member: the switcher only shows the tenant being assisted.
+  const tenants = ctx.isSupportSession ? [{ tenantId: ctx.tenantId, tenantName }] : memberTenants;
   const sections = buildNav(ctx.permissions, new Set(modules.map((m) => m.moduleKey)));
   return (
     <>
+      {ctx.isSupportSession ? <SupportBanner tenantName={tenantName} /> : null}
       <AppShell sections={sections} tenants={tenants} activeTenantId={ctx.tenantId} userName={user.name}>
         {children}
       </AppShell>

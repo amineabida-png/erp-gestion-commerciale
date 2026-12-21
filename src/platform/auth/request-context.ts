@@ -18,6 +18,7 @@ export async function getRequestContext(): Promise<RequestContext> {
   return resolveContext({
     userId: session.user.id,
     activeTenantId: (session.session as { activeTenantId?: string | null }).activeTenantId ?? null,
+    supportGrantId: (session.session as { supportGrantId?: string | null }).supportGrantId ?? null,
     ip: clientIp(h),
     userAgent: h.get("user-agent"),
     locale: (isLocale(locale) ? locale : "fr") as Locale,

@@ -5,12 +5,14 @@ import { listUserTenants } from "@/platform/auth/context";
 import { switchTenantAction } from "@/platform/auth/actions";
 import { AuthCard } from "@/components/auth/auth-card";
 import { LogoutButton } from "@/components/auth/logout-button";
+import Link from "next/link";
+import { isPlatformAdmin } from "@/platform/admin/guard";
 
 export default async function SelectCompanyPage() {
   const session = await getSessionOrNull();
   if (!session) redirect("/login");
   const t = await getTranslations("auth");
-  const tenants = await listUserTenants(session.user.id);
+  const [tenants, platformAdmin] = await Promise.all([listUserTenants(session.user.id), isPlatformAdmin(session.user.id)]);
 
   return (
     <AuthCard title={t("selectTitle")} subtitle={tenants.length ? t("selectSubtitle") : undefined}>
@@ -27,6 +29,9 @@ export default async function SelectCompanyPage() {
           </li>
         ))}
       </ul>
+      {platformAdmin ? (
+        <p className="mt-4 text-sm"><Link href="/admin" className="font-medium text-accent hover:underline">{t("adminSpace")}</Link></p>
+      ) : null}
       <div className="mt-6"><LogoutButton /></div>
     </AuthCard>
   );

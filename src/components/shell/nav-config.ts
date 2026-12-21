@@ -25,7 +25,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "modules", href: "/settings/modules", section: "settings", permission: "settings.modules.view" },
   { key: "members", href: "/settings/members", section: "settings", permission: "users.members.view" },
   { key: "roles", href: "/settings/roles", section: "settings", permission: "users.roles.view" },
+  { key: "taxes", href: "/settings/taxes", section: "settings", permission: "settings.taxes.view" },
   { key: "audit", href: "/settings/audit", section: "settings", permission: "audit.logs.view" },
+  { key: "support", href: "/settings/support", section: "settings", permission: "support.grants.view" },
 ];
 
 export type NavSection = { key: NavItem["section"]; items: NavItem[] };

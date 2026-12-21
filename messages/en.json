@@ -62,7 +62,8 @@
     "invitationSubtitle": "Join {company} with {email}",
     "invitationAccept": "Accept invitation",
     "invitationAccepted": "Invitation accepted. You can now sign in.",
-    "invitationInvalid": "This invitation is invalid, already used or expired."
+    "invitationInvalid": "This invitation is invalid, already used or expired.",
+    "adminSpace": "Super Admin space"
   },
   "errors": {
     "required": "This field is required.",
@@ -112,7 +113,10 @@
     "unknownPermission": "Unknown permission.",
     "adminRoleLocked": "The Administrator role's permissions cannot be changed.",
     "systemRole": "A default role cannot be deleted.",
-    "roleInUse": "This role is assigned to members."
+    "roleInUse": "This role is assigned to members.",
+    "source_ref_required": "Enter the legal reference (e.g. CGI 2026, art. 99).",
+    "source_url_required": "Enter the https address of the official source.",
+    "verified_by_required": "Enter the validator's name."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -342,5 +346,97 @@
     "support": "Support",
     "export": "Export (CSV)",
     "empty": "No entries."
+  },
+  "taxes": {
+    "title": "Taxes",
+    "description": "Rates and rules in force on {date}, from the platform's tax referential.",
+    "bannerTitle": "Rates not validated by an expert — to be checked",
+    "bannerText": "Some tax rules have not yet been validated by a chartered accountant against the official texts. Check them before any tax use.",
+    "vatTitle": "VAT rates",
+    "stampTitle": "Stamp duty",
+    "mentionsTitle": "Mandatory invoice mentions",
+    "mentionsDescription": "They will be checked when each invoice is validated.",
+    "label": "Label",
+    "rate": "Rate",
+    "source": "Source",
+    "status": "Status",
+    "appliesTo": "Applies to",
+    "mention": "Mention",
+    "cashPayment": "Cash payments",
+    "validated": "Validated",
+    "unverified": "To be checked"
+  },
+  "fiscal": {
+    "appliesTo": {
+      "SELLER": "Seller",
+      "BUYER_B2B": "Business customer",
+      "DOCUMENT": "Document"
+    },
+    "mentions": {
+      "seller_identity": "Seller's name and address",
+      "seller_ice": "Seller's ICE",
+      "seller_if": "Seller's tax identifier",
+      "seller_rc": "Seller's trade register",
+      "seller_tp": "Seller's professional tax",
+      "buyer_identity": "Customer's name and address",
+      "buyer_ice": "Customer's ICE",
+      "invoice_number": "Sequential invoice number",
+      "invoice_date": "Invoice date",
+      "lines_detail": "Description, quantities and unit prices",
+      "vat_by_rate": "VAT amount per rate",
+      "payment_terms": "Payment date or terms"
+    }
+  },
+  "support": {
+    "title": "Support access",
+    "description": "Platform support only accesses your data with your permission, for a limited time, read-only. Every access is recorded in the audit log.",
+    "historyTitle": "Authorisations",
+    "empty": "No authorisation granted.",
+    "grantedAt": "Granted on",
+    "grantedBy": "By",
+    "expiresAt": "Ends",
+    "statuses": {
+      "ACTIVE": "Active",
+      "EXPIRED": "Expired",
+      "REVOKED": "Revoked"
+    },
+    "grantTitle": "Authorise support",
+    "grantDescription": "Support will be able to view your space, without changing anything, until the chosen duration ends.",
+    "hours": "Duration (hours)",
+    "hoursHelp": "From 1 to {max} hours.",
+    "grant": "Authorise",
+    "granted": "Support access granted.",
+    "revoke": "Revoke",
+    "revokeConfirm": "Revoke this access? Any ongoing support session is cut immediately.",
+    "revoked": "Support access revoked.",
+    "bannerTitle": "Support session — {company}",
+    "bannerText": "Read-only. Every view is recorded in the customer's audit log.",
+    "endSession": "End session"
+  },
+  "admin": {
+    "title": "Super Admin",
+    "description": "Platform administration.",
+    "fiscal": "Tax referential",
+    "fiscalDescription": "VAT rates, stamp duty and invoice mentions, with their sources.",
+    "fiscalHelp": "A rule is only validated with the official text reference, its address and the validator's name.",
+    "support": "Support sessions",
+    "supportDescription": "Companies currently authorising support.",
+    "supportHelp": "A session is only possible during an active customer authorisation; it is read-only and fully traced.",
+    "supportRefused": "Session refused: no active authorisation for this company.",
+    "noGrant": "No company currently authorises support.",
+    "company": "Company",
+    "expiresAt": "Authorised until",
+    "openSession": "Open support session",
+    "period": "Period",
+    "retired": "Retired",
+    "validate": "Validate",
+    "validateTitle": "Validate rule",
+    "validateHelp": "After reading the official text in force.",
+    "validated": "Rule validated.",
+    "sourceRef": "Legal reference",
+    "sourceRefHelp": "E.g. CGI 2026, art. 99; circular note no. 737",
+    "sourceUrl": "Official source address",
+    "verifiedBy": "Validated by",
+    "verifiedByHelp": "Chartered accountant's name"
   }
 }
