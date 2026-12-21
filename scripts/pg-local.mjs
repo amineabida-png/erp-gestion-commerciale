@@ -16,6 +16,8 @@ const pg = new EmbeddedPostgres({
   password,
   port,
   persistent: true,
+  // Same as production: UTF8 cluster, locale-independent collation (Windows defaults to WIN1252).
+  initdbFlags: ['--encoding=UTF8', '--locale=C'],
   onLog: () => {},
 });
 

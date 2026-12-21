@@ -121,6 +121,8 @@ model Tenant {
   status            TenantStatus       @default(TRIAL)
   planId            String             @map("plan_id") @db.Uuid
   trialEndsAt       DateTime?          @map("trial_ends_at") @db.Timestamptz(6)
+  /// End of the paid period (null while on trial).
+  paidUntil         DateTime?          @map("paid_until") @db.Timestamptz(6)
   createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
   plan              Plan               @relation(fields: [planId], references: [id])
@@ -137,6 +139,8 @@ model Tenant {
   tenantSettingss   TenantSettings[]
   tenantTaxRates    TenantTaxRate[]
   supportGrants     SupportGrant[]
+  subscriptionInvoices SubscriptionInvoice[]
+  subscriptionPayments SubscriptionPayment[]
 
   @@map("tenant")
 }
@@ -456,4 +460,115 @@ model SupportGrant {
 
   @@index([tenantId, expiresAt])
   @@map("support_grant")
+}
+
+// ─── Facturation des abonnements (phase 2) ───
+
+/// Issuer profile of the platform, printed on subscription invoices. Single row (id = 1).
+model PlatformSetting {
+  id             Int      @id @default(1)
+  legalName      String   @map("legal_name")
+  ice            String?
+  taxId          String?  @map("tax_id")
+  rc             String?
+  rcCity         String?  @map("rc_city")
+  tp             String?
+  address        String?
+  city           String?
+  email          String?
+  phone          String?
+  bankName       String?  @map("bank_name")
+  rib            String?
+  invoiceDueDays Int      @default(15) @map("invoice_due_days")
+  graceDays      Int      @default(7) @map("grace_days")
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("platform_setting")
+}
+
+/// Gapless platform numbering (key: "INVOICE-2027", "CREDIT-2027").
+model PlatformSequence {
+  key       String @id
+  nextValue Int    @default(1) @map("next_value")
+
+  @@map("platform_sequence")
+}
+
+enum SubscriptionInvoiceKind {
+  INVOICE
+  CREDIT_NOTE
+}
+
+enum SubscriptionInvoiceStatus {
+  ISSUED
+  PAID
+  CANCELLED
+}
+
+/// Issued invoices are immutable (trigger): only ISSUED→PAID / ISSUED→CANCELLED.
+model SubscriptionInvoice {
+  id                String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String                    @map("tenant_id") @db.Uuid
+  number            String                    @unique
+  kind              SubscriptionInvoiceKind
+  creditedInvoiceId String?                   @map("credited_invoice_id") @db.Uuid
+  planCode          String                    @map("plan_code")
+  planName          Json                      @map("plan_name")
+  periodStart       DateTime                  @map("period_start") @db.Date
+  periodEnd         DateTime                  @map("period_end") @db.Date
+  issuedAt          DateTime                  @map("issued_at") @db.Timestamptz(6)
+  dueAt             DateTime                  @map("due_at") @db.Timestamptz(6)
+  amountHt          Decimal                   @map("amount_ht") @db.Decimal(18, 2)
+  vatRate           Decimal                   @map("vat_rate") @db.Decimal(5, 2)
+  vatAmount         Decimal                   @map("vat_amount") @db.Decimal(18, 2)
+  amountTtc         Decimal                   @map("amount_ttc") @db.Decimal(18, 2)
+  vatRuleId         String?                   @map("vat_rule_id") @db.Uuid
+  vatRuleStatus     String                    @map("vat_rule_status")
+  issuer            Json
+  customer          Json
+  status            SubscriptionInvoiceStatus @default(ISSUED)
+  paidAt            DateTime?                 @map("paid_at") @db.Timestamptz(6)
+  createdAt         DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant            Tenant                    @relation(fields: [tenantId], references: [id])
+  creditedInvoice   SubscriptionInvoice?      @relation("CreditNote", fields: [creditedInvoiceId], references: [id])
+  creditNotes       SubscriptionInvoice[]     @relation("CreditNote")
+  payments          SubscriptionPayment[]
+
+  @@index([tenantId, issuedAt])
+  @@index([status, dueAt])
+  @@map("subscription_invoice")
+}
+
+enum SubscriptionPaymentMethod {
+  TRANSFER
+  CHEQUE
+}
+
+enum SubscriptionPaymentStatus {
+  DECLARED
+  VALIDATED
+  REJECTED
+}
+
+model SubscriptionPayment {
+  id              String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String                    @map("tenant_id") @db.Uuid
+  invoiceId       String                    @map("invoice_id") @db.Uuid
+  method          SubscriptionPaymentMethod
+  reference       String
+  paidOn          DateTime                  @map("paid_on") @db.Date
+  amount          Decimal                   @db.Decimal(18, 2)
+  status          SubscriptionPaymentStatus @default(DECLARED)
+  declaredBy      String?                   @map("declared_by") @db.Uuid
+  recordedByAdmin Boolean                   @default(false) @map("recorded_by_admin")
+  decidedBy       String?                   @map("decided_by") @db.Uuid
+  decidedAt       DateTime?                 @map("decided_at") @db.Timestamptz(6)
+  rejectionReason String?                   @map("rejection_reason")
+  createdAt       DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant          Tenant                    @relation(fields: [tenantId], references: [id])
+  invoice         SubscriptionInvoice       @relation(fields: [invoiceId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@index([status])
+  @@map("subscription_payment")
 }
