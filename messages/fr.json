@@ -50,7 +50,14 @@
     "tooManyAttempts": "Trop de tentatives. Réessayez dans quelques minutes.",
     "generic": "Une erreur est survenue. Réessayez.",
     "forbidden": "Vous n'avez pas l'autorisation d'effectuer cette action.",
-    "noPlan": "Les inscriptions sont momentanément indisponibles."
+    "noPlan": "Les inscriptions sont momentanément indisponibles.",
+    "unauthenticated": "Votre session a expiré. Reconnectez-vous.",
+    "validation": "Certains champs sont invalides.",
+    "moduleDisabled": "Ce module n'est pas activé pour votre entreprise.",
+    "limitReached": "La limite de votre abonnement est atteinte.",
+    "readOnly": "Votre espace est en lecture seule. Contactez-nous pour le réactiver.",
+    "conflict": "Cette opération est en conflit avec des données existantes.",
+    "notFound": "Élément introuvable."
   },
   "dashboard": {
     "title": "Tableau de bord",

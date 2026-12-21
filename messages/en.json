@@ -50,7 +50,14 @@
     "tooManyAttempts": "Too many attempts. Try again in a few minutes.",
     "generic": "Something went wrong. Please try again.",
     "forbidden": "You are not allowed to perform this action.",
-    "noPlan": "Sign-ups are temporarily unavailable."
+    "noPlan": "Sign-ups are temporarily unavailable.",
+    "unauthenticated": "Your session has expired. Please sign in again.",
+    "validation": "Some fields are invalid.",
+    "moduleDisabled": "This module is not enabled for your company.",
+    "limitReached": "Your subscription limit has been reached.",
+    "readOnly": "Your workspace is read-only. Contact us to reactivate it.",
+    "conflict": "This operation conflicts with existing data.",
+    "notFound": "Item not found."
   },
   "dashboard": {
     "title": "Dashboard",
