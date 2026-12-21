@@ -1,3 +1,4 @@
+import { requirePlatformAdmin } from "@/platform/admin/guard-server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
@@ -9,6 +10,7 @@ import type { Locale } from "@/platform/i18n/config";
 import { PlanDialog } from "./plan-form";
 
 export default async function PlansPage() {
+  await requirePlatformAdmin();
   const t = await getTranslations("plans");
   const locale = (await getLocale()) as Locale;
   const plans = await listPlans();

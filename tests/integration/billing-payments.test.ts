@@ -79,6 +79,18 @@ describe("paiements d'abonnement", () => {
     expect(await platformDb.auditLog.count({ where: { tenantId: A.tenantId, action: "billing.invoice_paid" } })).toBe(1);
   });
 
+  it("une seconde déclaration sur une facture déjà réglée ne peut pas être validée (pas de trop-perçu silencieux)", async () => {
+    const A = await invoicedCompany();
+    const d = (ref: string) => runAction(declarePaymentSpec, A.ctx, { invoiceId: A.invoice.id, method: "TRANSFER", reference: ref, paidOn: today(), amount: "358.80" });
+    const p1 = await d("VIR-A");
+    const p2 = await d("VIR-B");
+    expect(code(await decidePayment(adminId, { paymentId: p1.ok ? p1.data.id : "", decision: "VALIDATE" }))).toBe("OK");
+    const r = await decidePayment(adminId, { paymentId: p2.ok ? p2.data.id : "", decision: "VALIDATE" });
+    expect(!r.ok && [r.error.code, r.error.messageKey]).toEqual(["CONFLICT", "errors.invoice_not_payable"]);
+    expect((await platformDb.subscriptionPayment.findUniqueOrThrow({ where: { id: p2.ok ? p2.data.id : "" } })).status).toBe("DECLARED");
+    expect(code(await decidePayment(adminId, { paymentId: p2.ok ? p2.data.id : "", decision: "REJECT", reason: "Doublon de VIR-A" }))).toBe("OK");
+  });
+
   it("refus : motif obligatoire, la facture reste due et le client voit le motif", async () => {
     const A = await invoicedCompany();
     const p = await runAction(declarePaymentSpec, A.ctx, { invoiceId: A.invoice.id, method: "CHEQUE", reference: "CHQ-9", paidOn: today(), amount: "358.80" });

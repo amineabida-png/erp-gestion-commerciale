@@ -47,6 +47,8 @@ describe("facturation : isolation", () => {
     await expect(asA((tx) => tx.subscriptionPayment.create({ data: { ...base, tenantId: A.tenant.id, status: "VALIDATED" } }))).rejects.toThrow();
     await expect(asA((tx) => tx.subscriptionPayment.create({ data: { ...base, tenantId: A.tenant.id, recordedByAdmin: true } }))).rejects.toThrow();
     await expect(asA((tx) => tx.subscriptionPayment.create({ data: { ...base, tenantId: B.tenant.id, invoiceId: invoiceB } }))).rejects.toThrow();
+    // Its own tenant_id with another company's invoice: the policy ties the invoice to the company, not only the row.
+    await expect(asA((tx) => tx.subscriptionPayment.create({ data: { ...base, tenantId: A.tenant.id, invoiceId: invoiceB } }))).rejects.toThrow();
     await expect(asA((tx) => tx.subscriptionPayment.update({ where: { id: ok.id }, data: { status: "VALIDATED" } }))).rejects.toThrow();
   });
 

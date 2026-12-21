@@ -1,3 +1,4 @@
+import { decodeFieldMessage } from "@/platform/actions/field-message";
 import { beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { changeTenantPlan, extendTrial, getTenantDetail, listTenants, setTenantSuspended } from "@/platform/admin/tenants";
@@ -38,7 +39,8 @@ describe("gestion des entreprises", () => {
     const before = await platformDb.tenant.findUniqueOrThrow({ where: { id: tenantId } });
     const r = await changeTenantPlan(adminId, { tenantId, planCode: small });
     expect(code(r)).toBe("LIMIT_REACHED");
-    expect(!r.ok && r.error.fieldErrors?.planCode?.[0]).toMatch(/maxUsers: 2 > 1/);
+    expect(!r.ok && r.error.messageKey).toBe("errors.plan_limits_exceeded");
+    expect(!r.ok && decodeFieldMessage(r.error.fieldErrors?.planCode?.[0] ?? "")).toEqual({ key: "tenants.overrun_maxUsers", params: { used: 2, max: 1 } });
     expect((await platformDb.tenant.findUniqueOrThrow({ where: { id: tenantId } })).planId).toBe(before.planId);
   });
 
@@ -71,6 +73,21 @@ describe("gestion des entreprises", () => {
     expect(after.getTime() - before.getTime()).toBe(10 * 86_400_000);
     await platformDb.tenant.update({ where: { id: tenantId }, data: { status: "ACTIVE" } });
     expect(code(await extendTrial(adminId, { tenantId, days: 5 }))).toBe("CONFLICT");
+  });
+
+  it("prolonger l'essai est refusé tant qu'une facture impayée est ouverte (elle rendrait l'entreprise en lecture seule pendant l'essai)", async () => {
+    const { tenantId } = await adminContext();
+    const now = new Date();
+    const inv = await platformDb.subscriptionInvoice.create({
+      data: {
+        tenantId, number: `TST-${randomUUID().slice(0, 12)}`, kind: "INVOICE", planCode: "X", planName: { fr: "X" }, periodStart: now, periodEnd: now,
+        issuedAt: now, dueAt: now, amountHt: "100", vatRate: "20", vatAmount: "20", amountTtc: "120", vatRuleStatus: "UNVERIFIED", issuer: {}, customer: {},
+      },
+    });
+    const r = await extendTrial(adminId, { tenantId, days: 10 });
+    expect(!r.ok && [r.error.code, r.error.messageKey]).toEqual(["CONFLICT", "errors.open_invoice_blocks_trial"]);
+    await platformDb.subscriptionInvoice.update({ where: { id: inv.id }, data: { status: "CANCELLED" } });
+    expect(code(await extendTrial(adminId, { tenantId, days: 10 }))).toBe("OK");
   });
 
   it("recherche par ICE ou par email de l'administrateur, et fiche détaillée avec l'usage", async () => {

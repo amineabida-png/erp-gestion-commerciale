@@ -1,3 +1,4 @@
+import { requirePlatformAdmin } from "@/platform/admin/guard-server";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/ui/page-header";
@@ -14,6 +15,7 @@ const STATUSES = ["ISSUED", "PAID", "CANCELLED"] as const;
 const TONE = { ISSUED: "warning", PAID: "success", CANCELLED: "neutral" } as const;
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ status?: string; page?: string }> }) {
+  await requirePlatformAdmin();
   const sp = await searchParams;
   const t = await getTranslations("billing");
   const tc = await getTranslations("common");
@@ -48,8 +50,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                   <Td className="text-sm">{t(`method_${p.method}`)}</Td>
                   <Td dir="ltr" className="text-sm">{p.reference}</Td>
                   <Td className="text-sm">{formatDate(p.paidOn, locale)}</Td>
-                  <Td className="text-end tabular-nums">{money(p.amount)}<span className="block text-xs text-muted">{t("ofTtc", { ttc: money(p.invoiceTtc) })}</span></Td>
-                  <Td className="text-end"><div className="inline-flex gap-2"><ValidatePaymentButton paymentId={p.id} label={`${p.invoiceNumber} — ${money(p.amount)}`} /><RejectPaymentButton paymentId={p.id} /></div></Td>
+                  <Td className="text-end tabular-nums">{money(p.amount)}<span className="block text-xs text-muted">{t("ofTtc", { ttc: money(p.invoiceTtc) })}</span>
+                    {p.invoiceStatus === "ISSUED" ? <span className="block text-xs text-muted">{t("remaining", { amount: money(p.invoiceRemaining) })}</span> : <span className="block text-xs text-danger">{t("invoiceNoLongerDue")}</span>}</Td>
+                  <Td className="text-end"><div className="inline-flex gap-2">{p.invoiceStatus === "ISSUED" ? <ValidatePaymentButton paymentId={p.id} label={`${p.invoiceNumber} — ${money(p.amount)}`} /> : null}<RejectPaymentButton paymentId={p.id} /></div></Td>
                 </Tr>
               ))}
             </tbody>

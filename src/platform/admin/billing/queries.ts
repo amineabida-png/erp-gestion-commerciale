@@ -8,10 +8,15 @@ export const INVOICES_PAGE_SIZE = 30;
 export async function listPendingPayments() {
   const rows = await platformDb.subscriptionPayment.findMany({
     where: { status: "DECLARED" }, orderBy: { createdAt: "asc" },
-    include: { invoice: { select: { number: true, amountTtc: true } }, tenant: { select: { id: true, name: true } } },
+    include: {
+      invoice: { select: { number: true, amountTtc: true, status: true, payments: { where: { status: "VALIDATED" }, select: { amount: true } } } },
+      tenant: { select: { id: true, name: true } },
+    },
   });
   return rows.map((p) => ({
     id: p.id, tenantId: p.tenant.id, tenantName: p.tenant.name, invoiceNumber: p.invoice.number, invoiceTtc: p.invoice.amountTtc.toFixed(2),
+    invoiceStatus: p.invoice.status,
+    invoiceRemaining: p.invoice.payments.reduce((r, x) => r.minus(x.amount), p.invoice.amountTtc).toFixed(2),
     method: p.method, reference: p.reference, paidOn: p.paidOn, amount: p.amount.toFixed(2), createdAt: p.createdAt,
   }));
 }

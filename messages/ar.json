@@ -132,7 +132,9 @@
     "amount_positive": "يجب أن يكون المبلغ أكبر من صفر.",
     "date_future": "لا يمكن أن يكون التاريخ في المستقبل.",
     "invoice_not_payable": "لم تعد هذه الفاتورة واجبة الأداء (مؤداة أو ملغاة).",
-    "payment_already_decided": "سبقت المصادقة على هذا الأداء أو رفضه."
+    "payment_already_decided": "سبقت المصادقة على هذا الأداء أو رفضه.",
+    "plan_limits_exceeded": "المقاولة تتجاوز حدود هذا الاشتراك: لم يتم تغيير أي شيء.",
+    "open_invoice_blocks_trial": "توجد فاتورة اشتراك في انتظار الأداء: ألغوها أولًا بإشعار دائن (صفحة الفوترة)، ثم مدّدوا فترة التجربة."
   },
   "dashboard": {
     "title": "لوحة القيادة",
@@ -596,7 +598,10 @@
     "reactivateHelp": "تُعاد حساب الحالة: نشطة إذا كانت الفترة مؤداة، وإلا تجربة أو قراءة فقط.",
     "reason": "السبب",
     "suspended": "تم إيقاف المقاولة",
-    "reactivated": "تمت إعادة تفعيل المقاولة"
+    "reactivated": "تمت إعادة تفعيل المقاولة",
+    "overrun_maxUsers": "المستخدمون: {used} مقابل {max} مسموح بها",
+    "overrun_maxBranches": "الوكالات: {used} مقابل {max} مسموح بها",
+    "overrun_maxWarehouses": "المستودعات: {used} مقابل {max} مسموح بها"
   },
   "subscription": {
     "title": "الاشتراك",
@@ -724,7 +729,9 @@
     "status_ISSUED": "واجبة الأداء",
     "status_PAID": "مؤداة",
     "status_CANCELLED": "ملغاة",
-    "creditNote": "إشعار دائن"
+    "creditNote": "إشعار دائن",
+    "remaining": "المتبقي: {amount}",
+    "invoiceNoLongerDue": "فاتورة مؤداة أو ملغاة: يجب رفض الأداء"
   },
   "adminStats": {
     "title": "الأرقام الرئيسية",

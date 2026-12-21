@@ -132,7 +132,9 @@
     "amount_positive": "The amount must be greater than zero.",
     "date_future": "The date cannot be in the future.",
     "invoice_not_payable": "This invoice is no longer payable (paid or cancelled).",
-    "payment_already_decided": "This payment was already validated or rejected."
+    "payment_already_decided": "This payment was already validated or rejected.",
+    "plan_limits_exceeded": "The company exceeds this plan's limits: nothing was changed.",
+    "open_invoice_blocks_trial": "A subscription invoice is awaiting payment: cancel it with a credit note first (Billing page), then extend the trial."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -596,7 +598,10 @@
     "reactivateHelp": "The status is recalculated: active if the period is paid, otherwise trial or read-only.",
     "reason": "Reason",
     "suspended": "Company suspended",
-    "reactivated": "Company reactivated"
+    "reactivated": "Company reactivated",
+    "overrun_maxUsers": "Users: {used} for {max} allowed",
+    "overrun_maxBranches": "Branches: {used} for {max} allowed",
+    "overrun_maxWarehouses": "Warehouses: {used} for {max} allowed"
   },
   "subscription": {
     "title": "Subscription",
@@ -724,7 +729,9 @@
     "status_ISSUED": "To pay",
     "status_PAID": "Paid",
     "status_CANCELLED": "Cancelled",
-    "creditNote": "Credit note"
+    "creditNote": "Credit note",
+    "remaining": "remaining: {amount}",
+    "invoiceNoLongerDue": "Invoice already paid or cancelled: reject it"
   },
   "adminStats": {
     "title": "Key figures",

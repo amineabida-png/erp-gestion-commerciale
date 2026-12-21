@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fieldMessage } from "@/platform/actions/field-message";
 import { platformDb } from "./db";
 import { isPlatformAdmin } from "./guard";
 import { DEFAULT_MESSAGE, type ActionErrorCode, type ActionResult } from "@/platform/actions/errors";
@@ -9,8 +10,8 @@ import type { Prisma, TenantStatus } from "@/generated/prisma/client";
 const LIMIT_KEYS: LimitKey[] = ["maxUsers", "maxBranches", "maxWarehouses"];
 export const TENANTS_PAGE_SIZE = 25;
 
-const fail = (code: ActionErrorCode, fieldErrors?: Record<string, string[]>): ActionResult<never> => ({
-  ok: false, error: fieldErrors ? { code, messageKey: DEFAULT_MESSAGE[code], fieldErrors } : { code, messageKey: DEFAULT_MESSAGE[code] },
+const fail = (code: ActionErrorCode, fieldErrors?: Record<string, string[]>, messageKey: string = DEFAULT_MESSAGE[code]): ActionResult<never> => ({
+  ok: false, error: fieldErrors ? { code, messageKey, fieldErrors } : { code, messageKey },
 });
 const validation = (e: z.ZodError) => fail("VALIDATION", z.flattenError(e).fieldErrors as Record<string, string[]>);
 
@@ -107,9 +108,9 @@ export async function changeTenantPlan(adminUserId: string, raw: unknown): Promi
       const max = limits[k];
       if (max === null || max === undefined) continue;
       const used = await currentUsage(tx, tenantId, k);
-      if (used > max) over.push(`${k}: ${used} > ${max}`);
+      if (used > max) over.push(fieldMessage(`tenants.overrun_${k}`, { used, max }));
     }
-    if (over.length) return fail("LIMIT_REACHED", { planCode: over });
+    if (over.length) return fail("LIMIT_REACHED", { planCode: over }, "errors.plan_limits_exceeded");
     await tx.tenant.update({ where: { id: tenantId }, data: { planId: plan.id } });
     const off = await tx.tenantModule.findMany({ where: { tenantId, enabled: true, moduleKey: { notIn: plan.modules } }, select: { moduleKey: true } });
     if (off.length) await tx.tenantModule.updateMany({ where: { tenantId, moduleKey: { in: off.map((m) => m.moduleKey) } }, data: { enabled: false } });
@@ -132,6 +133,11 @@ export async function extendTrial(adminUserId: string, raw: unknown): Promise<Ac
     const t = await tx.tenant.findUnique({ where: { id: tenantId } });
     if (!t) return fail("NOT_FOUND");
     if (t.status !== "TRIAL") return fail("CONFLICT");
+    // An unpaid invoice would still make the company read-only after its due date, in the middle of the new trial:
+    // the platform cancels it with a credit note first (the period can then be billed again from the new trial end).
+    await tx.$queryRaw`SELECT id FROM tenant WHERE id = ${tenantId}::uuid FOR UPDATE`;
+    const open = await tx.subscriptionInvoice.count({ where: { tenantId, kind: "INVOICE", status: "ISSUED" } });
+    if (open > 0) return fail("CONFLICT", undefined, "errors.open_invoice_blocks_trial");
     // From the current end, or from now if the trial already ended.
     const base = Math.max(t.trialEndsAt?.getTime() ?? 0, Date.now());
     const trialEndsAt = new Date(base + days * 86_400_000);

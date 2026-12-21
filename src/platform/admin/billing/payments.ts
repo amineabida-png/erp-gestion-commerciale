@@ -61,6 +61,8 @@ export async function recordPayment(adminUserId: string, raw: unknown): Promise<
   if (!parsed.success) return validation(parsed.error);
   const input = parsed.data;
   const res = await platformDb.$transaction(async (tx) => {
+    // Locked before the status check: a concurrent cancellation cannot leave a validated payment on a cancelled invoice.
+    await tx.$queryRaw`SELECT id FROM subscription_invoice WHERE id = ${input.invoiceId}::uuid FOR UPDATE`;
     const inv = await tx.subscriptionInvoice.findUnique({ where: { id: input.invoiceId } });
     if (!inv || inv.kind !== "INVOICE") return fail("NOT_FOUND");
     if (inv.status !== "ISSUED") return fail("CONFLICT", "errors.invoice_not_payable");
@@ -92,10 +94,15 @@ export async function decidePayment(adminUserId: string, raw: unknown): Promise<
   if (!parsed.success) return validation(parsed.error);
   const input = parsed.data;
   const res = await platformDb.$transaction(async (tx) => {
-    const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM subscription_payment WHERE id = ${input.paymentId}::uuid FOR UPDATE`;
-    const p = rows.length ? await tx.subscriptionPayment.findUnique({ where: { id: input.paymentId }, include: { invoice: { select: { number: true } } } }) : null;
-    if (!p) return fail("NOT_FOUND");
+    // Lock order everywhere: invoice, then payment (same as cancelInvoice), so concurrent decisions never deadlock.
+    const target = await tx.subscriptionPayment.findUnique({ where: { id: input.paymentId }, select: { invoiceId: true } });
+    if (!target) return fail("NOT_FOUND");
+    await tx.$queryRaw`SELECT id FROM subscription_invoice WHERE id = ${target.invoiceId}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM subscription_payment WHERE id = ${input.paymentId}::uuid FOR UPDATE`;
+    const p = await tx.subscriptionPayment.findUniqueOrThrow({ where: { id: input.paymentId }, include: { invoice: { select: { number: true, status: true } } } });
     if (p.status !== "DECLARED") return fail("CONFLICT", "errors.payment_already_decided");
+    // Validating money on a paid or cancelled invoice would record an overpayment silently: the platform rejects it instead.
+    if (input.decision === "VALIDATE" && p.invoice.status !== "ISSUED") return fail("CONFLICT", "errors.invoice_not_payable");
     const now = new Date();
     if (input.decision === "REJECT") {
       await tx.subscriptionPayment.update({ where: { id: p.id }, data: { status: "REJECTED", decidedBy: adminUserId, decidedAt: now, rejectionReason: input.reason } });

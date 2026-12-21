@@ -1,3 +1,4 @@
+import { requirePlatformAdmin } from "@/platform/admin/guard-server";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/ui/page-header";
@@ -19,6 +20,7 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
 }
 
 export default async function AdminHome() {
+  await requirePlatformAdmin();
   const t = await getTranslations("admin");
   const ts = await getTranslations("adminStats");
   const locale = (await getLocale()) as Locale;

@@ -33,13 +33,16 @@ Plan : `docs/superpowers/plans/2026-12-21-phase-2-super-admin.md`. Rien n'est d�
 
 ```
 npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e   → code 0
- Test Files  34 passed (34)
-      Tests  212 passed (212)
+ Test Files  36 passed (36)
+      Tests  217 passed (217)
 ✓ Compiled successfully
   18 passed (e2e, dont billing.spec : essai expiré → facture → paiement déclaré → validé)
 ```
 
 Contrôle d'écart Prisma (schéma ↔ migrations, sur erp_test) : « This is an empty migration ».
+(Sortie après la passe de corrections de la relecture indépendante : garde Super Admin sur chaque page, dépassements
+affichés lors d'un changement d'offre refusé, prolongation d'essai bloquée par une facture ouverte, validation refusée
+sur une facture déjà réglée, RLS liant la facture déclarée à l'entreprise, ordre des verrous.)
 
 ### Points ouverts
 

@@ -1,3 +1,4 @@
+import { requirePlatformAdmin } from "@/platform/admin/guard-server";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/ui/page-header";
@@ -11,6 +12,7 @@ import { TenantStatusBadge } from "../status-badge";
 import { TenantActions } from "./tenant-actions";
 
 export default async function TenantDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requirePlatformAdmin();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const d = await getTenantDetail(id);

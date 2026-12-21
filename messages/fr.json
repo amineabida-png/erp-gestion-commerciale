@@ -132,7 +132,9 @@
     "amount_positive": "Le montant doit être supérieur à zéro.",
     "date_future": "La date ne peut pas être dans le futur.",
     "invoice_not_payable": "Cette facture n'est plus à régler (payée ou annulée).",
-    "payment_already_decided": "Ce paiement a déjà été validé ou refusé."
+    "payment_already_decided": "Ce paiement a déjà été validé ou refusé.",
+    "plan_limits_exceeded": "L'entreprise dépasse les limites de cet abonnement : rien n'a été modifié.",
+    "open_invoice_blocks_trial": "Une facture d'abonnement est en attente de paiement : annulez-la d'abord par un avoir (page Facturation), puis prolongez l'essai."
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -596,7 +598,10 @@
     "reactivateHelp": "Le statut est recalculé : actif si la période est payée, sinon essai ou lecture seule.",
     "reason": "Motif",
     "suspended": "Entreprise suspendue",
-    "reactivated": "Entreprise réactivée"
+    "reactivated": "Entreprise réactivée",
+    "overrun_maxUsers": "Utilisateurs : {used} pour {max} autorisés",
+    "overrun_maxBranches": "Agences : {used} pour {max} autorisées",
+    "overrun_maxWarehouses": "Entrepôts : {used} pour {max} autorisés"
   },
   "subscription": {
     "title": "Abonnement",
@@ -724,7 +729,9 @@
     "status_ISSUED": "À régler",
     "status_PAID": "Réglée",
     "status_CANCELLED": "Annulée",
-    "creditNote": "Avoir"
+    "creditNote": "Avoir",
+    "remaining": "reste dû : {amount}",
+    "invoiceNoLongerDue": "Facture déjà réglée ou annulée : à refuser"
   },
   "adminStats": {
     "title": "Chiffres clés",

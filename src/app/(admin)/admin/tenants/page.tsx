@@ -1,3 +1,4 @@
+import { requirePlatformAdmin } from "@/platform/admin/guard-server";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/ui/page-header";
@@ -14,6 +15,7 @@ import { TenantStatusBadge } from "./status-badge";
 const STATUSES = ["TRIAL", "ACTIVE", "READ_ONLY", "SUSPENDED"] as const;
 
 export default async function TenantsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; page?: string }> }) {
+  await requirePlatformAdmin();
   const sp = await searchParams;
   const t = await getTranslations("tenants");
   const tc = await getTranslations("common");
