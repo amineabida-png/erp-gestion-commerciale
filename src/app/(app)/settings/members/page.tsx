@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { DisableMemberButton, MemberDialog } from "./member-forms";
+import { DisableMemberButton, MemberDialog, ReinviteButton } from "./member-forms";
 
 type LocalName = Record<string, string>;
 
@@ -28,6 +28,11 @@ export default async function MembersPage() {
   const canInvite = ctx.permissions.has("users.members.create") && grantable.length > 0;
   const canUpdate = ctx.permissions.has("users.members.update") && grantable.length > 0;
   const canDisable = ctx.permissions.has("users.members.delete");
+  // Same rule as the server: only members whose role is included in mine, and never myself unless admin.
+  const manageable = (m: (typeof members)[number]) => {
+    const perms = roles.find((r) => r.id === m.roleId)?.permissions;
+    return !!perms && perms.every((p) => ctx.permissions.has(p)) && (m.userId !== ctx.userId || ctx.roleKey === "admin");
+  };
   const tone = { ACTIVE: "success", INVITED: "warning", DISABLED: "neutral" } as const;
   return (
     <>
@@ -44,10 +49,13 @@ export default async function MembersPage() {
                 <Td>{m.branchScope === "ALL" ? t("scopeAll") : m.branchIds.map((id) => branches.find((b) => b.id === id)?.label ?? "").filter(Boolean).join(", ")}</Td>
                 <Td><Badge tone={tone[m.status as keyof typeof tone]}>{t(`statuses.${m.status}`)}</Badge></Td>
                 <Td className="text-end">
-                  {m.status !== "DISABLED" ? (
+                  {manageable(m) ? (
                     <div className="inline-flex gap-2">
-                      {canUpdate ? <MemberDialog mode="edit" roles={grantable} branches={branches} member={{ membershipId: m.membershipId, name: m.name, roleId: m.roleId, branchScope: m.branchScope, branchIds: m.branchIds }} /> : null}
-                      {canDisable && m.userId !== ctx.userId ? <DisableMemberButton membershipId={m.membershipId} name={m.status === "INVITED" ? m.email : m.name} /> : null}
+                      {m.status !== "ACTIVE" && canInvite && grantable.some((r) => r.id === m.roleId) ? (
+                        <ReinviteButton email={m.email} roleId={m.roleId} branchScope={m.branchScope} branchIds={m.branchIds} disabled={m.status === "DISABLED"} />
+                      ) : null}
+                      {m.status !== "DISABLED" && canUpdate ? <MemberDialog mode="edit" roles={grantable} branches={branches} member={{ membershipId: m.membershipId, name: m.name ?? m.email, roleId: m.roleId, branchScope: m.branchScope, branchIds: m.branchIds }} /> : null}
+                      {m.status !== "DISABLED" && canDisable && m.userId !== ctx.userId ? <DisableMemberButton membershipId={m.membershipId} name={m.name ?? m.email} /> : null}
                     </div>
                   ) : null}
                 </Td>

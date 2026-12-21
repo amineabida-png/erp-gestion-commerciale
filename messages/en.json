@@ -291,10 +291,13 @@
     },
     "changeRole": "Change role",
     "disable": "Disable",
-    "disableConfirm": "Disable {name}? Their access is cut immediately.",
+    "disableConfirm": "Disable {name}? Their access is cut immediately; you can re-invite them later.",
     "invited": "Invitation sent.",
     "disabledDone": "User disabled.",
-    "you": "(you)"
+    "you": "(you)",
+    "resend": "Resend invitation",
+    "reinvite": "Re-invite",
+    "reinviteConfirm": "Send a new invitation link to {email}? The old link will stop working."
   },
   "roles": {
     "title": "Roles & permissions",

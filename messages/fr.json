@@ -291,10 +291,13 @@
     },
     "changeRole": "Modifier le rôle",
     "disable": "Désactiver",
-    "disableConfirm": "Désactiver {name} ? Son accès sera coupé immédiatement.",
+    "disableConfirm": "Désactiver {name} ? Son accès est coupé immédiatement ; vous pourrez le réinviter plus tard.",
     "invited": "Invitation envoyée.",
     "disabledDone": "Utilisateur désactivé.",
-    "you": "(vous)"
+    "you": "(vous)",
+    "resend": "Renvoyer l'invitation",
+    "reinvite": "Réinviter",
+    "reinviteConfirm": "Envoyer un nouveau lien d'invitation à {email} ? L'ancien lien ne fonctionnera plus."
   },
   "roles": {
     "title": "Rôles et droits",

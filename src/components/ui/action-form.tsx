@@ -48,8 +48,16 @@ export function ActionForm<O>({
     setErrors({});
     setFormError(undefined);
     const obj = formToObject(new FormData(e.currentTarget), arrays, booleans);
-    const res = await action(transform ? transform(obj) : obj);
-    setPending(false);
+    let res: ActionResult<O>;
+    try {
+      res = await action(transform ? transform(obj) : obj);
+    } catch {
+      // Network failure, body too large, server crash: never leave the button spinning.
+      setFormError(tr("errors.generic"));
+      return;
+    } finally {
+      setPending(false);
+    }
     if (!res.ok) {
       const fe = Object.fromEntries(Object.entries(res.error.fieldErrors ?? {}).map(([k, v]) => [k, v?.map(t)]));
       setErrors(fe);

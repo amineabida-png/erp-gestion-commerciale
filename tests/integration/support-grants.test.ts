@@ -8,6 +8,7 @@ import { runAction } from "@/platform/actions/define-action";
 import { listBranchesSpec, createBranchSpec } from "@/modules/settings/branches/specs";
 import { listAuditSpec } from "@/modules/audit/specs";
 import { createUserFixture } from "../helpers/fixtures";
+import { recordSupportPageView, recordSupportSessionEnd } from "@/platform/support/audit";
 import { adminContext, memberContext } from "../helpers/context";
 
 async function supportAgent() {
@@ -140,5 +141,68 @@ describe("accès support", () => {
     expect((await startSupportSession({ adminUserId: agent.userId, sessionId: agent.sessionId, tenantId, ip: null, userAgent: null })).ok).toBe(true);
     await platformDb.platformAdmin.delete({ where: { userId: agent.userId } });
     await expect(supportCtx(agent, tenantId, grant.id)).rejects.toBeInstanceOf(NoActiveTenantError);
+  });
+});
+
+describe("accès support : traçabilité complète", () => {
+  const auditActions = async (tenantId: string) =>
+    (await platformDb.auditLog.findMany({ where: { tenantId, support: true }, orderBy: { at: "asc" } })).map((a) => a.action);
+
+  it("une écriture refusée pendant la session support est tracée (support.denied)", async () => {
+    const { tenantId, ctx: admin } = await adminContext();
+    const grant = await grantFor(admin);
+    const agent = await supportAgent();
+    await startSupportSession({ adminUserId: agent.userId, sessionId: agent.sessionId, tenantId, ip: null, userAgent: null });
+    const ctx = await supportCtx(agent, tenantId, grant.id);
+    expect((await runAction(createBranchSpec, ctx, { code: "SUP", name: "Interdit" })).ok).toBe(false);
+    expect(await auditActions(tenantId)).toContain("support.denied");
+  });
+
+  it("une consultation de page en session support est tracée", async () => {
+    const { tenantId, ctx: admin } = await adminContext();
+    const grant = await grantFor(admin);
+    const agent = await supportAgent();
+    await startSupportSession({ adminUserId: agent.userId, sessionId: agent.sessionId, tenantId, ip: null, userAgent: null });
+    const ctx = await supportCtx(agent, tenantId, grant.id);
+    await recordSupportPageView(ctx, "/");
+    const rows = await platformDb.auditLog.findMany({ where: { tenantId, action: "support.read", entity: "page" } });
+    expect(rows.map((r) => r.entityId)).toContain("/");
+  });
+
+  it("révocation : la session de l'agent est fermée et la fin est tracée avec le motif", async () => {
+    const { tenantId, ctx: admin } = await adminContext();
+    const grant = await grantFor(admin);
+    const agent = await supportAgent();
+    await startSupportSession({ adminUserId: agent.userId, sessionId: agent.sessionId, tenantId, ip: null, userAgent: null });
+    await runAction(revokeSupportAccessSpec, admin, { id: grant.id });
+    await expect(resolveContext({ userId: agent.userId, sessionId: agent.sessionId, activeTenantId: tenantId, supportGrantId: grant.id, ip: null, userAgent: null, locale: "fr" }))
+      .rejects.toBeInstanceOf(NoActiveTenantError);
+    const session = await platformDb.session.findUniqueOrThrow({ where: { id: agent.sessionId } });
+    expect(session.supportGrantId).toBeNull();
+    expect(session.activeTenantId).toBeNull();
+    const end = await platformDb.auditLog.findFirst({ where: { tenantId, action: "support.session_end" } });
+    expect(end?.after).toMatchObject({ reason: "revoked" });
+  });
+
+  it("ouvrir une session sur B pendant une session sur A trace la fin de la session A", async () => {
+    const a = await adminContext();
+    const b = await adminContext();
+    await grantFor(a.ctx);
+    await grantFor(b.ctx);
+    const agent = await supportAgent();
+    await startSupportSession({ adminUserId: agent.userId, sessionId: agent.sessionId, tenantId: a.tenantId, ip: null, userAgent: null });
+    await startSupportSession({ adminUserId: agent.userId, sessionId: agent.sessionId, tenantId: b.tenantId, ip: null, userAgent: null });
+    expect(await auditActions(a.tenantId)).toContain("support.session_end");
+  });
+
+  it("la déconnexion pendant une session support trace la fin", async () => {
+    const { tenantId, ctx: admin } = await adminContext();
+    await grantFor(admin);
+    const agent = await supportAgent();
+    await startSupportSession({ adminUserId: agent.userId, sessionId: agent.sessionId, tenantId, ip: null, userAgent: null });
+    const session = await platformDb.session.findUniqueOrThrow({ where: { id: agent.sessionId } });
+    await recordSupportSessionEnd({ ...session, reason: "logout" });
+    const end = await platformDb.auditLog.findFirst({ where: { tenantId, action: "support.session_end" } });
+    expect(end?.after).toMatchObject({ reason: "logout" });
   });
 });

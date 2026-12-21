@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // The dev badge sits over the sidebar collapse button (bottom corner) and intercepts clicks.
   devIndicators: false,
+  // Logo uploads are capped at 1 MiB by the app; the transport limit leaves room for multipart overhead
+  // so the app's own translated error is what the user sees.
+  experimental: { serverActions: { bodySizeLimit: "2mb" } },
   turbopack: {
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },

@@ -4,9 +4,15 @@ import { getRequestContext } from "@/platform/auth/request-context";
 import { NoActiveTenantError, UnauthenticatedError, type RequestContext } from "@/platform/auth/context";
 import { runAction, type ActionSpec } from "./define-action";
 
-export async function pageContext(): Promise<RequestContext> {
+/** Resolves the page context; during a support session the page view itself is traced. */
+export async function pageContext(path?: string): Promise<RequestContext> {
   try {
-    return await getRequestContext();
+    const ctx = await getRequestContext();
+    if (ctx.isSupportSession && path) {
+      const { recordSupportPageView } = await import("@/platform/support/audit");
+      await recordSupportPageView(ctx, path);
+    }
+    return ctx;
   } catch (e) {
     if (e instanceof UnauthenticatedError) redirect("/login");
     if (e instanceof NoActiveTenantError) redirect("/select-company");

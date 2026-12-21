@@ -4,7 +4,7 @@ import { ActionError } from "@/platform/actions/errors";
 import { recordAudit } from "@/platform/audit/audit";
 import { assertWithinLimit } from "@/platform/tenancy/limits";
 import { isUniqueViolation } from "@/platform/db/errors";
-import { codeSchema, idSchema, optionalText } from "../shared";
+import { assertBranchInScope, codeSchema, idSchema, optionalText } from "../shared";
 
 const branchFields = {
   name: z.string().trim().min(2, { message: "errors.required" }).max(120),
@@ -38,6 +38,8 @@ export const createBranchSpec: ActionSpec<z.output<typeof createInput>, { id: st
   permission: "settings.branches.create",
   input: createInput as unknown as z.ZodType<z.output<typeof createInput>>,
   handler: async ({ ctx, input, tx }) => {
+    // A branch-scoped member cannot create branches outside their scope (a new branch is in nobody's list).
+    if (ctx.branchScope !== "ALL") throw new ActionError("FORBIDDEN", "errors.forbidden");
     await assertWithinLimit(tx, ctx.tenantId, "maxBranches");
     await assertManagerIsMember(tx, ctx.tenantId, input.managerUserId);
     if (await tx.branch.findFirst({ where: { code: input.code } })) {
@@ -62,6 +64,7 @@ export const updateBranchSpec: ActionSpec<z.output<typeof updateInput>, { id: st
   handler: async ({ ctx, input, tx }) => {
     const before = await tx.branch.findUnique({ where: { id: input.id } });
     if (!before) throw new ActionError("NOT_FOUND", "errors.notFound");
+    assertBranchInScope(ctx, before.id);
     await assertManagerIsMember(tx, ctx.tenantId, input.managerUserId);
     const after = await tx.branch.update({
       where: { id: input.id },
@@ -78,6 +81,7 @@ export const archiveBranchSpec: ActionSpec<z.infer<typeof idSchema>, { id: strin
   handler: async ({ ctx, input, tx }) => {
     const before = await tx.branch.findUnique({ where: { id: input.id } });
     if (!before) throw new ActionError("NOT_FOUND", "errors.notFound");
+    assertBranchInScope(ctx, before.id);
     const after = await tx.branch.update({ where: { id: input.id }, data: { active: false } });
     await recordAudit(tx, ctx, { action: "branch.archive", entity: "branch", entityId: after.id, before, after });
     return { id: after.id };

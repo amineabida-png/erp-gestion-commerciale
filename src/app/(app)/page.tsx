@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 
 export default async function DashboardPage() {
-  const ctx = await pageContext();
+  const ctx = await pageContext("/");
   const t = await getTranslations("dashboard");
   const format = await getFormatter();
   const [user, tenant] = await Promise.all([

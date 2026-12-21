@@ -27,6 +27,16 @@ const isReadAction = (p: Permission) => p.endsWith(".view") || p.endsWith(".expo
  * tenant status → permission → validation → transaction(app.tenant_id) → module → handler → audit.
  */
 export async function runAction<I, O>(spec: ActionSpec<I, O>, ctx: RequestContext, raw: unknown): Promise<ActionResult<O>> {
+  const res = await runActionInner(spec, ctx, raw);
+  if (!res.ok && ctx.isSupportSession) {
+    // Every attempt by platform support is visible to the customer, including refused ones.
+    const { recordSupportDenied } = await import("@/platform/support/audit");
+    await recordSupportDenied(ctx, spec.permission, res.error.code).catch((e) => console.error("[support] audit refusé", e));
+  }
+  return res;
+}
+
+async function runActionInner<I, O>(spec: ActionSpec<I, O>, ctx: RequestContext, raw: unknown): Promise<ActionResult<O>> {
   if ((ctx.tenantStatus === "READ_ONLY" || ctx.tenantStatus === "SUSPENDED") && !isReadAction(spec.permission)) {
     return fail("READ_ONLY");
   }

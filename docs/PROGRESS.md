@@ -30,20 +30,26 @@ Plan : `docs/superpowers/plans/2026-12-21-phase-1-socle.md` — 14 tâches, tout
 > erp-saas-maroc@0.1.0 lint          (aucune erreur)
 > erp-saas-maroc@0.1.0 typecheck     (aucune erreur)
 > erp-saas-maroc@0.1.0 test
- Test Files  20 passed (20)
-      Tests  129 passed (129)
+ Test Files  24 passed (24)
+      Tests  166 passed (166)
 > erp-saas-maroc@0.1.0 build
-✓ Compiled successfully in 3.6s      (0 avertissement)
+✓ Compiled successfully in 3.7s      (0 avertissement)
 > erp-saas-maroc@0.1.0 test:e2e
-  16 passed (1.6m)
+  17 passed (1.4m)
 ```
+
+(Sortie après la passe de corrections de la relecture finale : matrice permissions × 12 rôles, hiérarchie et portée des
+membres, verrou du dernier administrateur, réinvitation, IP de confiance, traçabilité complète du support, logo > 1 Mo,
+contrôle des variables de production.)
 
 Contrôle d'écart Prisma (schéma ↔ migrations, sur erp_test) : « This is an empty migration ».
 
 ### Points ouverts
 
-- **Adresse IP du client** : elle est lue dans le premier élément de `x-forwarded-for`, que le client peut falsifier
-  pour contourner la limitation des tentatives. À corriger avant la mise en ligne (IP ajoutée par le proxy Railway).
+- **Adresse IP du client** : lue dans `x-real-ip` puis dans le **dernier** élément de `x-forwarded-for`. Le comportement
+  exact du proxy Railway reste à vérifier sur un déploiement de préproduction (avec votre accord).
+- **Sauvegardes** : `pg_dump` exige un rôle `erp_backup` BYPASSRLS en lecture seule (voir `docs/deploiement.md` §5), à
+  créer avec votre accord.
 - **Avertissement `pg`** : le moteur de Prisma 7.10.1 lance en parallèle les requêtes de relations (`include`) d'une même
   transaction ; `pg` 8.23.1 les met en file et affiche une dépréciation. Sans effet aujourd'hui ; à vérifier avant tout
   passage à `pg` 9.
@@ -51,6 +57,7 @@ Contrôle d'écart Prisma (schéma ↔ migrations, sur erp_test) : « This is an
   avec l'accord du propriétaire.
 - **Référentiel fiscal** : aucune règle validée ; un expert-comptable marocain doit le valider (voir le registre).
 - **Recherche globale** du cadre : reportée à la phase 3 (rien à chercher en phase 1).
+- **Mineurs reportés** de la relecture finale : voir la liste dans le rapport de fin de phase 1.
 - Rien n'est poussé sur GitHub ni déployé sur Railway ; la base PostgreSQL existante n'a pas été consultée.
 
 ### Reste à faire — prochains plans

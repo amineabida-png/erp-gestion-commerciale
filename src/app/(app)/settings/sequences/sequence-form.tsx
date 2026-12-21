@@ -19,8 +19,14 @@ export function SequenceFormatForm({ id, format }: { id: string; format: string 
       onSubmit={async (e) => {
         e.preventDefault();
         setPending(true);
-        const res = await updateSequenceFormatAction({ id, format: new FormData(e.currentTarget).get("format") });
-        setPending(false);
+        let res;
+        try {
+          res = await updateSequenceFormatAction({ id, format: new FormData(e.currentTarget).get("format") });
+        } catch {
+          return setError(tr("errors.generic"));
+        } finally {
+          setPending(false);
+        }
         if (!res.ok) {
           const k = res.error.fieldErrors?.format?.[0] ?? res.error.messageKey;
           return setError(tr.has(k) ? tr(k) : tr("errors.generic"));

@@ -32,8 +32,14 @@ export function ConfirmAction<O>({
           loading={pending}
           onClick={async () => {
             setPending(true);
-            const res = await action(payload);
-            setPending(false);
+            let res: ActionResult<O>;
+            try {
+              res = await action(payload);
+            } catch {
+              return setError(t("errors.generic"));
+            } finally {
+              setPending(false);
+            }
             if (!res.ok) return setError(t.has(res.error.messageKey) ? t(res.error.messageKey) : t("errors.generic"));
             setOpen(false);
             toast.success(successMessage);

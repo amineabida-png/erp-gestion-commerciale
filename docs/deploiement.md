@@ -57,7 +57,10 @@ Ne jamais utiliser `migrate dev` ni `migrate reset` en production.
 
 ## 5. Sauvegardes et restauration
 
-- Sauvegarde quotidienne : `pg_dump --format=custom --no-owner "$URL_OWNER" > erp-$(date +%F).dump`, conservée hors de Railway
+- **Rôle de sauvegarde dédié** : `erp_owner` est soumis à FORCE RLS, donc `pg_dump` échoue avec lui
+  (« query would be affected by row-level security policy », vérifié sur erp_test le 21/12/2026). Créer, avec accord :
+  `CREATE ROLE erp_backup LOGIN BYPASSRLS PASSWORD '…'; GRANT pg_read_all_data TO erp_backup;` (lecture seule, aucun droit d'écriture).
+- Sauvegarde quotidienne : `pg_dump --format=custom --no-owner "$URL_BACKUP" > erp-$(date +%F).dump`, conservée hors de Railway
   (au moins 30 jours glissants + 1 mensuelle sur 12 mois) ; le volume `STORAGE_DIR` est sauvegardé en même temps.
 - Restauration testée sur une base vide : `pg_restore --no-owner --dbname "$URL_VIDE" erp-AAAA-MM-JJ.dump`,
   puis recréation des droits (`GRANT …` de la migration RLS) et `npm test` pointé sur cette base de contrôle.

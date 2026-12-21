@@ -16,8 +16,14 @@ export function ModuleToggle({ moduleKey, enabled, disabled, label }: { moduleKe
       type="button" role="switch" aria-checked={enabled} aria-label={label} disabled={disabled || pending}
       onClick={async () => {
         setPending(true);
-        const res = await setTenantModuleAction({ key: moduleKey, enabled: !enabled });
-        setPending(false);
+        let res;
+        try {
+          res = await setTenantModuleAction({ key: moduleKey, enabled: !enabled });
+        } catch {
+          return toast.error(tr("errors.generic"));
+        } finally {
+          setPending(false);
+        }
         if (!res.ok) return toast.error(tr.has(res.error.messageKey) ? tr(res.error.messageKey) : tr("errors.generic"));
         toast.success(tr("common.saved"));
         router.refresh();

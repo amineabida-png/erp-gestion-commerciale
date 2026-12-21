@@ -58,7 +58,8 @@ export const auth = betterAuth({
     database: { generateId: "uuid" },
     useSecureCookies: isProd,
     defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure: isProd },
-    ipAddress: { ipAddressHeaders: ["x-forwarded-for", "x-real-ip"] },
+    // X-Real-IP first (set by the proxy); Better Auth rejects a multi-valued X-Forwarded-For without trustedProxies.
+    ipAddress: { ipAddressHeaders: ["x-real-ip", "x-forwarded-for"] },
   },
   databaseHooks: {
     session: {
@@ -67,6 +68,16 @@ export const auth = betterAuth({
         before: async (session) => {
           const tenants = await listUserTenants(session.userId);
           return { data: { ...session, activeTenantId: tenants.length === 1 ? tenants[0].tenantId : null } };
+        },
+      },
+      delete: {
+        // Logout (or session expiry cleanup) during a support session: the customer sees the end.
+        after: async (session) => {
+          const s = session as { userId: string; activeTenantId?: string | null; supportGrantId?: string | null };
+          if (!s.supportGrantId) return;
+          const { recordSupportSessionEnd } = await import("@/platform/support/audit");
+          await recordSupportSessionEnd({ userId: s.userId, activeTenantId: s.activeTenantId ?? null, supportGrantId: s.supportGrantId, reason: "logout" })
+            .catch((e) => console.error("[support] audit de fin de session", e));
         },
       },
     },

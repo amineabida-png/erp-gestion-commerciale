@@ -62,13 +62,21 @@ export async function createTenantWithOwner(raw: SignupInput): Promise<{ tenantI
   if (!plan || !plan.active) throw new SignupError("NO_PLAN");
 
   const tenantId = randomUUID();
-  const userId = randomUUID();
+  let userId: string = randomUUID();
   const passwordHash = await hashPassword(input.password);
   const year = currentYearInCasablanca();
 
   try {
     await withTenant({ tenantId, userId }, async (tx) => {
-      await tx.user.create({ data: { id: userId, name: input.ownerName, email: input.email, locale: input.locale } });
+      // A person invited by another company (user row without any credential) may still create
+      // their own company: the row is reused instead of failing with EMAIL_TAKEN.
+      const existing = await tx.user.findUnique({ where: { email: input.email }, include: { accounts: { where: { providerId: "credential" }, select: { id: true } } } });
+      if (existing && existing.accounts.length === 0) {
+        userId = existing.id;
+        await tx.user.update({ where: { id: userId }, data: { name: input.ownerName, locale: input.locale } });
+      } else {
+        await tx.user.create({ data: { id: userId, name: input.ownerName, email: input.email, locale: input.locale } });
+      }
       await tx.account.create({
         data: { userId, accountId: userId, providerId: "credential", password: passwordHash },
       });

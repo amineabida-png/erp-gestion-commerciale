@@ -15,6 +15,16 @@ export async function startSupportSession(args: { adminUserId: string; sessionId
     orderBy: { expiresAt: "desc" },
   });
   if (!grant) return forbidden;
+  // Switching straight to another tenant ends the current support session: trace it.
+  const previous = await platformDb.session.findFirst({ where: { id: args.sessionId, userId: args.adminUserId }, select: { activeTenantId: true, supportGrantId: true } });
+  if (previous?.supportGrantId && previous.activeTenantId) {
+    await platformDb.auditLog.create({
+      data: {
+        tenantId: previous.activeTenantId, userId: args.adminUserId, action: "support.session_end", entity: "support_grant",
+        entityId: previous.supportGrantId, after: { reason: "replaced" }, support: true, ip: args.ip, userAgent: args.userAgent?.slice(0, 500) ?? null,
+      },
+    });
+  }
   return platformDb.$transaction(async (tx) => {
     const res = await tx.session.updateMany({
       where: { id: args.sessionId, userId: args.adminUserId },
@@ -39,7 +49,7 @@ export async function endSupportSession(args: { adminUserId: string; sessionId: 
     await tx.session.update({ where: { id: session.id }, data: { activeTenantId: null, supportGrantId: null } });
     if (session.activeTenantId) {
       await tx.auditLog.create({
-        data: { tenantId: session.activeTenantId, userId: args.adminUserId, action: "support.session_end", entity: "support_grant", entityId: session.supportGrantId, support: true },
+        data: { tenantId: session.activeTenantId, userId: args.adminUserId, action: "support.session_end", entity: "support_grant", entityId: session.supportGrantId, after: { reason: "ended" }, support: true },
       });
     }
   });

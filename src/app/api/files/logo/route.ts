@@ -1,6 +1,7 @@
 import { getRequestContext } from "@/platform/auth/request-context";
 import { withTenant } from "@/platform/db/tenant";
 import { readTenantFile } from "@/platform/files/storage";
+import { recordSupportPageView } from "@/platform/support/audit";
 
 // Serves the active tenant's logo only; any other key or tenant gets 404.
 export async function GET() {
@@ -10,6 +11,7 @@ export async function GET() {
   } catch {
     return new Response(null, { status: 404 });
   }
+  await recordSupportPageView(ctx, "/api/files/logo");
   const profile = await withTenant(ctx, (tx) => tx.companyProfile.findFirst({ select: { logoFileKey: true } }));
   const file = profile?.logoFileKey ? await readTenantFile(ctx.tenantId, profile.logoFileKey) : null;
   if (!file) return new Response(null, { status: 404 });

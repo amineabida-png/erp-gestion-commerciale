@@ -68,3 +68,14 @@ export function DisableMemberButton({ membershipId, name }: { membershipId: stri
   const t = useTranslations("members");
   return <ConfirmAction label={t("disable")} title={t("disable")} message={t("disableConfirm", { name })} action={disableMemberAction} payload={{ membershipId }} successMessage={t("disabledDone")} />;
 }
+
+export function ReinviteButton({ email, roleId, branchScope, branchIds, disabled }: { email: string; roleId: string; branchScope: "ALL" | "LIST"; branchIds: string[]; disabled: boolean }) {
+  const t = useTranslations("members");
+  const label = disabled ? t("reinvite") : t("resend");
+  return (
+    <ConfirmAction
+      label={label} title={label} message={t("reinviteConfirm", { email })} confirmLabel={label}
+      action={inviteMemberAction} payload={{ email, roleId, branchScope, branchIds }} successMessage={t("invited")}
+    />
+  );
+}

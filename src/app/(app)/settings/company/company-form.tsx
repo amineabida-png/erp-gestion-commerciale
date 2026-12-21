@@ -11,6 +11,8 @@ import { toast } from "@/components/ui/toast";
 import { updateCompanyProfileAction, uploadCompanyLogoAction } from "@/modules/settings/company/actions";
 import { LEGAL_FORMS } from "@/modules/settings/company/legal-forms";
 
+const LOGO_MAX_BYTES = 1024 * 1024; // same cap as the server (company/specs.ts)
+
 type Profile = Record<
   "legalName" | "tradeName" | "legalForm" | "ice" | "ifNumber" | "rcNumber" | "rcCity" | "tpNumber" | "cnssNumber" | "capitalMad" | "address" | "city" | "phone" | "email" | "website",
   string
@@ -99,10 +101,19 @@ export function LogoForm({ hasLogo, canEdit }: { hasLogo: boolean; canEdit: bool
             className="space-y-3"
             onSubmit={async (e) => {
               e.preventDefault();
-              setPending(true);
               setError(undefined);
-              const res = await uploadCompanyLogoAction(new FormData(e.currentTarget));
-              setPending(false);
+              const fd = new FormData(e.currentTarget);
+              const file = fd.get("file");
+              if (file instanceof File && file.size > LOGO_MAX_BYTES) return setError(tr("errors.fileTooLarge"));
+              setPending(true);
+              let res;
+              try {
+                res = await uploadCompanyLogoAction(fd);
+              } catch {
+                return setError(tr("errors.generic"));
+              } finally {
+                setPending(false);
+              }
               if (!res.ok) {
                 const key = res.error.fieldErrors?.file?.[0] ?? res.error.messageKey;
                 return setError(tr.has(key) ? tr(key) : tr("errors.generic"));

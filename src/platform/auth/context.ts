@@ -36,6 +36,8 @@ export class NoActiveTenantError extends Error {
 export type ResolveInput = {
   userId: string;
   activeTenantId: string | null;
+  /** Current session id (lets an invalid support session be closed and traced). */
+  sessionId?: string | null;
   /** From the session; set only by startSupportSession. */
   supportGrantId?: string | null;
   ip: string | null;
@@ -83,12 +85,21 @@ export async function resolveContext(input: ResolveInput): Promise<RequestContex
  */
 async function resolveSupportContext(input: ResolveInput, tenantId: string, grantId: string): Promise<RequestContext> {
   const found = await withTenant({ tenantId, userId: input.userId }, async (tx) => {
-    const grant = await tx.supportGrant.findFirst({ where: { id: grantId, tenantId, revokedAt: null, expiresAt: { gt: new Date() } }, select: { id: true } });
+    const grant = await tx.supportGrant.findFirst({ where: { id: grantId, tenantId }, select: { id: true, revokedAt: true, expiresAt: true } });
     const admin = await tx.platformAdmin.findUnique({ where: { userId: input.userId }, select: { id: true } });
     const tenant = await tx.tenant.findUnique({ where: { id: tenantId }, select: { status: true } });
     return { grant, admin, tenant };
   });
-  if (!found.grant || !found.admin || !found.tenant) throw new NoActiveTenantError();
+  const reason = !found.grant || found.grant.revokedAt ? "revoked" : found.grant.expiresAt <= new Date() ? "expired" : !found.admin ? "revoked" : null;
+  if (reason || !found.tenant) {
+    if (input.sessionId) {
+      const { closeInvalidSupportSession } = await import("@/platform/support/audit");
+      await closeInvalidSupportSession({
+        sessionId: input.sessionId, userId: input.userId, tenantId, grantId, reason: reason ?? "revoked", ip: input.ip, userAgent: input.userAgent,
+      });
+    }
+    throw new NoActiveTenantError();
+  }
   return {
     userId: input.userId,
     tenantId,
@@ -128,6 +139,11 @@ export async function listUserTenants(userId: string) {
 export async function switchActiveTenant(args: { userId: string; sessionId: string; tenantId: string }) {
   const tenants = await listUserTenants(args.userId);
   if (!tenants.some((t) => t.tenantId === args.tenantId)) throw new NoActiveTenantError();
+  const current = await appDb.session.findFirst({ where: { id: args.sessionId, userId: args.userId }, select: { activeTenantId: true, supportGrantId: true } });
+  if (current?.supportGrantId) {
+    const { recordSupportSessionEnd } = await import("@/platform/support/audit");
+    await recordSupportSessionEnd({ userId: args.userId, ...current, reason: "switched" });
+  }
   const res = await appDb.session.updateMany({
     where: { id: args.sessionId, userId: args.userId },
     data: { activeTenantId: args.tenantId, supportGrantId: null },
