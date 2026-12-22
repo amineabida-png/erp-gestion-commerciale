@@ -839,7 +839,8 @@
     "termCash": "نقدا",
     "termDays": "{count, plural, one {يوم واحد} two {يومان} other {# يوما}}",
     "noLimit": "بدون سقف",
-    "backToList": "العودة إلى القائمة"
+    "backToList": "العودة إلى القائمة",
+    "salesRepDisabled": "معطل"
   },
   "units": {
     "UNIT": "قطعة",

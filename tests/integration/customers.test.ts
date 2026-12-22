@@ -97,6 +97,20 @@ describe("clients : création et validation", () => {
   });
 });
 
+describe("clients : commercial désactivé", () => {
+  it("modifier un client dont le commercial a été désactivé conserve ce commercial ; en choisir un désactivé est refusé", async () => {
+    const rep = await memberContext(A.tenantId, "sales_rep");
+    const m = await platformDb.membership.findFirstOrThrow({ where: { tenantId: A.tenantId, userId: rep.userId } });
+    const { id } = dataOf(await runAction(createCustomerSpec, A.ctx, { kind: "INDIVIDUAL", name: "Suivi par Karim", salesRepId: m.id }));
+    await platformDb.membership.update({ where: { id: m.id }, data: { status: "DISABLED" } });
+    expect(code(await runAction(updateCustomerSpec, A.ctx, { id, kind: "INDIVIDUAL", name: "Suivi par Karim", phone: "0612345678", salesRepId: m.id }))).toBe("OK");
+    expect((await platformDb.customer.findUniqueOrThrow({ where: { id } })).salesRepId).toBe(m.id);
+    const other = dataOf(await runAction(createCustomerSpec, A.ctx, { kind: "INDIVIDUAL", name: "Autre client" }));
+    expect(code(await runAction(updateCustomerSpec, A.ctx, { id: other.id, kind: "INDIVIDUAL", name: "Autre client", salesRepId: m.id }))).toBe("NOT_FOUND");
+    expect(dataOf(await runAction(getCustomerSpec, A.ctx, { id })).salesRepActive).toBe(false);
+  });
+});
+
 describe("clients : isolation, recherche, archivage", () => {
   it("modifier, lire ou archiver le client de B → NOT_FOUND", async () => {
     const { id } = dataOf(await runAction(createCustomerSpec, B.ctx, { kind: "INDIVIDUAL", name: "Client de B" }));

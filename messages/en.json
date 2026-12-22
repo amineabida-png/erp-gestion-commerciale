@@ -839,7 +839,8 @@
     "termCash": "Cash",
     "termDays": "{count, plural, one {# day} other {# days}}",
     "noLimit": "No limit",
-    "backToList": "Back to the list"
+    "backToList": "Back to the list",
+    "salesRepDisabled": "disabled"
   },
   "units": {
     "UNIT": "Piece",

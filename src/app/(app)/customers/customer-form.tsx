@@ -114,6 +114,10 @@ export function CustomerForm({ mode, customer, salesReps }: { mode: "create" | "
                 <Select {...p} name="salesRepId" defaultValue={v("salesRepId")}>
                   <option value="">{t("noSalesRep")}</option>
                   {salesReps.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                  {/* A sales rep disabled since stays selected, so saving the form does not silently drop them. */}
+                  {customer?.salesRepId && !salesReps.some((r) => r.id === customer.salesRepId) ? (
+                    <option value={customer.salesRepId}>{`${customer.salesRepName ?? ""} (${t("salesRepDisabled")})`}</option>
+                  ) : null}
                 </Select>
               )}
             </FormField>

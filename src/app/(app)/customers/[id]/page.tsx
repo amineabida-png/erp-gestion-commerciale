@@ -80,7 +80,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             <dl className="grid gap-4 sm:grid-cols-2">
               <Item label={t("paymentTermDays")} value={c.paymentTermDays === 0 ? t("termCash") : t("termDays", { count: c.paymentTermDays })} />
               <Item label={t("creditLimitMad")} value={c.creditLimitMad ? formatMoney(c.creditLimitMad, locale) : t("noLimit")} />
-              <Item label={t("salesRep")} value={c.salesRepName ?? t("noSalesRep")} />
+              <Item label={t("salesRep")} value={c.salesRepName ? (c.salesRepActive ? c.salesRepName : `${c.salesRepName} (${t("salesRepDisabled")})`) : t("noSalesRep")} />
               <Item label={t("notes")} value={c.notes} />
             </dl>
           </CardBody>

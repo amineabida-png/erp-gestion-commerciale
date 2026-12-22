@@ -839,7 +839,8 @@
     "termCash": "Comptant",
     "termDays": "{count, plural, one {# jour} other {# jours}}",
     "noLimit": "Aucun plafond",
-    "backToList": "Retour à la liste"
+    "backToList": "Retour à la liste",
+    "salesRepDisabled": "désactivé"
   },
   "units": {
     "UNIT": "Pièce",

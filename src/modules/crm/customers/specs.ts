@@ -80,6 +80,8 @@ export type CustomerDetail = CustomerRow & {
   tradeName: string | null; ifNumber: string | null; rcNumber: string | null; rcCity: string | null; email: string | null;
   billingAddress: string | null; billingCity: string | null; deliveryAddress: string | null; deliveryCity: string | null;
   paymentTermDays: number; creditLimitMad: string | null; salesRepId: string | null; salesRepName: string | null;
+  /** false when the assigned sales rep has since been disabled (kept on the customer until changed). */
+  salesRepActive: boolean;
   notes: string | null; contacts: CustomerContactView[];
 };
 
@@ -150,7 +152,7 @@ export const getCustomerSpec: ActionSpec<z.infer<typeof idSchema>, CustomerDetai
       where: { id: input.id },
       include: {
         contacts: { orderBy: { createdAt: "asc" }, select: { id: true, name: true, jobTitle: true, phone: true, email: true } },
-        salesRep: { select: { user: { select: { name: true } } } },
+        salesRep: { select: { status: true, user: { select: { name: true } } } },
       },
     });
     if (!c) throw new ActionError("NOT_FOUND", "errors.notFound");
@@ -159,7 +161,8 @@ export const getCustomerSpec: ActionSpec<z.infer<typeof idSchema>, CustomerDetai
       tradeName: c.tradeName, ifNumber: c.ifNumber, rcNumber: c.rcNumber, rcCity: c.rcCity, email: c.email,
       billingAddress: c.billingAddress, billingCity: c.billingCity, deliveryAddress: c.deliveryAddress, deliveryCity: c.deliveryCity,
       paymentTermDays: c.paymentTermDays, creditLimitMad: c.creditLimitMad?.toFixed(2) ?? null,
-      salesRepId: c.salesRepId, salesRepName: c.salesRep?.user.name ?? null, notes: c.notes, contacts: c.contacts,
+      salesRepId: c.salesRepId, salesRepName: c.salesRep?.user.name ?? null, salesRepActive: c.salesRep?.status === "ACTIVE",
+      notes: c.notes, contacts: c.contacts,
     };
   },
 };
@@ -212,7 +215,8 @@ export const updateCustomerSpec: ActionSpec<UpdateInput, { id: string }> = {
   handler: async ({ ctx, input, tx }) => {
     const before = await tx.customer.findUnique({ where: { id: input.id } });
     if (!before) throw new ActionError("NOT_FOUND", "errors.notFound");
-    await assertOwnSalesRep(tx, ctx.tenantId, input.salesRepId);
+    // Keeping a sales rep disabled since is allowed; only a newly chosen one must be an active member.
+    if (input.salesRepId !== (before.salesRepId ?? undefined)) await assertOwnSalesRep(tx, ctx.tenantId, input.salesRepId);
     await assertIceFree(tx, input.ice, input.id);
     try {
       const { id, ...rest } = input;
