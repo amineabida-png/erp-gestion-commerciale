@@ -37,7 +37,7 @@
 
 ---
 
-### Tâche 1 : schéma, RLS, droits et modules
+### Task 1 : schéma, RLS, droits et modules
 
 **Fichiers :**
 - Modifier : `prisma/schema.prisma` (modèles `Customer`, `CustomerContact`, `ProductCategory`, `Product` ; enums `CustomerKind`, `ProductKind` ; relations inverses sur `Tenant` et `Membership`).
@@ -132,7 +132,7 @@ Index partiel unique `(tenant_id, ice) WHERE ice IS NOT NULL`, écrit en SQL dan
   - Attendu : RÉUSSITE, et contrôle d'écart Prisma vide.
 - [ ] **Étape 5 : commit.** `feat(crm,catalog): schéma, RLS, droits et modules clients et catalogue`.
 
-### Tâche 2 : clients (actions serveur)
+### Task 2 : clients (actions serveur)
 
 **Fichiers :**
 - Créer : `src/modules/crm/customers/specs.ts`, `src/modules/crm/customers/actions.ts`, `src/lib/money.ts`.
@@ -201,7 +201,7 @@ La permission se lit `crm.customers.<colonne>`. `CustomerRow` contient `id`, `co
   - Attendu : RÉUSSITE.
 - [ ] **Étape 5 : commit.** `feat(crm): fiches clients (ICE, conditions, commercial, contacts), recherche et archivage`.
 
-### Tâche 3 : catégories et produits (actions serveur)
+### Task 3 : catégories et produits (actions serveur)
 
 **Fichiers :**
 - Créer :
@@ -272,7 +272,7 @@ Le code suit `codeSchema` de `settings/shared`. Un code en double donne CONFLICT
   - Attendu : RÉUSSITE.
 - [ ] **Étape 5 : commit.** `feat(catalog): catégories et produits (TVA du référentiel, coût protégé, recherche)`.
 
-### Tâche 4 : écrans Clients
+### Task 4 : écrans Clients
 
 **Fichiers :**
 - Créer :
@@ -312,7 +312,7 @@ Le code suit `codeSchema` de `settings/shared`. Un code en double donne CONFLICT
   - Attendu : RÉUSSITE, `nav-config` et `i18n-keys` compris.
 - [ ] **Étape 5 : commit.** `feat(crm): écrans clients (liste, fiche, contacts, archivage)`.
 
-### Tâche 5 : écrans Produits et catégories
+### Task 5 : écrans Produits et catégories
 
 **Fichiers :**
 - Créer :
@@ -347,7 +347,7 @@ Le code suit `codeSchema` de `settings/shared`. Un code en double donne CONFLICT
   - Attendu : RÉUSSITE.
 - [ ] **Étape 5 : commit.** `feat(catalog): écrans produits et catégories`.
 
-### Tâche 6 : documentation et vérification complète
+### Task 6 : documentation et vérification complète
 
 **Fichiers :**
 - Modifier :
