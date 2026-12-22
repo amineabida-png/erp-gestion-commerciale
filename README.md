@@ -4,7 +4,7 @@ ERP de gestion commerciale vendu en SaaS aux entreprises marocaines (fr / ar RTL
 règles fiscales marocaines paramétrables et versionnées).
 
 - Cahier des charges et architecture : `docs/superpowers/specs/2026-12-21-erp-saas-maroc-design.md`
-- Plan de la phase en cours : `docs/superpowers/plans/2026-12-21-phase-1-socle.md`
+- Plan de la phase en cours : `docs/superpowers/plans/2026-12-22-phase-3b-documents-vente.md`
 - État d'avancement : `docs/PROGRESS.md`
 - Registre réglementaire (règles fiscales, sources, statut) : `docs/conformite/registre-reglementaire.md`
 - Design system : `docs/design-system.md` (aperçu des composants sur `/design` en développement)
@@ -45,6 +45,8 @@ Pour générer un secret : `node -e "console.log(require('crypto').randomBytes(2
 - `/` et `/settings/*` : espace de l'entreprise (menus filtrés selon le rôle).
 - `/customers` : clients (fiche, identifiants marocains, conditions de paiement, contacts) — module « Clients ».
 - `/products` et `/products/categories` : catalogue des produits et services, catégories — module « Catalogue ».
+- `/sales/quotes`, `/sales/orders`, `/sales/deliveries`, `/sales/invoices`, `/sales/credit-notes` : devis, commandes,
+  bons de livraison, factures et avoirs (brouillon, validation numérotée, transformations partielles) — module « Ventes ».
 - `/settings/subscription` : abonnement de l'entreprise (factures, paiements, déclaration d'un virement ou d'un chèque).
 - `/admin` : espace Super Admin — tableau de bord, entreprises, facturation, profil de la plateforme, abonnements,
   référentiel fiscal, sessions support — réservé aux comptes de `platform_admin`.
