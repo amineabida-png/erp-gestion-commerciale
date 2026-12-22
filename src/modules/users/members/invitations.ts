@@ -8,14 +8,17 @@ import { PASSWORD_MIN_LENGTH } from "@/platform/tenancy/signup";
 export const INVITATION_DAYS = 7;
 
 export class InvitationError extends Error {
-  constructor(public code: "INVALID" | "PASSWORD_REQUIRED" | "NAME_REQUIRED") {
+  constructor(public code: "INVALID" | "PASSWORD_REQUIRED" | "NAME_REQUIRED" | "LOGIN_REQUIRED") {
     super(`invitation: ${code}`);
   }
 }
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
-/** Creates a single-use token for a membership; only its hash is stored. */
+/**
+ * Creates a single-use token for a membership; only its hash is stored.
+ * Returns the link when it could not be emailed (no email configured): the inviter passes it on.
+ */
 export async function issueInvitation(tx: Tx, args: { tenantId: string; membershipId: string; email: string; companyName: string }) {
   const secret = randomBytes(32).toString("base64url");
   const token = `${args.membershipId}.${secret}`;
@@ -28,12 +31,13 @@ export async function issueInvitation(tx: Tx, args: { tenantId: string; membersh
     },
   });
   const url = `${process.env.APP_URL ?? ""}/invitation/${encodeURIComponent(token)}`;
-  await sendMail({
+  const sent = await sendMail({
     to: args.email,
     subject: `Invitation à rejoindre ${args.companyName}`,
     text: `Vous êtes invité(e) à rejoindre ${args.companyName}. Ouvrez ce lien (valable ${INVITATION_DAYS} jours) : ${url}`,
     html: `<p>Vous êtes invité(e) à rejoindre <strong>${escapeHtml(args.companyName)}</strong>.</p><p><a href="${url}">Accepter l'invitation</a> (lien valable ${INVITATION_DAYS} jours)</p>`,
   });
+  return sent ? null : url;
 }
 
 function escapeHtml(s: string) {
@@ -69,7 +73,7 @@ export async function getInvitation(token: string) {
  * Activates the membership. New users choose a name and password; existing users keep theirs.
  * The token is consumed with DELETE … RETURNING inside the same transaction: single use, race-safe.
  */
-export async function acceptInvitation(token: string, input: { name?: string; password?: string }) {
+export async function acceptInvitation(token: string, input: { name?: string; password?: string }, opts: { sessionUserId?: string | null } = {}) {
   const t = await checkToken(token);
   if (!t) throw new InvitationError("INVALID");
   return withTenant({ tenantId: t.tenantId, userId: null }, async (tx) => {
@@ -79,6 +83,8 @@ export async function acceptInvitation(token: string, input: { name?: string; pa
     if (!m || m.status !== "INVITED") throw new InvitationError("INVALID");
 
     const hasPassword = (await tx.account.count({ where: { userId: m.userId, providerId: "credential" } })) > 0;
+    // An existing account joins a company only with its owner signed in: whoever holds the link cannot attach it.
+    if (hasPassword && opts.sessionUserId !== m.userId) throw new InvitationError("LOGIN_REQUIRED");
     if (!hasPassword) {
       if (!input.name || input.name.trim().length < 2) throw new InvitationError("NAME_REQUIRED");
       if (!input.password || input.password.length < PASSWORD_MIN_LENGTH || input.password.length > 128) throw new InvitationError("PASSWORD_REQUIRED");

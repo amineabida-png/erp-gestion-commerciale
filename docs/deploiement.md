@@ -50,7 +50,7 @@ L'extension `btree_gist` est créée par la première migration (elle est « tru
 | `DATABASE_URL_OWNER` | URL avec `erp_owner` — **uniquement** dans l'étape de migration, pas dans le service web |
 | `BETTER_AUTH_SECRET` | 32 octets aléatoires |
 | `BETTER_AUTH_URL`, `APP_URL` | URL publique https |
-| `SMTP_URL`, `MAIL_FROM` | fournisseur d'email (obligatoire en production : l'app refuse de démarrer l'envoi sans SMTP) |
+| `SMTP_URL`, `MAIL_FROM` | fournisseur d'email, **facultatif** : sans SMTP, l'application démarre ; « mot de passe oublié » est masqué, l'invitation affiche un lien à transmettre soi-même, les emails d'abonnement ne partent pas (factures visibles dans l'application) |
 | `STORAGE_DIR` | point de montage du **volume persistant** (logos et fichiers) |
 | `NODE_ENV` | `production` |
 | `DATABASE_SCHEMA` | `erp_gestion` (instance partagée ; vide en local) |

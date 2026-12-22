@@ -19,12 +19,13 @@ describe("adresse IP du client", () => {
 });
 
 describe("variables obligatoires en production", () => {
-  const ok = { NODE_ENV: "production", BETTER_AUTH_SECRET: "x".repeat(32), BETTER_AUTH_URL: "https://erp.example.ma", APP_URL: "https://erp.example.ma", SMTP_URL: "smtp://u:p@smtp.example.ma:587" };
+  const ok = { NODE_ENV: "production", BETTER_AUTH_SECRET: "x".repeat(32), BETTER_AUTH_URL: "https://erp.example.ma", APP_URL: "https://erp.example.ma" };
   it("accepte une configuration complète en https", () => expect(() => assertProductionEnv(ok)).not.toThrow());
   it("refuse une variable manquante en production et la nomme", () => {
     expect(() => assertProductionEnv({ ...ok, APP_URL: "" })).toThrow(/APP_URL/);
     expect(() => assertProductionEnv({ ...ok, BETTER_AUTH_SECRET: "court" })).toThrow(/BETTER_AUTH_SECRET/);
     expect(() => assertProductionEnv({ ...ok, BETTER_AUTH_URL: "http://erp.example.ma" })).toThrow(/BETTER_AUTH_URL/);
   });
+  it("démarre sans email configuré (l'email est facultatif)", () => expect(() => assertProductionEnv({ ...ok, SMTP_URL: "" })).not.toThrow());
   it("ne contraint pas le développement", () => expect(() => assertProductionEnv({ NODE_ENV: "development" })).not.toThrow());
 });
