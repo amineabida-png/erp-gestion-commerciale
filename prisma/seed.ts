@@ -2,13 +2,14 @@
 // Idempotent: safe to run several times. Never inserts demo/fake business data.
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { dbSchemaFromEnv } from "../src/platform/db/schema";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { hashPassword } from "better-auth/crypto";
 import { FISCAL_SEED } from "./fiscal-seed-data";
 
 const url = process.env.DATABASE_URL_PLATFORM;
 if (!url) throw new Error("DATABASE_URL_PLATFORM manquant");
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }, { schema: dbSchemaFromEnv(process.env.DATABASE_SCHEMA) }) });
 
 const PLANS = [
   {

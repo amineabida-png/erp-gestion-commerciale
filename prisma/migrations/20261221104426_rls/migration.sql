@@ -19,7 +19,7 @@ CREATE OR REPLACE FUNCTION app_user_id() RETURNS uuid
 -- Liste des tenants de l'utilisateur courant, sans récursion de politiques
 -- (SECURITY DEFINER : s'exécute avec les droits du propriétaire, filtré sur app_user_id()).
 CREATE OR REPLACE FUNCTION app_user_tenant_ids() RETURNS SETOF uuid
-  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT
   AS $$ SELECT tenant_id FROM membership WHERE user_id = app_user_id() $$;
 REVOKE ALL ON FUNCTION app_user_tenant_ids() FROM PUBLIC;
 
@@ -59,7 +59,10 @@ CREATE POLICY tenant_update ON tenant FOR UPDATE
   USING (id = app_tenant_id()) WITH CHECK (id = app_tenant_id());
 
 -- ── Privilèges ──
-GRANT USAGE ON SCHEMA public TO erp_app, erp_platform;
+-- Schéma courant (public en local, erp_gestion en production sur l'instance partagée) : jamais nommé en dur.
+DO $$ BEGIN
+  EXECUTE format('GRANT USAGE ON SCHEMA %I TO erp_app, erp_platform', current_schema());
+END $$;
 GRANT EXECUTE ON FUNCTION app_user_tenant_ids() TO erp_app, erp_platform;
 
 -- Tables d'authentification (globales)
@@ -76,7 +79,9 @@ GRANT SELECT, INSERT, UPDATE ON tenant TO erp_app;
 GRANT SELECT, INSERT ON audit_log TO erp_app;
 
 -- Plateforme (Super Admin) : tout, la RLS est contournée par BYPASSRLS
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO erp_platform;
+DO $$ BEGIN
+  EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO erp_platform', current_schema());
+END $$;
 REVOKE UPDATE, DELETE ON audit_log FROM erp_platform;
 
 -- Les tables créées par les migrations suivantes doivent déclarer leurs GRANT et leur RLS

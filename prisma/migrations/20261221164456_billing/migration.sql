@@ -145,7 +145,7 @@ GRANT SELECT, INSERT, UPDATE ON subscription_invoice, subscription_payment, plat
 
 -- Une facture émise est immuable : seules les transitions ISSUED→PAID et ISSUED→CANCELLED sont permises.
 CREATE OR REPLACE FUNCTION subscription_invoice_immutable() RETURNS trigger
-  LANGUAGE plpgsql SET search_path = public AS $$
+  LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'facture d''abonnement immuable : suppression interdite';

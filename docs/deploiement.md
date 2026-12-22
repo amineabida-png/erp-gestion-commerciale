@@ -1,8 +1,25 @@
 # Déploiement — Railway (projet PRACTICAL-GRACE)
 
-> **Rien de ce document n'a été exécuté.** Conformément à la condition du propriétaire :
-> aucun déploiement, aucune migration de production, aucune modification de la base PostgreSQL existante,
-> des variables d'environnement ni des paramètres du projet Railway **sans son autorisation explicite**.
+> Le propriétaire a autorisé le 22/12/2026 la mise en ligne de pré-production : schéma dédié `erp_gestion` et rôles
+> `erp_*` dans la base partagée, nouveau service dans PRACTICAL-GRACE, sans toucher aux autres applications.
+> Toute autre action (autre base, autres services, variables existantes) reste soumise à son accord explicite.
+
+## Installation dans un schéma dédié (procédure suivie)
+
+L'instance est partagée par d'autres applications : l'ERP s'installe dans le schéma `erp_gestion`, jamais dans `public`.
+
+1. `node .superpowers/deploy/setup-schema.mjs "<URL superutilisateur>" <secrets.json> --dry-run`, puis sans `--dry-run` :
+   crée `erp_owner`, `erp_app` (NOBYPASSRLS) et `erp_platform` (BYPASSRLS) avec `search_path = erp_gestion` dans
+   cette base seulement, le schéma `erp_gestion` (propriétaire `erp_owner`, fermé à PUBLIC) et `btree_gist` dans ce
+   schéma. Le script s'arrête si `btree_gist` existe déjà dans un autre schéma.
+2. Migrations : `PRISMA_MIGRATE_URL="<URL erp_owner>?schema=erp_gestion" npx prisma migrate deploy`. Les migrations ne
+   nomment jamais `public` (test `tests/unit/migrations-schema.test.ts`).
+3. Service web : `DATABASE_SCHEMA=erp_gestion` en plus des URL `erp_app` et `erp_platform`.
+4. Répétition faite le 22/12/2026 sur une base locale contenant une application « témoin » dans `public` : migrations,
+   seed, inscription, client, produit et Super Admin fonctionnent ; l'application témoin est intacte ; les trois
+   rôles ERP se voient refuser la lecture de `public`.
+5. Sauvegardes : ne pas accorder `pg_read_all_data` (il ouvrirait la lecture de **tous** les schémas de l'instance) ;
+   utiliser `pg_dump --schema=erp_gestion` avec `erp_platform` (BYPASSRLS), ou un rôle de sauvegarde limité à ce schéma.
 
 ## 0. Avant toute chose (lecture seule)
 
@@ -36,6 +53,7 @@ L'extension `btree_gist` est créée par la première migration (elle est « tru
 | `SMTP_URL`, `MAIL_FROM` | fournisseur d'email (obligatoire en production : l'app refuse de démarrer l'envoi sans SMTP) |
 | `STORAGE_DIR` | point de montage du **volume persistant** (logos et fichiers) |
 | `NODE_ENV` | `production` |
+| `DATABASE_SCHEMA` | `erp_gestion` (instance partagée ; vide en local) |
 
 ## 3. Migrations (après accord explicite)
 
