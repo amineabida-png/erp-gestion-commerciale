@@ -202,7 +202,16 @@ function makeSpecs(type: SalesDocType) {
       await tx.salesDocumentVatTotal.deleteMany({ where: { documentId: input.id } });
       await tx.salesDocumentLine.deleteMany({ where: { documentId: input.id } });
       await tx.salesDocument.update({ where: { id: input.id }, data: headerData(input) });
-      await writeLines(tx, ctx.tenantId, input.id, input.date, input.lines);
+      if (type === "CREDIT_NOTE") {
+        // A credit note keeps the VAT rate of the invoice line it credits, whatever the referential says today.
+        const ids = input.lines.map((l) => l.sourceLineId).filter((x): x is string => !!x);
+        const src = ids.length ? await tx.salesDocumentLine.findMany({ where: { id: { in: ids } }, select: { id: true, vatRate: true } }) : [];
+        const rate = new Map(src.map((l) => [l.id, l.vatRate.toFixed(2)]));
+        await writeLines(tx, ctx.tenantId, input.id, input.date,
+          input.lines.map((l) => ({ ...l, vatRate: l.sourceLineId ? rate.get(l.sourceLineId) : undefined })), { keepVatRates: true });
+      } else {
+        await writeLines(tx, ctx.tenantId, input.id, input.date, input.lines);
+      }
       await recordAudit(tx, ctx, { action: "sales.document.draft_updated", entity: "sales_document", entityId: input.id, before: { customerId: before.customerId } });
       return { id: input.id };
     },

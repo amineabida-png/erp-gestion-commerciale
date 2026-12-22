@@ -124,6 +124,15 @@ describe("documents de vente : validation", () => {
     expect(salesWorkflow.INVOICE.cancel).toBeUndefined();
   });
 
+  it("le plafond des quantités s'applique à la validation même sans le module de transformation (ce fichier ne l'importe pas)", async () => {
+    const order = await newDraft("SALES_ORDER", { lines: [line({ quantity: "5" })] });
+    await runAction(salesWorkflow.SALES_ORDER.validate, A.ctx, { id: order });
+    const [ol] = dataOf(await runAction(salesSpecs.SALES_ORDER.get, A.ctx, { id: order })).lines;
+    const over = await newDraft("DELIVERY", { lines: [line({ quantity: "6", sourceLineId: ol.id })] });
+    await platformDb.salesDocument.update({ where: { id: over }, data: { sourceDocumentId: order } });
+    expect(msg(await runAction(salesWorkflow.DELIVERY.validate, A.ctx, { id: over }))).toBe("errors.quantity_exceeds_remaining");
+  });
+
   it("droits : le commercial ne valide pas une facture ; le comptable oui ; l'audit est écrit", async () => {
     const rep = await memberContext(A.tenantId, "sales_rep");
     const id = await newDraft("INVOICE", {}, rep.ctx);

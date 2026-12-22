@@ -26,6 +26,8 @@ export const lineSchema = z.object({
   discountPercent: percentSchema,
   vatCode: z.string().trim().min(1, { message: "errors.vat_code_invalid" }).max(40),
   vatExemptionReason: opt(z.string().trim().max(200)),
+  /** Line of the source document this line comes from (transformations); checked again at validation. */
+  sourceLineId: opt(z.uuid()),
 });
 
 export const draftFields = {

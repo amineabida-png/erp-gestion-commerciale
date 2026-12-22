@@ -7,16 +7,11 @@ import { getApplicableVatRates } from "@/platform/fiscal/rates";
 import { nextNumber, SequenceNotFoundError } from "@/platform/sequences/sequences";
 import { idSchema } from "@/modules/settings/shared";
 import { salesPermission } from "./specs";
+import { checkDerivedConstraints } from "./constraints";
 import { SALES_DOC_CONFIG, SALES_DOC_TYPES, type SalesDocType } from "./types";
 
 const LEGAL_TYPES: readonly SalesDocType[] = ["INVOICE", "CREDIT_NOTE"];
 
-/** Hook for checks that depend on other documents (partial transformations, task 5). */
-export type ValidationHook = (tx: Tx, documentId: string) => Promise<void>;
-const hooks: ValidationHook[] = [];
-export function registerValidationHook(hook: ValidationHook) {
-  hooks.push(hook);
-}
 
 async function lockDocument(tx: Tx, type: SalesDocType, id: string) {
   // Row lock first: two validations of the same draft queue here, the second then sees VALIDATED.
@@ -63,7 +58,8 @@ function makeWorkflow(type: SalesDocType) {
         if (d.customer.kind === "COMPANY" && !d.customer.ice) throw new ActionError("CONFLICT", "errors.customer_ice_required");
         if (d.lines.some((l) => l.vatRate.isZero() && !l.vatExemptionReason)) throw new ActionError("CONFLICT", "errors.exemption_reason_required");
       }
-      for (const hook of hooks) await hook(tx, d.id);
+      // Partial transformations and credit notes: remaining quantities and invoice prices (constraints.ts).
+      await checkDerivedConstraints(tx, d.id);
 
       const fiscalYearId = await fiscalYearFor(tx, d.date);
       let number: string;
