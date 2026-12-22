@@ -16,6 +16,10 @@ const RESOURCES = {
   "users.roles": ["view", "create", "update", "delete"],
   "audit.logs": ["view", "export"],
   "support.grants": ["view", "create", "delete"],
+  "crm.customers": ["view", "create", "update", "delete"],
+  "catalog.products": ["view", "create", "update", "delete"],
+  "catalog.categories": ["view", "create", "update", "delete"],
+  "catalog.costs": ["view"],
 } as const satisfies Record<string, readonly Action[]>;
 
 type Resources = typeof RESOURCES;

@@ -43,6 +43,8 @@ Pour générer un secret : `node -e "console.log(require('crypto').randomBytes(2
 
 - `/signup`, `/login` : inscription d'une entreprise, connexion.
 - `/` et `/settings/*` : espace de l'entreprise (menus filtrés selon le rôle).
+- `/customers` : clients (fiche, identifiants marocains, conditions de paiement, contacts) — module « Clients ».
+- `/products` et `/products/categories` : catalogue des produits et services, catégories — module « Catalogue ».
 - `/settings/subscription` : abonnement de l'entreprise (factures, paiements, déclaration d'un virement ou d'un chèque).
 - `/admin` : espace Super Admin — tableau de bord, entreprises, facturation, profil de la plateforme, abonnements,
   référentiel fiscal, sessions support — réservé aux comptes de `platform_admin`.

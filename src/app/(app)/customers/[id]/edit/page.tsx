@@ -1,0 +1,23 @@
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { loadForPage, pageContext } from "@/platform/actions/page";
+import { getCustomerSpec, listSalesRepOptionsSpec } from "@/modules/crm/customers/specs";
+import { PageHeader } from "@/components/ui/page-header";
+import { Card, CardBody } from "@/components/ui/card";
+import { CustomerForm } from "../../customer-form";
+
+export default async function EditCustomerPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const ctx = await pageContext(`/customers/${id}/edit`);
+  if (!ctx.permissions.has("crm.customers.update")) notFound();
+  const t = await getTranslations("customers");
+  const customer = await loadForPage(getCustomerSpec, { id }, ctx);
+  if (!customer.active) notFound();
+  const salesReps = await loadForPage(listSalesRepOptionsSpec, {}, ctx);
+  return (
+    <>
+      <PageHeader title={`${t("editTitle")} — ${customer.name}`} />
+      <Card><CardBody><CustomerForm mode="edit" customer={customer} salesReps={salesReps} /></CardBody></Card>
+    </>
+  );
+}

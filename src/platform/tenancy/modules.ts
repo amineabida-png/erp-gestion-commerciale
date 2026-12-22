@@ -9,8 +9,8 @@ export type ModuleDef = { key: ModuleKey; implemented: boolean; requires?: Modul
 
 // implemented: false → shown as "coming soon", never linked. Flipped by the phase that builds it.
 export const MODULES: readonly ModuleDef[] = [
-  { key: "crm", implemented: false },
-  { key: "catalog", implemented: false },
+  { key: "crm", implemented: true },
+  { key: "catalog", implemented: true },
   { key: "sales", implemented: false, requires: ["crm", "catalog"] },
   { key: "purchases", implemented: false, requires: ["catalog"] },
   { key: "inventory", implemented: false, requires: ["catalog"] },

@@ -24,6 +24,17 @@ describe("catalogue des permissions", () => {
     for (const r of DEFAULT_ROLES) for (const p of resolveRolePermissions(r)) expect(catalog.has(p)).toBe(true);
   });
 
+  it("phase 3 lot A : clients et catalogue répartis selon les métiers", () => {
+    expect(role("sales_rep").has("crm.customers.create")).toBe(true);
+    expect(role("sales_rep").has("crm.customers.delete")).toBe(false);
+    expect(role("sales_rep").has("catalog.costs.view")).toBe(false);
+    expect(role("stock_manager").has("catalog.costs.view")).toBe(true);
+    expect(role("stock_manager").has("catalog.products.delete")).toBe(true);
+    expect(role("cashier").has("crm.customers.create")).toBe(false);
+    expect(role("external_accountant").has("crm.customers.view")).toBe(true);
+    expect(role("basic_user").has("catalog.products.view")).toBe(true);
+  });
+
   it("admin a toutes les permissions", () => {
     expect(role("admin").size).toBe(PERMISSIONS.length);
   });

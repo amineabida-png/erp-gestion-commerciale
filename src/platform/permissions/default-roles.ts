@@ -11,8 +11,8 @@ export type DefaultRole = { key: RoleKey; name: LocalizedName; permissions: Perm
 
 const allViews = PERMISSIONS.filter((p) => p.endsWith(".view"));
 
-// Phase 1 only covers platform/settings resources; business roles gain their module
-// permissions (sales, stock, cash…) in the phases that build those modules.
+// Business roles gain their module permissions in the phases that build those modules
+// (phase 3 lot A: customers and catalogue). A data migration grants them to existing system roles.
 export const DEFAULT_ROLES: readonly DefaultRole[] = [
   { key: "admin", name: { fr: "Administrateur", ar: "مدير النظام", en: "Administrator" }, permissions: "ALL" },
   {
@@ -20,13 +20,13 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
     name: { fr: "Directeur général", ar: "المدير العام", en: "General manager" },
     permissions: [
       ...allViews, "settings.company.update", "settings.branches.create", "settings.branches.update",
-      "settings.warehouses.create", "settings.warehouses.update", "audit.logs.export", "settings.subscription.update",
+      "settings.warehouses.create", "settings.warehouses.update", "audit.logs.export", "settings.subscription.update", "crm.customers.create", "crm.customers.update", "catalog.products.create", "catalog.products.update", "catalog.categories.create", "catalog.categories.update",
     ],
   },
   {
     key: "sales_director",
     name: { fr: "Directeur commercial", ar: "المدير التجاري", en: "Sales director" },
-    permissions: ["settings.company.view", "settings.branches.view", "settings.warehouses.view", "users.members.view"],
+    permissions: ["settings.company.view", "settings.branches.view", "settings.warehouses.view", "users.members.view", "crm.customers.view", "crm.customers.create", "crm.customers.update", "crm.customers.delete", "catalog.products.view", "catalog.categories.view"],
   },
   {
     key: "finance_manager",
@@ -34,38 +34,38 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
     permissions: [
       "settings.company.view", "settings.fiscal_years.view", "settings.fiscal_years.create",
       "settings.fiscal_years.update", "settings.fiscal_years.validate", "settings.sequences.view",
-      "settings.taxes.view", "audit.logs.view", "settings.subscription.view", "settings.subscription.update",
+      "settings.taxes.view", "audit.logs.view", "settings.subscription.view", "settings.subscription.update", "crm.customers.view", "crm.customers.update", "catalog.products.view", "catalog.costs.view",
     ],
   },
   {
     key: "purchasing_manager",
     name: { fr: "Responsable des achats", ar: "مسؤول المشتريات", en: "Purchasing manager" },
-    permissions: ["settings.company.view", "settings.branches.view", "settings.warehouses.view"],
+    permissions: ["settings.company.view", "settings.branches.view", "settings.warehouses.view", "catalog.products.view", "catalog.products.create", "catalog.products.update", "catalog.categories.view", "catalog.categories.create", "catalog.categories.update", "catalog.costs.view"],
   },
   {
     key: "stock_manager",
     name: { fr: "Responsable des stocks", ar: "مسؤول المخزون", en: "Stock manager" },
     permissions: [
       "settings.company.view", "settings.branches.view", "settings.warehouses.view",
-      "settings.warehouses.create", "settings.warehouses.update",
+      "settings.warehouses.create", "settings.warehouses.update", "catalog.products.view", "catalog.products.create", "catalog.products.update", "catalog.products.delete", "catalog.categories.view", "catalog.categories.create", "catalog.categories.update", "catalog.categories.delete", "catalog.costs.view",
     ],
   },
   {
     key: "sales_rep",
     name: { fr: "Commercial", ar: "مندوب المبيعات", en: "Sales representative" },
-    permissions: ["settings.company.view", "settings.branches.view"],
+    permissions: ["settings.company.view", "settings.branches.view", "crm.customers.view", "crm.customers.create", "crm.customers.update", "catalog.products.view", "catalog.categories.view"],
   },
   {
     key: "cashier",
     name: { fr: "Caissier", ar: "أمين الصندوق", en: "Cashier" },
-    permissions: ["settings.company.view", "settings.branches.view"],
+    permissions: ["settings.company.view", "settings.branches.view", "crm.customers.view", "catalog.products.view"],
   },
   {
     key: "accountant",
     name: { fr: "Comptable", ar: "محاسب", en: "Accountant" },
     permissions: [
       "settings.company.view", "settings.fiscal_years.view", "settings.sequences.view",
-      "settings.taxes.view", "audit.logs.view", "settings.subscription.view",
+      "settings.taxes.view", "audit.logs.view", "settings.subscription.view", "crm.customers.view", "catalog.products.view", "catalog.costs.view",
     ],
   },
   {
@@ -73,7 +73,7 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
     name: { fr: "Expert-comptable externe", ar: "محاسب خارجي", en: "External accountant" },
     permissions: [
       "settings.company.view", "settings.fiscal_years.view", "settings.taxes.view",
-      "audit.logs.view", "audit.logs.export", "settings.subscription.view",
+      "audit.logs.view", "audit.logs.export", "settings.subscription.view", "crm.customers.view", "catalog.products.view", "catalog.costs.view",
     ],
   },
   {
@@ -81,13 +81,13 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
     name: { fr: "Gestionnaire", ar: "مسير", en: "Manager" },
     permissions: [
       "settings.company.view", "settings.branches.view", "settings.branches.update",
-      "settings.warehouses.view", "settings.warehouses.update", "users.members.view",
+      "settings.warehouses.view", "settings.warehouses.update", "users.members.view", "crm.customers.view", "crm.customers.update", "catalog.products.view", "catalog.products.update", "catalog.categories.view",
     ],
   },
   {
     key: "basic_user",
     name: { fr: "Utilisateur simple", ar: "مستخدم عادي", en: "Basic user" },
-    permissions: ["settings.company.view", "settings.branches.view"],
+    permissions: ["settings.company.view", "settings.branches.view", "catalog.products.view"],
   },
 ];
 

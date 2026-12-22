@@ -1,6 +1,55 @@
 # État d'avancement
 
-## Phase 2 — Espace Super Admin (branche `feat/phase-2-super-admin`, locale, non poussée)
+## Phase 3 — Lot A : clients et produits (branche `feat/phase-3a-clients-produits`, locale, non poussée)
+
+Plan : `docs/superpowers/plans/2026-12-22-phase-3a-clients-produits.md`. Rien n'est déployé ; la base Railway n'est pas touchée.
+
+### Fait
+
+- **Clients** (`/customers`, module `crm`) : société ou particulier, ICE obligatoire pour une société et unique dans
+  l'entreprise (clients archivés compris), IF, RC + ville, téléphone et email, adresses de facturation et de livraison,
+  délai de paiement (0 à 365 jours), plafond de crédit, commercial affecté, notes, contacts. Code automatique
+  `CLI-000001` (ou code saisi), recherche (nom, code, ICE, téléphone ; `%` et `_` cherchés tels quels), filtre et
+  pagination par 30, archivage et restauration, audit avant/après.
+- **Catalogue** (`/products`, module `catalog`) : produits stockés et services, référence et code-barres uniques,
+  catégorie, marque, unité (liste traduite), TVA choisie dans le référentiel fiscal (le produit garde le **code**, le
+  taux sera lu à la date du document), prix de vente HT. Le **prix d'achat** n'est visible et modifiable qu'avec le droit
+  `catalog.costs.view`. Catégories (`/products/categories`). Montants saisis avec virgule ou chiffres arabes acceptés.
+- **Droits** : `crm.customers.*`, `catalog.products.*`, `catalog.categories.*`, `catalog.costs.view`, répartis entre
+  les 12 rôles par défaut et accordés aux rôles système des entreprises existantes par migration.
+- **Cloisonnement** : RLS forcée sur les 4 nouvelles tables ; un test vérifie désormais que **toute** table ayant une
+  colonne `tenant_id` a la RLS activée et forcée.
+- Fiche introuvable (404) pour un identifiant mal formé ou un module désactivé, au lieu d'une erreur.
+
+### Vérification complète — sortie réelle du 2026-12-22
+
+```
+npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e   → code 0
+ Test Files  39 passed (39)
+      Tests  250 passed (250)
+✓ Compiled successfully
+  23 passed (e2e, dont crm-catalog.spec : clients, produits, catégories, pages en arabe)
+```
+
+Contrôle d'écart Prisma (schéma ↔ migrations, sur erp_test) : « This is an empty migration ».
+
+### Points ouverts
+
+- **Rôles personnalisés existants** : le rôle « Utilisateur simple » reçoit `catalog.products.view`. Un rôle
+  personnalisé qui n'a pas ce droit ne peut plus inviter d'« Utilisateur simple » (règle : on n'accorde que ce qu'on
+  possède) ; il suffit d'ajouter le droit à ce rôle.
+- Relecture indépendante : migration des droits corrigée (le directeur général était oublié ; un test compare
+  désormais la migration aux rôles par défaut) ; un commercial désactivé reste affecté au client. Points mineurs
+  reportés : nom de contrainte lu dans le message d'erreur en cas de course ; code saisi « CLI-999999999 » qui bloque
+  la numérotation automatique ; liste des commerciaux lisible avec le seul droit de consultation des clients ; page
+  au-delà de la dernière sans lien de retour ; catégorie effacée par un rôle personnalisé sans droit sur les
+  catégories ; filtre de catégorie mal formé → 404 ; modification d'un client archivé acceptée côté serveur.
+- **À trancher avec l'expert-comptable** : le délai de paiement accepte 0 à 365 jours, alors que la loi 69-21 encadre
+  les délais conventionnels (120 jours au plus).
+- Reportés : listes de prix et catégorie tarifaire du client, produits composés, variantes, suivi par lot et série,
+  fournisseurs (phase Achats), import Excel/CSV, contrôle de clé des codes-barres EAN (avec le point de vente).
+
+## Phase 2 — Espace Super Admin (fusionnée dans `main`, PR #2, le 2026-12-22)
 
 Plan : `docs/superpowers/plans/2026-12-21-phase-2-super-admin.md`. Rien n'est déployé ; la base Railway n'est pas touchée.
 
@@ -55,7 +104,7 @@ sur une facture déjà réglée, RLS liant la facture déclarée à l'entreprise
 - **Limite « documents par mois »** : en phase 3, quand les documents existeront.
 - **Émission automatique** : `npm run billing:run` est prêt ; sa planification sur Railway (cron) se fera avec votre accord.
 
-## Phase 1 — Socle (branche `feat/phase-1-socle`)
+## Phase 1 — Socle (fusionnée dans `main`, PR #1)
 
 Plan : `docs/superpowers/plans/2026-12-21-phase-1-socle.md` — 14 tâches, toutes réalisées.
 
