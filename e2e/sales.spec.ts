@@ -20,7 +20,7 @@ async function setup(page: Page) {
   await page.goto("/settings/company");
   await page.getByLabel("Identifiant fiscal (IF)").fill("12345678");
   await page.getByLabel("Taxe professionnelle (TP)").fill("25789654");
-  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByText("Enregistré").first()).toBeVisible();
   await page.goto("/customers/new");
   await page.getByLabel("Type de client").selectOption("INDIVIDUAL");
@@ -162,4 +162,76 @@ test("ventes : un bon de livraison déjà facturé ne peut plus être annulé", 
   await page.goto(deliveryUrl);
   await confirm(page, "Annuler le document");
   await expect(page.getByText("Ce document a déjà une suite validée").first()).toBeVisible();
+});
+
+test("encaissements : caisse, règlement partiel en espèces avec timbre, solde par chèque, clôture avec écart", async ({ page }) => {
+  test.setTimeout(240_000);
+  await setup(page);
+  // Facture 10 × 80 HT, TVA 20 % → 960,00 TTC
+  await page.goto("/sales/invoices/new");
+  await page.getByLabel("Client").selectOption({ label: "Chantier Anfa (CLI-000001)" });
+  await page.getByLabel("Mode de paiement").selectOption("ESPECES");
+  await page.getByRole("button", { name: "Ajouter une ligne" }).click();
+  await page.getByLabel("Désignation — ligne 1").fill("Sacs de ciment");
+  await page.getByLabel("Quantité — ligne 1").fill("10");
+  await page.getByLabel("Prix unitaire HT — ligne 1").fill("80");
+  await page.getByRole("button", { name: "Enregistrer le brouillon" }).click();
+  await expect(page.getByRole("heading", { name: "Facture — brouillon" })).toBeVisible();
+  await confirm(page, "Valider");
+  await expect(page.getByRole("heading", { name: /^Facture FA-/ })).toBeVisible();
+  const invoiceUrl = page.url();
+  await expect(page.getByText("Non réglée")).toBeVisible();
+
+  // Caisse et session (fond de 200 DH)
+  await page.getByRole("navigation").getByRole("link", { name: "Caisse", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Caisse", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Nouvelle caisse" }).click();
+  await page.getByRole("dialog").getByLabel("Code").fill("C1");
+  await page.getByRole("dialog").getByLabel("Nom").fill("Comptoir");
+  await page.getByRole("dialog").getByRole("button", { name: "Créer" }).click();
+  await expect(page.getByText("Caisse créée.").first()).toBeVisible();
+  await page.getByRole("button", { name: "Ouvrir la caisse" }).click();
+  await page.getByRole("dialog").getByLabel("Fond de caisse").fill("200");
+  await page.getByRole("dialog").getByRole("button", { name: "Ouvrir la caisse" }).click();
+  await expect(page.getByRole("link", { name: "Gérer la session" })).toBeVisible();
+
+  // Règlement partiel de 500 en espèces depuis la facture : timbre 0,25 % = 1,25
+  await page.goto(invoiceUrl);
+  await page.getByRole("link", { name: "Nouvel encaissement" }).click();
+  const amount = page.getByLabel(/^Montant pour la facture FA-/);
+  await expect(amount).toHaveValue("960.00");
+  await amount.fill("500");
+  const recap = page.locator("dl").last();
+  await expect(recap).toContainText("1,25");
+  await expect(recap).toContainText("501,25");
+  await page.getByRole("button", { name: "Enregistrer l'encaissement" }).click();
+  await expect(page.getByRole("heading", { name: /^Reçu RG-\d{4}-00001$/ })).toBeVisible();
+  await expect(page.getByText("Réglé en espèces.")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/\b(payments|errors)\.[a-zA-Z_]+\b/);
+
+  // Reste dû 460 : solde par chèque
+  await page.goto(invoiceUrl);
+  await expect(page.getByText("Partiellement réglée")).toBeVisible();
+  await page.getByRole("link", { name: "Nouvel encaissement" }).click();
+  await page.getByLabel("Mode de règlement").selectOption("CHEQUE");
+  await page.getByRole("button", { name: "Tout régler" }).click();
+  await page.getByRole("button", { name: "Enregistrer l'encaissement" }).click();
+  await expect(page.getByText("Indiquez").first()).toBeVisible(); // n° du chèque obligatoire
+  await page.getByLabel("N° du chèque").fill("CHQ-0042");
+  await page.getByRole("button", { name: "Enregistrer l'encaissement" }).click();
+  await expect(page.getByRole("heading", { name: /^Reçu RG-\d{4}-00002$/ })).toBeVisible();
+  await page.goto(invoiceUrl);
+  await expect(page.getByText("Réglée", { exact: true })).toBeVisible();
+
+  // Clôture : attendu 200 + 501,25 = 701,25 ; compté 700 → écart −1,25
+  await page.goto("/cash");
+  await page.getByRole("link", { name: "Gérer la session" }).click();
+  await expect(page.getByText("Encaissement client")).toBeVisible();
+  await page.getByRole("button", { name: "Clôturer la caisse" }).click();
+  await expect(page.getByRole("dialog")).toContainText("701,25");
+  await page.getByRole("dialog").getByLabel("Montant compté").fill("700");
+  await page.getByRole("dialog").getByRole("button", { name: "Clôturer la caisse" }).click();
+  await expect(page.getByText("Caisse clôturée.").first()).toBeVisible();
+  await expect(page.locator("main")).toContainText(/[-−]1,25/);
+  await expect(page.getByRole("button", { name: "Ajouter un mouvement" })).toHaveCount(0);
 });

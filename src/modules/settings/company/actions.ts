@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { defineAction } from "@/platform/actions/define-action";
 import { getCompanyProfileSpec, updateCompanyProfileSpec, uploadCompanyLogoSpec } from "./specs";
+import { updateCashStampSettingSpec } from "./cash-stamp";
 
 const update = defineAction(updateCompanyProfileSpec);
 const upload = defineAction(uploadCompanyLogoSpec);
@@ -20,6 +21,13 @@ export async function updateCompanyProfileAction(raw: unknown) {
 
 export async function uploadCompanyLogoAction(formData: FormData) {
   const res = await upload({ file: formData.get("file") });
+  if (res.ok) revalidatePath("/settings/company");
+  return res;
+}
+
+const updateStamp = defineAction(updateCashStampSettingSpec);
+export async function updateCashStampSettingAction(raw: unknown) {
+  const res = await updateStamp(raw);
   if (res.ok) revalidatePath("/settings/company");
   return res;
 }

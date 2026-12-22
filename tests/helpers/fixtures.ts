@@ -78,3 +78,12 @@ export async function ensureFiscalVatRules() {
     });
   }
 }
+
+/** Loads the cash stamp rule of the fiscal referential seed (CGI art. 252-I-B, 0.25 %) into the test database. */
+export async function ensureFiscalStampRules() {
+  const { FISCAL_SEED } = await import("../../prisma/fiscal-seed-data");
+  for (const r of FISCAL_SEED.stamp) {
+    const effectiveFrom = new Date(`${r.effectiveFrom}T00:00:00Z`);
+    await platformDb.stampDutyRule.upsert({ where: { code_effectiveFrom: { code: r.code, effectiveFrom } }, update: {}, create: { ...r, effectiveFrom } });
+  }
+}

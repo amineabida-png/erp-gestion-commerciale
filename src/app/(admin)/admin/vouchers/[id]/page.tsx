@@ -6,7 +6,7 @@ import { getVoucher } from "@/platform/admin/vouchers";
 import { getPlatformSettings } from "@/platform/admin/settings";
 import { formatDate, formatMoney } from "@/platform/i18n/format";
 import type { Locale } from "@/platform/i18n/config";
-import { PrintButton } from "./print-button";
+import { PrintButton } from "@/components/ui/print-button";
 
 /** Printable "bon pour" (A4, browser print). */
 export default async function VoucherPrintPage({ params }: { params: Promise<{ id: string }> }) {

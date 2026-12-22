@@ -161,6 +161,12 @@ model Tenant {
   salesDocumentLines     SalesDocumentLine[]
   salesDocumentVatTotals SalesDocumentVatTotal[]
 
+  payments           Payment[]
+  paymentAllocations PaymentAllocation[]
+  cashRegisters      CashRegister[]
+  cashSessions       CashSession[]
+  cashMovements      CashMovement[]
+
   @@map("tenant")
 }
 
@@ -267,6 +273,12 @@ model Membership {
   salesDocumentsCreated   SalesDocument[]    @relation("SalesDocumentCreatedBy")
   salesDocumentsValidated SalesDocument[]    @relation("SalesDocumentValidatedBy")
 
+  paymentsCreated      Payment[]      @relation("PaymentCreatedBy")
+  paymentsCancelled    Payment[]      @relation("PaymentCancelledBy")
+  cashSessionsOpened   CashSession[]  @relation("CashSessionOpenedBy")
+  cashSessionsClosed   CashSession[]  @relation("CashSessionClosedBy")
+  cashMovementsCreated CashMovement[] @relation("CashMovementCreatedBy")
+
   @@unique([tenantId, userId])
   @@index([userId])
   @@map("membership")
@@ -353,6 +365,8 @@ model Branch {
   sequences     DocumentSequence[]
   tenant        Tenant             @relation(fields: [tenantId], references: [id])
 
+  cashRegisters CashRegister[]
+
   @@unique([tenantId, code])
   @@map("branch")
 }
@@ -426,13 +440,15 @@ model TenantModule {
 }
 
 model TenantSettings {
-  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId      String   @unique @map("tenant_id") @db.Uuid
-  defaultLocale String   @default("fr") @map("default_locale")
-  timezone      String   @default("Africa/Casablanca")
-  dateFormat    String   @default("dd/MM/yyyy") @map("date_format")
-  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
-  tenant        Tenant   @relation(fields: [tenantId], references: [id])
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String   @unique @map("tenant_id") @db.Uuid
+  defaultLocale      String   @default("fr") @map("default_locale")
+  timezone           String   @default("Africa/Casablanca")
+  dateFormat         String   @default("dd/MM/yyyy") @map("date_format")
+  /// Exception au timbre de 0,25 % sur les espèces (CGI art. 252-I-B, 2e alinéa) ; null = soumise
+  cashStampExemption String?  @map("cash_stamp_exemption")
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
 
   @@map("tenant_settings")
 }
@@ -632,6 +648,8 @@ model Customer {
   contacts        CustomerContact[]
   salesDocuments  SalesDocument[]
 
+  payments Payment[]
+
   @@unique([tenantId, code])
   @@map("customer")
 }
@@ -752,6 +770,8 @@ model SalesDocument {
   lines            SalesDocumentLine[]
   vatTotals        SalesDocumentVatTotal[]
 
+  paymentAllocations PaymentAllocation[]
+
   @@index([tenantId, type, status])
   @@index([tenantId, customerId])
   @@map("sales_document")
@@ -840,4 +860,152 @@ model PaymentVoucher {
   @@index([tenantId, createdAt])
   @@index([status, createdAt])
   @@map("payment_voucher")
+}
+
+/// Mêmes codes que le mode de paiement des documents (ESPECES, CHEQUE, EFFET, VIREMENT, CARTE)
+enum PaymentMethod {
+  ESPECES
+  CHEQUE
+  EFFET
+  VIREMENT
+  CARTE
+}
+
+enum PaymentStatus {
+  VALIDATED
+  CANCELLED
+}
+
+/// Encaissement client (reçu RG-…). Jamais supprimé : une erreur s'annule avec un motif (déclencheur en base).
+model Payment {
+  id                    String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId              String              @map("tenant_id") @db.Uuid
+  number                String
+  date                  DateTime            @db.Date
+  customerId            String              @map("customer_id") @db.Uuid
+  method                PaymentMethod
+  /// Montant affecté aux factures (hors timbre)
+  amount                Decimal             @db.Decimal(14, 2)
+  /// Droit de timbre sur les espèces (CGI art. 252-I-B), payé en plus par le client
+  stampAmount           Decimal             @default(0) @map("stamp_amount") @db.Decimal(14, 2)
+  stampRate             Decimal?            @map("stamp_rate") @db.Decimal(5, 2)
+  stampRuleStatus       String?             @map("stamp_rule_status")
+  reference             String?
+  bankName              String?             @map("bank_name")
+  dueDate               DateTime?           @map("due_date") @db.Date
+  cashSessionId         String?             @map("cash_session_id") @db.Uuid
+  /// Avertissement CGI art. 193 (≥ 20 000 DH en espèces entre professionnels) confirmé par l'utilisateur
+  cashLimitAcknowledged Boolean             @default(false) @map("cash_limit_acknowledged")
+  status                PaymentStatus       @default(VALIDATED)
+  notes                 String?
+  cancelReason          String?             @map("cancel_reason")
+  cancelledAt           DateTime?           @map("cancelled_at") @db.Timestamptz(6)
+  createdById           String?             @map("created_by_id") @db.Uuid
+  cancelledById         String?             @map("cancelled_by_id") @db.Uuid
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant                Tenant              @relation(fields: [tenantId], references: [id])
+  customer              Customer            @relation(fields: [customerId], references: [id])
+  cashSession           CashSession?        @relation(fields: [cashSessionId], references: [id])
+  createdBy             Membership?         @relation("PaymentCreatedBy", fields: [createdById], references: [id])
+  cancelledBy           Membership?         @relation("PaymentCancelledBy", fields: [cancelledById], references: [id])
+  allocations           PaymentAllocation[]
+  cashMovements         CashMovement[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, customerId])
+  @@index([tenantId, date])
+  @@map("payment")
+}
+
+model PaymentAllocation {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String        @map("tenant_id") @db.Uuid
+  paymentId String        @map("payment_id") @db.Uuid
+  invoiceId String        @map("invoice_id") @db.Uuid
+  amount    Decimal       @db.Decimal(14, 2)
+  tenant    Tenant        @relation(fields: [tenantId], references: [id])
+  payment   Payment       @relation(fields: [paymentId], references: [id])
+  invoice   SalesDocument @relation(fields: [invoiceId], references: [id])
+
+  @@unique([paymentId, invoiceId])
+  @@index([invoiceId])
+  @@map("payment_allocation")
+}
+
+model CashRegister {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String        @map("tenant_id") @db.Uuid
+  code      String
+  name      String
+  branchId  String?       @map("branch_id") @db.Uuid
+  active    Boolean       @default(true)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant    Tenant        @relation(fields: [tenantId], references: [id])
+  branch    Branch?       @relation(fields: [branchId], references: [id])
+  sessions  CashSession[]
+
+  @@unique([tenantId, code])
+  @@map("cash_register")
+}
+
+enum CashSessionStatus {
+  OPEN
+  CLOSED
+}
+
+/// Session de caisse : une seule ouverte par caisse (index partiel en SQL) ; immuable une fois clôturée.
+model CashSession {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String            @map("tenant_id") @db.Uuid
+  registerId     String            @map("register_id") @db.Uuid
+  status         CashSessionStatus @default(OPEN)
+  openedAt       DateTime          @default(now()) @map("opened_at") @db.Timestamptz(6)
+  openedById     String?           @map("opened_by_id") @db.Uuid
+  openingAmount  Decimal           @map("opening_amount") @db.Decimal(14, 2)
+  closedAt       DateTime?         @map("closed_at") @db.Timestamptz(6)
+  closedById     String?           @map("closed_by_id") @db.Uuid
+  expectedAmount Decimal?          @map("expected_amount") @db.Decimal(14, 2)
+  countedAmount  Decimal?          @map("counted_amount") @db.Decimal(14, 2)
+  difference     Decimal?          @db.Decimal(14, 2)
+  closingNotes   String?           @map("closing_notes")
+  tenant         Tenant            @relation(fields: [tenantId], references: [id])
+  register       CashRegister      @relation(fields: [registerId], references: [id])
+  openedBy       Membership?       @relation("CashSessionOpenedBy", fields: [openedById], references: [id])
+  closedBy       Membership?       @relation("CashSessionClosedBy", fields: [closedById], references: [id])
+  movements      CashMovement[]
+  payments       Payment[]
+
+  @@index([tenantId, registerId])
+  @@map("cash_session")
+}
+
+enum CashMovementKind {
+  PAYMENT_IN
+  PAYMENT_CANCEL
+  CASH_IN
+  BANK_DEPOSIT
+  EXPENSE
+}
+
+/// Mouvement de caisse (montant toujours positif ; le sens vient du type). Jamais modifié ni supprimé.
+model CashMovement {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String           @map("tenant_id") @db.Uuid
+  sessionId   String           @map("session_id") @db.Uuid
+  kind        CashMovementKind
+  amount      Decimal          @db.Decimal(14, 2)
+  label       String
+  reference   String?
+  paymentId   String?          @map("payment_id") @db.Uuid
+  createdById String?          @map("created_by_id") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant      Tenant           @relation(fields: [tenantId], references: [id])
+  session     CashSession      @relation(fields: [sessionId], references: [id])
+  payment     Payment?         @relation(fields: [paymentId], references: [id])
+  createdBy   Membership?      @relation("CashMovementCreatedBy", fields: [createdById], references: [id])
+
+  @@index([sessionId])
+  @@map("cash_movement")
 }

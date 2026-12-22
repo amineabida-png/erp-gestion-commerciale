@@ -14,7 +14,7 @@ export const MODULES: readonly ModuleDef[] = [
   { key: "sales", implemented: true, requires: ["crm", "catalog"] },
   { key: "purchases", implemented: false, requires: ["catalog"] },
   { key: "inventory", implemented: false, requires: ["catalog"] },
-  { key: "cash", implemented: false },
+  { key: "cash", implemented: true },
   { key: "expenses", implemented: false },
   { key: "accounting", implemented: false },
   { key: "sales_team", implemented: false, requires: ["sales"] },

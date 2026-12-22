@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useSidebarCollapsed } from "@/lib/client-store";
 import { Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
@@ -65,7 +66,7 @@ export function AppShell({
           <div className="ms-auto flex items-center gap-2">
             <LocaleSwitcher />
             <ThemeToggle />
-            <span className="hidden text-sm text-muted md:inline">{userName}</span>
+            <Link href="/account" className="rounded-md px-2 py-1 text-sm text-muted hover:bg-surface-2 hover:text-foreground" title={t("myAccount")}><span className="hidden md:inline">{userName} · </span>{t("myAccount")}</Link>
             <LogoutButton className="rounded-md px-2 py-1 text-sm text-muted hover:bg-surface-2 hover:text-foreground" />
           </div>
         </header>

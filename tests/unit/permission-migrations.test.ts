@@ -27,7 +27,16 @@ describe("migrations de droits ↔ rôles par défaut", () => {
   it("phase 3 lot B : chaque rôle système reçoit exactement ses droits de vente", () => {
     const grants = grantsOf("prisma/migrations/20261223100100_sales_permissions/migration.sql");
     for (const role of DEFAULT_ROLES) {
-      const expected = resolveRolePermissions(role).filter((p) => p.startsWith("sales.")).sort();
+      const expected = resolveRolePermissions(role).filter((p) => p.startsWith("sales.") && !p.startsWith("sales.payments.")).sort(); // encaissements : lot C
+      expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
+    }
+  });
+
+  it("phase 3 lot C : chaque rôle système reçoit exactement ses droits d'encaissement et de caisse", () => {
+    const grants = grantsOf("prisma/migrations/20261225100100_payments_permissions/migration.sql");
+    const isNew = (p: string) => p.startsWith("sales.payments.") || p.startsWith("cash.");
+    for (const role of DEFAULT_ROLES) {
+      const expected = resolveRolePermissions(role).filter(isNew).sort();
       expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
     }
   });

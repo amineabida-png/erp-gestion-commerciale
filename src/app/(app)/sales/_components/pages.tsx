@@ -17,6 +17,7 @@ import { Input, Select } from "@/components/ui/form-field";
 import { Button, buttonClass } from "@/components/ui/button";
 import { DocumentEditor } from "./document-editor";
 import { DocumentActions } from "./document-actions";
+import { InvoicePayments } from "./invoice-payments";
 
 const STATUSES = ["DRAFT", "VALIDATED", "CANCELLED"] as const;
 type Status = (typeof STATUSES)[number];
@@ -214,6 +215,7 @@ export async function SalesDetailPage({ type, id }: { type: SalesDocType; id: st
             </dl>
           </Card>
           {d.notes ? <Card><CardBody><p className="whitespace-pre-line text-sm">{d.notes}</p></CardBody></Card> : null}
+          {type === "INVOICE" && d.status === "VALIDATED" && ctx.permissions.has("sales.payments.view") ? <InvoicePayments id={d.id} customerId={d.customerId} ctx={ctx} /> : null}
         </div>
       )}
     </>

@@ -25,7 +25,7 @@ test("phase 1 de bout en bout : inscription → profil → agence → entrepôt 
   await page.getByLabel("Taxe professionnelle (TP)").fill("34567890");
   await page.getByLabel("Forme juridique").selectOption("SARL");
   const actionRequest = page.waitForRequest((r) => r.method() === "POST" && !!r.headers()["next-action"]);
-  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   const saved = await actionRequest;
   await expect(page.getByText("Modifications enregistrées.")).toBeVisible();
   await page.reload();

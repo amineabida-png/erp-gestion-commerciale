@@ -23,3 +23,8 @@ export function formatMoney(value: Decimal.Value, locale: Locale, currency = "MA
 export function formatDate(d: Date, locale: Locale, tz = TIMEZONE): string {
   return new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: "2-digit", month: "2-digit", year: "numeric", timeZone: tz }).format(d);
 }
+
+/** Date and time in Casablanca (cash session opening and closing). */
+export function formatDateTime(d: Date, locale: Locale, tz = TIMEZONE): string {
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: tz }).format(d);
+}

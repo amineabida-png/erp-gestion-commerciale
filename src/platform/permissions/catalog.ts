@@ -27,6 +27,11 @@ const RESOURCES = {
   "sales.deliveries": ["view", "create", "update", "validate", "cancel"],
   "sales.invoices": ["view", "create", "update", "validate"],
   "sales.credit_notes": ["view", "create", "update", "validate"],
+  // Payments are never deleted: a mistake is cancelled with a reason (phase 3 lot C).
+  "sales.payments": ["view", "create", "cancel"],
+  "cash.registers": ["view", "create", "update"],
+  // create = open a session; update = record movements and close it.
+  "cash.sessions": ["view", "create", "update"],
 } as const satisfies Record<string, readonly Action[]>;
 
 type Resources = typeof RESOURCES;

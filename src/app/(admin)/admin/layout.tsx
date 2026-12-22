@@ -12,6 +12,7 @@ import { ADMIN_NAV } from "./nav";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await requirePlatformAdmin();
   const t = await getTranslations("admin");
+  const ts = await getTranslations("shell");
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 flex h-14 items-center gap-6 border-b border-border bg-background px-4">
@@ -23,6 +24,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <LocaleSwitcher />
           <ThemeToggle />
           <span dir="ltr" className="hidden text-sm text-muted md:inline">{admin.email}</span>
+          <Link href="/account" className="rounded-md px-2 py-1 text-sm text-muted hover:bg-surface-2 hover:text-foreground">{ts("myAccount")}</Link>
           <LogoutButton className="rounded-md px-2 py-1 text-sm text-muted hover:bg-surface-2 hover:text-foreground" />
         </div>
       </header>

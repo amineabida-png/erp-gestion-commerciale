@@ -33,7 +33,7 @@ describe("navigation", () => {
   });
 
   it("l'admin voit tous les écrans quand les modules sont activés", () => {
-    const keys = buildNav(perms("admin"), new Set(["crm", "catalog", "sales"])).flatMap((s) => s.items.map((i) => i.key));
+    const keys = buildNav(perms("admin"), new Set(["crm", "catalog", "sales", "cash"])).flatMap((s) => s.items.map((i) => i.key));
     expect(keys).toEqual(NAV_ITEMS.map((i) => i.key));
   });
 
