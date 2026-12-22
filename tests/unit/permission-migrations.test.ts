@@ -1,0 +1,26 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { DEFAULT_ROLES, resolveRolePermissions } from "@/platform/permissions/default-roles";
+
+// A data migration grants new permissions to the system roles of existing companies. It must match
+// default-roles.ts exactly: otherwise existing companies and new ones get different rights.
+function grantsOf(file: string): Map<string, Set<string>> {
+  const sql = readFileSync(file, "utf8");
+  const out = new Map<string, Set<string>>();
+  for (const [, role, perm] of sql.matchAll(/\('([a-z_]+)',\s*'([a-z_.]+)'\)/g)) {
+    if (!out.has(role)) out.set(role, new Set());
+    out.get(role)!.add(perm);
+  }
+  return out;
+}
+
+describe("migrations de droits ↔ rôles par défaut", () => {
+  it("phase 3 lot A : chaque rôle système reçoit exactement ses droits clients et catalogue", () => {
+    const grants = grantsOf("prisma/migrations/20261222100100_crm_catalog_permissions/migration.sql");
+    const isNew = (p: string) => p.startsWith("crm.") || p.startsWith("catalog.");
+    for (const role of DEFAULT_ROLES) {
+      const expected = resolveRolePermissions(role).filter(isNew).sort();
+      expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
+    }
+  });
+});

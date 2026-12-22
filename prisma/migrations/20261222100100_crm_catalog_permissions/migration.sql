@@ -1,5 +1,6 @@
 -- Droits « clients » et « catalogue » (phase 3 lot A) accordés aux rôles système des entreprises existantes,
--- à l'identique de src/platform/permissions/default-roles.ts (les nouvelles entreprises les reçoivent à l'inscription).
+-- générés depuis src/platform/permissions/default-roles.ts (les nouvelles entreprises les reçoivent à l'inscription).
+-- Un test (tests/unit/permission-migrations.test.ts) vérifie que ce fichier correspond aux rôles par défaut.
 INSERT INTO role_permission (tenant_id, role_id, permission)
 SELECT r.tenant_id, r.id, p.permission
 FROM role r
@@ -17,12 +18,16 @@ JOIN (VALUES
   ('admin', 'catalog.categories.update'),
   ('admin', 'catalog.categories.delete'),
   ('admin', 'catalog.costs.view'),
-  ('admin', 'crm.customers.create'),
-  ('admin', 'crm.customers.update'),
-  ('admin', 'catalog.products.create'),
-  ('admin', 'catalog.products.update'),
-  ('admin', 'catalog.categories.create'),
-  ('admin', 'catalog.categories.update'),
+  ('general_manager', 'crm.customers.view'),
+  ('general_manager', 'catalog.products.view'),
+  ('general_manager', 'catalog.categories.view'),
+  ('general_manager', 'catalog.costs.view'),
+  ('general_manager', 'crm.customers.create'),
+  ('general_manager', 'crm.customers.update'),
+  ('general_manager', 'catalog.products.create'),
+  ('general_manager', 'catalog.products.update'),
+  ('general_manager', 'catalog.categories.create'),
+  ('general_manager', 'catalog.categories.update'),
   ('sales_director', 'crm.customers.view'),
   ('sales_director', 'crm.customers.create'),
   ('sales_director', 'crm.customers.update'),
