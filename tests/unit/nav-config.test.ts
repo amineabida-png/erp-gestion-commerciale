@@ -32,9 +32,15 @@ describe("navigation", () => {
     expect(keys).toContain("dashboard");
   });
 
-  it("l'admin voit tous les écrans du socle", () => {
-    const keys = buildNav(perms("admin"), new Set()).flatMap((s) => s.items.map((i) => i.key));
+  it("l'admin voit tous les écrans quand les modules sont activés", () => {
+    const keys = buildNav(perms("admin"), new Set(["crm", "catalog"])).flatMap((s) => s.items.map((i) => i.key));
     expect(keys).toEqual(NAV_ITEMS.map((i) => i.key));
+  });
+
+  it("une entrée de module est masquée quand le module est désactivé", () => {
+    const keys = buildNav(perms("admin"), new Set()).flatMap((s) => s.items.map((i) => i.key));
+    expect(keys).not.toContain("customers");
+    expect(keys).toContain("company");
   });
 
   it("l'expert-comptable externe voit l'audit et les exercices, pas les membres", () => {

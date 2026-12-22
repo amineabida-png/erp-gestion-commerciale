@@ -20,12 +20,15 @@ export async function pageContext(path?: string): Promise<RequestContext> {
   }
 }
 
-/** Runs a read spec for a page; a missing permission shows a 404 (no hint that the page exists). */
+/**
+ * Runs a read spec for a page. A missing permission, an unknown or malformed id (e.g. /customers/abc)
+ * and a disabled module all show a 404: no hint that the page or the record exists.
+ */
 export async function loadForPage<I, O>(spec: ActionSpec<I, O>, input: unknown, ctx?: RequestContext): Promise<O> {
   const c = ctx ?? (await pageContext());
   const res = await runAction(spec, c, input);
   if (!res.ok) {
-    if (res.error.code === "FORBIDDEN" || res.error.code === "NOT_FOUND") notFound();
+    if (["FORBIDDEN", "NOT_FOUND", "VALIDATION", "MODULE_DISABLED"].includes(res.error.code)) notFound();
     throw new Error(res.error.code);
   }
   return res.data;

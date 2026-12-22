@@ -3,7 +3,8 @@ import type { ModuleKey } from "@/platform/tenancy/modules";
 
 export type NavIcon =
   | "dashboard" | "company" | "branches" | "warehouses" | "fiscalYears" | "sequences"
-  | "modules" | "members" | "roles" | "audit" | "taxes" | "support" | "subscription";
+  | "modules" | "members" | "roles" | "audit" | "taxes" | "support" | "subscription"
+  | "customers";
 
 export type NavItem = {
   key: NavIcon;
@@ -17,6 +18,7 @@ export type NavItem = {
 // Only routes that exist are listed (a unit test checks every href against src/app).
 export const NAV_ITEMS: readonly NavItem[] = [
   { key: "dashboard", href: "/", section: "main", permission: null },
+  { key: "customers", href: "/customers", section: "main", permission: "crm.customers.view", module: "crm" },
   { key: "company", href: "/settings/company", section: "settings", permission: "settings.company.view" },
   { key: "branches", href: "/settings/branches", section: "settings", permission: "settings.branches.view" },
   { key: "warehouses", href: "/settings/warehouses", section: "settings", permission: "settings.warehouses.view" },
