@@ -132,7 +132,6 @@ export async function SalesDetailPage({ type, id }: { type: SalesDocType; id: st
             canDelete={d.status === "DRAFT" && can("update")}
             canCancel={d.status === "VALIDATED" && SALES_DOC_CONFIG[type].cancellable && can("cancel")}
             remaining={remaining ? { ...remaining, targets: targets } : null}
-            creditLines={type === "INVOICE" && targets.includes("CREDIT_NOTE") ? d.lines.map((l) => ({ id: l.id, description: l.description, quantity: l.quantity })) : null}
           />
         }
       />

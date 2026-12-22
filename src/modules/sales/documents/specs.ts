@@ -148,16 +148,16 @@ function makeSpecs(type: SalesDocType) {
     module: "sales",
     input: idSchema,
     handler: async ({ input, tx }) => {
-      const d = await tx.salesDocument.findUnique({
-        where: { id: input.id },
-        include: {
-          customer: { select: { name: true } },
-          sourceDocument: { select: { id: true, type: true, number: true } },
-          lines: { orderBy: { position: "asc" } },
-          vatTotals: { orderBy: { id: "asc" } },
-        },
-      });
-      if (!d || d.type !== type) throw new ActionError("NOT_FOUND", "errors.notFound");
+      // Sequential reads: one transaction = one connection (nested includes would query it concurrently).
+      const doc = await tx.salesDocument.findUnique({ where: { id: input.id } });
+      if (!doc || doc.type !== type) throw new ActionError("NOT_FOUND", "errors.notFound");
+      const customer = await tx.customer.findUniqueOrThrow({ where: { id: doc.customerId }, select: { name: true } });
+      const sourceDocument = doc.sourceDocumentId
+        ? await tx.salesDocument.findUnique({ where: { id: doc.sourceDocumentId }, select: { id: true, type: true, number: true } })
+        : null;
+      const lines = await tx.salesDocumentLine.findMany({ where: { documentId: doc.id }, orderBy: { position: "asc" } });
+      const vatTotals = await tx.salesDocumentVatTotal.findMany({ where: { documentId: doc.id } });
+      const d = { ...doc, customer, sourceDocument, lines, vatTotals };
       const codes = [...new Set(d.lines.map((l) => l.vatCode))];
       const unverified = codes.length ? await tx.taxRule.count({ where: { kind: "VAT", code: { in: codes }, status: "UNVERIFIED" } }) : 0;
       // Per-rate totals in first-use order of the lines (same order as computeTotals).

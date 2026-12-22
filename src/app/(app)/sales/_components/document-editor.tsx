@@ -132,7 +132,7 @@ export function DocumentEditor({ type, options, doc, today }: { type: SalesDocTy
       </Card>
 
       <Card className="overflow-x-auto">
-        <table className="w-full min-w-[960px] text-sm">
+        <table className="w-full min-w-[1080px] text-sm">
           <caption className="sr-only">{t("lines")}</caption>
           <thead className="bg-surface text-xs text-muted">
             <tr>
@@ -172,7 +172,7 @@ export function DocumentEditor({ type, options, doc, today }: { type: SalesDocTy
                     ) : null}
                   </td>
                   <td className="px-2 py-2">
-                    <Select aria-label={label("unit")} value={l.unit} onChange={(e) => update(l.key, { unit: e.target.value })} disabled={locked}>
+                    <Select aria-label={label("unit")} value={l.unit} onChange={(e) => update(l.key, { unit: e.target.value })} disabled={locked} className="min-w-28">
                       {UNITS.map((u) => <option key={u} value={u}>{tu(u)}</option>)}
                     </Select>
                   </td>
@@ -180,7 +180,7 @@ export function DocumentEditor({ type, options, doc, today }: { type: SalesDocTy
                   <td className="px-2 py-2"><Input aria-label={label("unitPriceHt")} inputMode="decimal" dir="ltr" value={l.unitPriceHt} disabled={locked} onChange={(e) => update(l.key, { unitPriceHt: e.target.value })} className="w-28 text-end" /></td>
                   <td className="px-2 py-2"><Input aria-label={label("discount")} inputMode="decimal" dir="ltr" value={l.discountPercent} disabled={locked} onChange={(e) => update(l.key, { discountPercent: e.target.value })} className="w-20 text-end" /></td>
                   <td className="px-2 py-2">
-                    <Select aria-label={label("vat")} value={l.vatCode} disabled={locked} onChange={(e) => update(l.key, { vatCode: e.target.value })}>
+                    <Select aria-label={label("vat")} value={l.vatCode} disabled={locked} onChange={(e) => update(l.key, { vatCode: e.target.value })} className="min-w-32">
                       {options.vatRates.map((v) => <option key={v.code} value={v.code}>{v.label[locale] ?? v.label.fr ?? v.code}</option>)}
                       {!options.vatRates.some((v) => v.code === l.vatCode) && l.vatCode ? <option value={l.vatCode}>{l.vatCode}</option> : null}
                     </Select>
@@ -207,7 +207,8 @@ export function DocumentEditor({ type, options, doc, today }: { type: SalesDocTy
             <dt className="text-muted">{t("totalHt")}</dt><dd className="text-end" dir="ltr">{formatMoney(preview.totalHt, locale)}</dd>
             {preview.vat.map((v) => (
               <div key={v.vatCode} className="contents">
-                <dt className="text-muted">{t("vatAt", { rate: Number(v.vatRate) })}</dt><dd className="text-end" dir="ltr">{formatMoney(v.vatAmount, locale)}</dd>
+                <dt className="text-muted">{Number(v.vatRate) ? t("vatAt", { rate: Number(v.vatRate) }) : t("exemptBase")}</dt>
+                <dd className="text-end" dir="ltr">{formatMoney(Number(v.vatRate) ? v.vatAmount : v.baseHt, locale)}</dd>
               </div>
             ))}
             <dt className="font-semibold">{t("totalTtc")}</dt><dd className="text-end font-semibold" dir="ltr">{formatMoney(preview.totalTtc, locale)}</dd>

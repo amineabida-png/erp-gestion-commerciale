@@ -16,13 +16,11 @@ import {
 import type { RemainingView } from "@/modules/sales/documents/transform";
 import { SALES_DOC_CONFIG, type SalesDocType } from "@/modules/sales/documents/types";
 
-type CreditLine = { id: string; description: string; quantity: string };
-
 export function DocumentActions({
-  type, id, canValidate, canDelete, canCancel, remaining, creditLines,
+  type, id, canValidate, canDelete, canCancel, remaining,
 }: {
   type: SalesDocType; id: string; status: string; canValidate: boolean; canDelete: boolean; canCancel: boolean;
-  remaining: RemainingView | null; creditLines: CreditLine[] | null;
+  remaining: RemainingView | null;
 }) {
   const t = useTranslations("sales");
   const router = useRouter();
@@ -45,7 +43,6 @@ export function DocumentActions({
         <TransformDialog key={target} sourceId={id} target={target}
           lines={remaining.lines.map((l) => ({ id: l.id, description: l.description, quantity: l.quantity, remaining: l.remaining[target] ?? "0" }))} />
       ))}
-      {creditLines ? <TransformDialog sourceId={id} target="CREDIT_NOTE" lines={creditLines.map((l) => ({ ...l, remaining: null }))} /> : null}
     </div>
   );
 }

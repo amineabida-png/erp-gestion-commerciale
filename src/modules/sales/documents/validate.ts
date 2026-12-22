@@ -16,12 +16,12 @@ const LEGAL_TYPES: readonly SalesDocType[] = ["INVOICE", "CREDIT_NOTE"];
 async function lockDocument(tx: Tx, type: SalesDocType, id: string) {
   // Row lock first: two validations of the same draft queue here, the second then sees VALIDATED.
   await tx.$queryRaw`SELECT id FROM sales_document WHERE id = ${id}::uuid FOR UPDATE`;
-  const d = await tx.salesDocument.findUnique({
-    where: { id },
-    include: { lines: { select: { vatCode: true, vatRate: true, vatExemptionReason: true } }, customer: true },
-  });
-  if (!d || d.type !== type) throw new ActionError("NOT_FOUND", "errors.notFound");
-  return d;
+  // Sequential reads on the transaction's single connection.
+  const doc = await tx.salesDocument.findUnique({ where: { id } });
+  if (!doc || doc.type !== type) throw new ActionError("NOT_FOUND", "errors.notFound");
+  const lines = await tx.salesDocumentLine.findMany({ where: { documentId: id }, select: { vatCode: true, vatRate: true, vatExemptionReason: true } });
+  const customer = await tx.customer.findUniqueOrThrow({ where: { id: doc.customerId } });
+  return { ...doc, lines, customer };
 }
 
 async function fiscalYearFor(tx: Tx, date: Date) {
