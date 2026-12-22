@@ -25,8 +25,8 @@ Plan : `docs/superpowers/plans/2026-12-22-phase-3a-clients-produits.md`. Rien n'
 
 ```
 npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e   → code 0
- Test Files  38 passed (38)
-      Tests  248 passed (248)
+ Test Files  39 passed (39)
+      Tests  250 passed (250)
 ✓ Compiled successfully
   23 passed (e2e, dont crm-catalog.spec : clients, produits, catégories, pages en arabe)
 ```
@@ -38,6 +38,14 @@ Contrôle d'écart Prisma (schéma ↔ migrations, sur erp_test) : « This is an
 - **Rôles personnalisés existants** : le rôle « Utilisateur simple » reçoit `catalog.products.view`. Un rôle
   personnalisé qui n'a pas ce droit ne peut plus inviter d'« Utilisateur simple » (règle : on n'accorde que ce qu'on
   possède) ; il suffit d'ajouter le droit à ce rôle.
+- Relecture indépendante : migration des droits corrigée (le directeur général était oublié ; un test compare
+  désormais la migration aux rôles par défaut) ; un commercial désactivé reste affecté au client. Points mineurs
+  reportés : nom de contrainte lu dans le message d'erreur en cas de course ; code saisi « CLI-999999999 » qui bloque
+  la numérotation automatique ; liste des commerciaux lisible avec le seul droit de consultation des clients ; page
+  au-delà de la dernière sans lien de retour ; catégorie effacée par un rôle personnalisé sans droit sur les
+  catégories ; filtre de catégorie mal formé → 404 ; modification d'un client archivé acceptée côté serveur.
+- **À trancher avec l'expert-comptable** : le délai de paiement accepte 0 à 365 jours, alors que la loi 69-21 encadre
+  les délais conventionnels (120 jours au plus).
 - Reportés : listes de prix et catégorie tarifaire du client, produits composés, variantes, suivi par lot et série,
   fournisseurs (phase Achats), import Excel/CSV, contrôle de clé des codes-barres EAN (avec le point de vente).
 
