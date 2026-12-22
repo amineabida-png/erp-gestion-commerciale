@@ -1,6 +1,51 @@
 # État d'avancement
 
-## Phase 3 — Lot A : clients et produits (branche `feat/phase-3a-clients-produits`, locale, non poussée)
+## Phase 3 — Lot B : documents de vente (branche `feat/phase-3b-documents-vente`, locale, non poussée)
+
+Plan : `docs/superpowers/plans/2026-12-22-phase-3b-documents-vente.md`. Textes officiels lus le 22/12/2026 (CGI 2026,
+art. 99, 145, 193, 252) : voir `docs/conformite/registre-reglementaire.md`.
+
+### Fait
+
+- Devis, commandes, bons de livraison, factures et avoirs : brouillon sans numéro, validation qui attribue le numéro de
+  la série (exercice ouvert obligatoire), annulation des devis, commandes et livraisons validés uniquement.
+- Totaux en décimal exact : HT par ligne arrondi au centime, TVA par taux sur la somme des lignes (20 % et 10 % ;
+  exonéré avec motif obligatoire sur facture).
+- Une facture ou un avoir validé ne peut plus être modifié ni supprimé, y compris en SQL direct (déclencheurs).
+- Mentions de l'art. 145-III figées à la validation : identité du vendeur (raison sociale, ICE, IF, TP, RC), client
+  (ICE obligatoire pour une société), mode de paiement, échéance = date + délai de paiement du client.
+- Transformations devis → commande → livraison(s) / facture(s) → avoir(s), totales ou partielles ; les quantités restantes
+  sont recontrôlées à la validation (une facture est plafonnée par la ligne de commande d'origine).
+- Droits : action « annuler » ajoutée ; 5 ressources réparties sur les 12 rôles ; module « Ventes » activé.
+- Relecture finale indépendante : un document déjà suivi d'un document validé ne s'annule plus ; facture depuis une
+  livraison verrouille aussi la commande ; client et liens de lignes d'un document dérivé non modifiables ; facture
+  refusée sans mode de paiement ni adresse du client (art. 145-III-4° et 7°).
+- Écrans fr / ar / en, clair et sombre : listes filtrables, éditeur de lignes avec totaux en direct, fiche avec
+  avertissement « taux non validés », fenêtres de transformation.
+
+### Vérification complète — sortie réelle du 2026-12-22
+
+```
+> erp-saas-maroc@0.1.0 lint          (aucune erreur)
+> erp-saas-maroc@0.1.0 typecheck     (aucune erreur)
+> erp-saas-maroc@0.1.0 test
+ Test Files  48 passed (48)
+      Tests  312 passed (312)
+> erp-saas-maroc@0.1.0 build
+✓ Compiled successfully in 5.7s
+> erp-saas-maroc@0.1.0 test:e2e
+  26 passed (3.4m)
+```
+
+Contrôle d'écart Prisma (schéma ↔ migrations, sur erp_test) : « This is an empty migration ».
+
+### Points ouverts
+
+- **Paiements, timbre sur espèces (art. 252), caisse, stock, écritures comptables et PDF** : lots suivants de la phase 3.
+- **Délai de paiement** : le client accepte 0 à 365 jours ; la loi 69-21 plafonne à 120 jours (texte non encore lu).
+- **Taux de TVA** : référentiel toujours « à valider » par un expert-comptable ; la fiche l'affiche en avertissement.
+
+## Phase 3 — Lot A : clients et produits (fusionné dans `main`, PR #3, le 2026-12-22)
 
 Plan : `docs/superpowers/plans/2026-12-22-phase-3a-clients-produits.md`. Rien n'est déployé ; la base Railway n'est pas touchée.
 

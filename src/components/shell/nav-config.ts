@@ -4,7 +4,8 @@ import type { ModuleKey } from "@/platform/tenancy/modules";
 export type NavIcon =
   | "dashboard" | "company" | "branches" | "warehouses" | "fiscalYears" | "sequences"
   | "modules" | "members" | "roles" | "audit" | "taxes" | "support" | "subscription"
-  | "customers" | "products" | "categories";
+  | "customers" | "products" | "categories"
+  | "quotes" | "orders" | "deliveries" | "invoices" | "creditNotes";
 
 export type NavItem = {
   key: NavIcon;
@@ -18,6 +19,11 @@ export type NavItem = {
 // Only routes that exist are listed (a unit test checks every href against src/app).
 export const NAV_ITEMS: readonly NavItem[] = [
   { key: "dashboard", href: "/", section: "main", permission: null },
+  { key: "quotes", href: "/sales/quotes", section: "main", permission: "sales.quotes.view", module: "sales" },
+  { key: "orders", href: "/sales/orders", section: "main", permission: "sales.orders.view", module: "sales" },
+  { key: "deliveries", href: "/sales/deliveries", section: "main", permission: "sales.deliveries.view", module: "sales" },
+  { key: "invoices", href: "/sales/invoices", section: "main", permission: "sales.invoices.view", module: "sales" },
+  { key: "creditNotes", href: "/sales/credit-notes", section: "main", permission: "sales.credit_notes.view", module: "sales" },
   { key: "customers", href: "/customers", section: "main", permission: "crm.customers.view", module: "crm" },
   { key: "products", href: "/products", section: "main", permission: "catalog.products.view", module: "catalog" },
   { key: "categories", href: "/products/categories", section: "main", permission: "catalog.categories.view", module: "catalog" },

@@ -10,7 +10,7 @@ import { FormField, Input } from "@/components/ui/form-field";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { createRoleAction, deleteRoleAction, updateRolePermissionsAction } from "@/modules/users/roles/actions";
 
-const ACTIONS = ["view", "create", "update", "delete", "validate", "export"] as const;
+const ACTIONS = ["view", "create", "update", "delete", "validate", "cancel", "export"] as const;
 
 function PermissionMatrix({ grantable, selected }: { grantable: readonly string[]; selected: string[] }) {
   const t = useTranslations("roles");

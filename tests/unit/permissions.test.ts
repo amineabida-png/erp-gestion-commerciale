@@ -35,6 +35,26 @@ describe("catalogue des permissions", () => {
     expect(role("basic_user").has("catalog.products.view")).toBe(true);
   });
 
+  it("phase 3 lot B : documents de vente répartis selon les métiers", () => {
+    // Catalogue : devis, commandes, livraisons annulables ; factures et avoirs jamais (avoir obligatoire).
+    expect(PERMISSIONS).toContain("sales.quotes.cancel");
+    expect(PERMISSIONS).not.toContain("sales.invoices.cancel");
+    expect(PERMISSIONS).not.toContain("sales.credit_notes.cancel");
+    expect(role("sales_rep").has("sales.quotes.validate")).toBe(true);
+    expect(role("sales_rep").has("sales.invoices.create")).toBe(true);
+    expect(role("sales_rep").has("sales.invoices.validate")).toBe(false);
+    expect(role("sales_rep").has("sales.credit_notes.create")).toBe(false);
+    expect(role("accountant").has("sales.invoices.validate")).toBe(true);
+    expect(role("accountant").has("sales.credit_notes.validate")).toBe(true);
+    expect(role("stock_manager").has("sales.deliveries.validate")).toBe(true);
+    expect(role("stock_manager").has("sales.invoices.view")).toBe(false);
+    expect(role("external_accountant").has("sales.invoices.view")).toBe(true);
+    expect(role("external_accountant").has("sales.invoices.create")).toBe(false);
+    expect(role("general_manager").has("sales.credit_notes.validate")).toBe(true);
+    expect([...role("basic_user")].some((p) => p.startsWith("sales."))).toBe(false);
+    expect([...role("purchasing_manager")].some((p) => p.startsWith("sales."))).toBe(false);
+  });
+
   it("admin a toutes les permissions", () => {
     expect(role("admin").size).toBe(PERMISSIONS.length);
   });

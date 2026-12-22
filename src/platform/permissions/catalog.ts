@@ -1,7 +1,7 @@
 // Permission catalogue: "<module>.<resource>.<action>".
 // Each later phase appends its resources here; a data migration then grants them to "admin".
 
-export type Action = "view" | "create" | "update" | "delete" | "validate" | "export";
+export type Action = "view" | "create" | "update" | "delete" | "validate" | "cancel" | "export";
 
 const RESOURCES = {
   "settings.company": ["view", "update"],
@@ -20,6 +20,13 @@ const RESOURCES = {
   "catalog.products": ["view", "create", "update", "delete"],
   "catalog.categories": ["view", "create", "update", "delete"],
   "catalog.costs": ["view"],
+  // Quotes, orders and deliveries can be cancelled once validated; invoices and credit notes never
+  // (an invoice is corrected by a credit note: continuous series, CGI art. 145-III).
+  "sales.quotes": ["view", "create", "update", "validate", "cancel"],
+  "sales.orders": ["view", "create", "update", "validate", "cancel"],
+  "sales.deliveries": ["view", "create", "update", "validate", "cancel"],
+  "sales.invoices": ["view", "create", "update", "validate"],
+  "sales.credit_notes": ["view", "create", "update", "validate"],
 } as const satisfies Record<string, readonly Action[]>;
 
 type Resources = typeof RESOURCES;

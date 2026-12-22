@@ -12,7 +12,7 @@ export type DefaultRole = { key: RoleKey; name: LocalizedName; permissions: Perm
 const allViews = PERMISSIONS.filter((p) => p.endsWith(".view"));
 
 // Business roles gain their module permissions in the phases that build those modules
-// (phase 3 lot A: customers and catalogue). A data migration grants them to existing system roles.
+// (phase 3 lot A: customers and catalogue; lot B: sales documents). A data migration grants them to existing system roles.
 export const DEFAULT_ROLES: readonly DefaultRole[] = [
   { key: "admin", name: { fr: "Administrateur", ar: "مدير النظام", en: "Administrator" }, permissions: "ALL" },
   {
@@ -20,13 +20,12 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
     name: { fr: "Directeur général", ar: "المدير العام", en: "General manager" },
     permissions: [
       ...allViews, "settings.company.update", "settings.branches.create", "settings.branches.update",
-      "settings.warehouses.create", "settings.warehouses.update", "audit.logs.export", "settings.subscription.update", "crm.customers.create", "crm.customers.update", "catalog.products.create", "catalog.products.update", "catalog.categories.create", "catalog.categories.update",
-    ],
+      "settings.warehouses.create", "settings.warehouses.update", "audit.logs.export", "settings.subscription.update", "crm.customers.create", "crm.customers.update", "catalog.products.create", "catalog.products.update", "catalog.categories.create", "catalog.categories.update", "sales.quotes.create", "sales.quotes.update", "sales.quotes.validate", "sales.quotes.cancel", "sales.orders.create", "sales.orders.update", "sales.orders.validate", "sales.orders.cancel", "sales.deliveries.create", "sales.deliveries.update", "sales.deliveries.validate", "sales.deliveries.cancel", "sales.invoices.create", "sales.invoices.update", "sales.invoices.validate", "sales.credit_notes.create", "sales.credit_notes.update", "sales.credit_notes.validate"],
   },
   {
     key: "sales_director",
     name: { fr: "Directeur commercial", ar: "المدير التجاري", en: "Sales director" },
-    permissions: ["settings.company.view", "settings.branches.view", "settings.warehouses.view", "users.members.view", "crm.customers.view", "crm.customers.create", "crm.customers.update", "crm.customers.delete", "catalog.products.view", "catalog.categories.view"],
+    permissions: ["settings.company.view", "settings.branches.view", "settings.warehouses.view", "users.members.view", "crm.customers.view", "crm.customers.create", "crm.customers.update", "crm.customers.delete", "catalog.products.view", "catalog.categories.view", "sales.quotes.view", "sales.quotes.create", "sales.quotes.update", "sales.quotes.validate", "sales.quotes.cancel", "sales.orders.view", "sales.orders.create", "sales.orders.update", "sales.orders.validate", "sales.orders.cancel", "sales.deliveries.view", "sales.deliveries.create", "sales.deliveries.update", "sales.deliveries.validate", "sales.deliveries.cancel", "sales.invoices.view", "sales.invoices.create", "sales.invoices.update", "sales.credit_notes.view"],
   },
   {
     key: "finance_manager",
@@ -34,8 +33,7 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
     permissions: [
       "settings.company.view", "settings.fiscal_years.view", "settings.fiscal_years.create",
       "settings.fiscal_years.update", "settings.fiscal_years.validate", "settings.sequences.view",
-      "settings.taxes.view", "audit.logs.view", "settings.subscription.view", "settings.subscription.update", "crm.customers.view", "crm.customers.update", "catalog.products.view", "catalog.costs.view",
-    ],
+      "settings.taxes.view", "audit.logs.view", "settings.subscription.view", "settings.subscription.update", "crm.customers.view", "crm.customers.update", "catalog.products.view", "catalog.costs.view", "sales.quotes.view", "sales.orders.view", "sales.deliveries.view", "sales.invoices.view", "sales.invoices.create", "sales.invoices.update", "sales.invoices.validate", "sales.credit_notes.view", "sales.credit_notes.create", "sales.credit_notes.update", "sales.credit_notes.validate"],
   },
   {
     key: "purchasing_manager",
@@ -47,42 +45,38 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
     name: { fr: "Responsable des stocks", ar: "مسؤول المخزون", en: "Stock manager" },
     permissions: [
       "settings.company.view", "settings.branches.view", "settings.warehouses.view",
-      "settings.warehouses.create", "settings.warehouses.update", "catalog.products.view", "catalog.products.create", "catalog.products.update", "catalog.products.delete", "catalog.categories.view", "catalog.categories.create", "catalog.categories.update", "catalog.categories.delete", "catalog.costs.view",
-    ],
+      "settings.warehouses.create", "settings.warehouses.update", "catalog.products.view", "catalog.products.create", "catalog.products.update", "catalog.products.delete", "catalog.categories.view", "catalog.categories.create", "catalog.categories.update", "catalog.categories.delete", "catalog.costs.view", "sales.orders.view", "sales.deliveries.view", "sales.deliveries.create", "sales.deliveries.update", "sales.deliveries.validate", "sales.deliveries.cancel"],
   },
   {
     key: "sales_rep",
     name: { fr: "Commercial", ar: "مندوب المبيعات", en: "Sales representative" },
-    permissions: ["settings.company.view", "settings.branches.view", "crm.customers.view", "crm.customers.create", "crm.customers.update", "catalog.products.view", "catalog.categories.view"],
+    permissions: ["settings.company.view", "settings.branches.view", "crm.customers.view", "crm.customers.create", "crm.customers.update", "catalog.products.view", "catalog.categories.view", "sales.quotes.view", "sales.quotes.create", "sales.quotes.update", "sales.quotes.validate", "sales.quotes.cancel", "sales.orders.view", "sales.orders.create", "sales.orders.update", "sales.orders.validate", "sales.orders.cancel", "sales.deliveries.view", "sales.invoices.view", "sales.invoices.create", "sales.invoices.update"],
   },
   {
     key: "cashier",
     name: { fr: "Caissier", ar: "أمين الصندوق", en: "Cashier" },
-    permissions: ["settings.company.view", "settings.branches.view", "crm.customers.view", "catalog.products.view"],
+    permissions: ["settings.company.view", "settings.branches.view", "crm.customers.view", "catalog.products.view", "sales.invoices.view"],
   },
   {
     key: "accountant",
     name: { fr: "Comptable", ar: "محاسب", en: "Accountant" },
     permissions: [
       "settings.company.view", "settings.fiscal_years.view", "settings.sequences.view",
-      "settings.taxes.view", "audit.logs.view", "settings.subscription.view", "crm.customers.view", "catalog.products.view", "catalog.costs.view",
-    ],
+      "settings.taxes.view", "audit.logs.view", "settings.subscription.view", "crm.customers.view", "catalog.products.view", "catalog.costs.view", "sales.quotes.view", "sales.orders.view", "sales.deliveries.view", "sales.invoices.view", "sales.invoices.create", "sales.invoices.update", "sales.invoices.validate", "sales.credit_notes.view", "sales.credit_notes.create", "sales.credit_notes.update", "sales.credit_notes.validate"],
   },
   {
     key: "external_accountant",
     name: { fr: "Expert-comptable externe", ar: "محاسب خارجي", en: "External accountant" },
     permissions: [
       "settings.company.view", "settings.fiscal_years.view", "settings.taxes.view",
-      "audit.logs.view", "audit.logs.export", "settings.subscription.view", "crm.customers.view", "catalog.products.view", "catalog.costs.view",
-    ],
+      "audit.logs.view", "audit.logs.export", "settings.subscription.view", "crm.customers.view", "catalog.products.view", "catalog.costs.view", "sales.invoices.view", "sales.credit_notes.view"],
   },
   {
     key: "manager",
     name: { fr: "Gestionnaire", ar: "مسير", en: "Manager" },
     permissions: [
       "settings.company.view", "settings.branches.view", "settings.branches.update",
-      "settings.warehouses.view", "settings.warehouses.update", "users.members.view", "crm.customers.view", "crm.customers.update", "catalog.products.view", "catalog.products.update", "catalog.categories.view",
-    ],
+      "settings.warehouses.view", "settings.warehouses.update", "users.members.view", "crm.customers.view", "crm.customers.update", "catalog.products.view", "catalog.products.update", "catalog.categories.view", "sales.quotes.view", "sales.orders.view", "sales.deliveries.view", "sales.invoices.view", "sales.credit_notes.view", "sales.deliveries.create", "sales.deliveries.update", "sales.deliveries.validate"],
   },
   {
     key: "basic_user",
