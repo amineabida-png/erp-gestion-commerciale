@@ -3,12 +3,15 @@ import { loadForPage, pageContext } from "@/platform/actions/page";
 import { getCompanyProfileSpec } from "@/modules/settings/company/specs";
 import { PageHeader } from "@/components/ui/page-header";
 import { CompanyForm, LogoForm } from "./company-form";
+import { CashStampForm } from "./cash-stamp-form";
+import { getCashStampSettingSpec } from "@/modules/settings/company/cash-stamp";
 
 export default async function CompanyPage() {
   const ctx = await pageContext();
   const t = await getTranslations("company");
   const p = await loadForPage(getCompanyProfileSpec, {}, ctx);
   const canEdit = ctx.permissions.has("settings.company.update");
+  const stamp = await loadForPage(getCashStampSettingSpec, {}, ctx);
   const profile = {
     legalName: p.legalName, tradeName: p.tradeName ?? "", legalForm: p.legalForm ?? "", ice: p.ice, ifNumber: p.ifNumber ?? "",
     rcNumber: p.rcNumber ?? "", rcCity: p.rcCity ?? "", tpNumber: p.tpNumber ?? "", cnssNumber: p.cnssNumber ?? "",
@@ -19,7 +22,10 @@ export default async function CompanyPage() {
       <PageHeader title={t("title")} description={t("description")} />
       <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
         <CompanyForm profile={profile} canEdit={canEdit} />
-        <LogoForm hasLogo={!!p.logoFileKey} canEdit={canEdit} />
+        <div className="space-y-6">
+          <LogoForm hasLogo={!!p.logoFileKey} canEdit={canEdit} />
+          <CashStampForm exemption={stamp.exemption} canEdit={canEdit} />
+        </div>
       </div>
     </>
   );

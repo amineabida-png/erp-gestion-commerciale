@@ -1,0 +1,7 @@
+@page { size: A4; margin: 14mm 12mm; }
+@media print {
+  html, body { background: #fff !important; color: #000 !important; }
+  .sheet { box-shadow: none !important; margin: 0 !important; padding: 0 !important; width: auto !important; min-height: 0 !important; }
+  .sheet thead { display: table-header-group; }
+  .sheet tr { break-inside: avoid; }
+}

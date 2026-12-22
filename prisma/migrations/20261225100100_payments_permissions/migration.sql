@@ -1,0 +1,55 @@
+-- Droits « encaissements et caisse » (phase 3 lot C) accordés aux rôles système des entreprises existantes,
+-- générés depuis src/platform/permissions/default-roles.ts (les nouvelles entreprises les reçoivent à l'inscription).
+-- Un test (tests/unit/permission-migrations.test.ts) vérifie que ce fichier correspond aux rôles par défaut.
+INSERT INTO role_permission (tenant_id, role_id, permission)
+SELECT r.tenant_id, r.id, p.permission
+FROM role r
+JOIN (VALUES
+  ('admin', 'sales.payments.view'),
+  ('admin', 'sales.payments.create'),
+  ('admin', 'sales.payments.cancel'),
+  ('admin', 'cash.registers.view'),
+  ('admin', 'cash.registers.create'),
+  ('admin', 'cash.registers.update'),
+  ('admin', 'cash.sessions.view'),
+  ('admin', 'cash.sessions.create'),
+  ('admin', 'cash.sessions.update'),
+  ('general_manager', 'sales.payments.view'),
+  ('general_manager', 'cash.registers.view'),
+  ('general_manager', 'cash.sessions.view'),
+  ('general_manager', 'sales.payments.create'),
+  ('general_manager', 'sales.payments.cancel'),
+  ('general_manager', 'cash.registers.create'),
+  ('general_manager', 'cash.registers.update'),
+  ('general_manager', 'cash.sessions.create'),
+  ('general_manager', 'cash.sessions.update'),
+  ('sales_director', 'sales.payments.view'),
+  ('finance_manager', 'sales.payments.view'),
+  ('finance_manager', 'sales.payments.create'),
+  ('finance_manager', 'sales.payments.cancel'),
+  ('finance_manager', 'cash.registers.view'),
+  ('finance_manager', 'cash.registers.create'),
+  ('finance_manager', 'cash.registers.update'),
+  ('finance_manager', 'cash.sessions.view'),
+  ('finance_manager', 'cash.sessions.create'),
+  ('finance_manager', 'cash.sessions.update'),
+  ('sales_rep', 'sales.payments.view'),
+  ('cashier', 'sales.payments.view'),
+  ('cashier', 'sales.payments.create'),
+  ('cashier', 'cash.registers.view'),
+  ('cashier', 'cash.sessions.view'),
+  ('cashier', 'cash.sessions.create'),
+  ('cashier', 'cash.sessions.update'),
+  ('accountant', 'sales.payments.view'),
+  ('accountant', 'sales.payments.create'),
+  ('accountant', 'cash.registers.view'),
+  ('accountant', 'cash.sessions.view'),
+  ('external_accountant', 'sales.payments.view'),
+  ('external_accountant', 'cash.registers.view'),
+  ('external_accountant', 'cash.sessions.view'),
+  ('manager', 'sales.payments.view'),
+  ('manager', 'cash.registers.view'),
+  ('manager', 'cash.sessions.view')
+) AS p(role_key, permission) ON p.role_key = r.key
+WHERE r.system
+ON CONFLICT DO NOTHING;

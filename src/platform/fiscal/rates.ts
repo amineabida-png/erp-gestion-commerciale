@@ -17,6 +17,12 @@ export async function getApplicableVatRates(tx: Tx, date: Date): Promise<Applica
   return rows.map((r) => ({ id: r.id, code: r.code, ratePercent: r.ratePercent.toFixed(2), label: r.label as Record<string, string>, status: r.status, sourceRef: r.sourceRef }));
 }
 
+/** Cash stamp duty rule in force on `date` (CGI art. 252-I-B), or null when the referential has none. */
+export async function getCashStampRule(tx: Tx, date: Date): Promise<{ ratePercent: string; status: "UNVERIFIED" | "VALIDATED" | "RETIRED" } | null> {
+  const r = await tx.stampDutyRule.findFirst({ where: { code: "STAMP_CASH", appliesTo: "CASH_PAYMENT", ...inForce(date) }, orderBy: { effectiveFrom: "desc" } });
+  return r ? { ratePercent: r.ratePercent.toFixed(2), status: r.status } : null;
+}
+
 /** Today's calendar date in Casablanca, as a UTC-midnight Date (matches @db.Date columns). */
 export function casablancaToday(now = new Date()): Date {
   const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);

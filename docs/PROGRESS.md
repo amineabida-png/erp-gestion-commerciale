@@ -1,5 +1,24 @@
 # État d'avancement
 
+## Phase 3 — Lots C, D et E (branche `feat/phase-3c-encaissements`, 22/12/2026)
+
+Plan : `docs/superpowers/plans/2026-12-23-phase-3cde-encaissements-stock-pdf.md`.
+
+- **Lot C** : page « Mon compte » ; encaissements multi-modes et partiels affectés aux factures, reçus numérotés,
+  annulation motivée ; timbre sur les paiements en espèces (0,25 %, exonérations du référentiel) ; plafond de 20 000 DH
+  en espèces (art. 193) ; caisses et sessions avec solde attendu et écart à la clôture.
+- **Lot D** : stock au coût moyen pondéré après chaque entrée (CGNC), sortie automatique au BL validé, retour à
+  l'annulation, ajustements d'inventaire ; écritures comptables toujours générées (factures, avoirs, encaissements,
+  annulations, caisse) aux journaux VT, CA, BQ, équilibrées et immuables en base ; journal, balance, export CSV.
+- **Lot E** : feuilles A4 imprimables / PDF des devis, commandes, BL, factures, avoirs et reçus en français, arabe (RTL)
+  et anglais, avec les mentions de l'art. 145-III ; tableau de bord calculé sur les données réelles (CA du mois et de
+  l'exercice, encaissé, reste dû, factures échues, stock valorisé, CA des 12 derniers mois).
+
+Choix technique des PDF : le navigateur de l'utilisateur produit le PDF (« Enregistrer au format PDF ») à partir d'une
+page A4 rendue par le serveur. La spécification prévoyait Chromium côté serveur ; cela demande d'ajouter Chromium à
+l'image Railway (environ 300 Mo et beaucoup de mémoire par PDF). À décider plus tard si l'envoi de PDF par email ou en
+pièce jointe devient nécessaire.
+
 ## Phase 3 — Lot B : documents de vente (branche `feat/phase-3b-documents-vente`, locale, non poussée)
 
 Plan : `docs/superpowers/plans/2026-12-22-phase-3b-documents-vente.md`. Textes officiels lus le 22/12/2026 (CGI 2026,

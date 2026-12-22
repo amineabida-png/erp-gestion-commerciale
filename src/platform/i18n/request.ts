@@ -3,8 +3,9 @@ import { getRequestConfig } from "next-intl/server";
 import { defaultLocale, isLocale, LOCALE_COOKIE } from "./config";
 
 // Locale comes from a cookie (no URL prefix): an ERP has no SEO need and URLs stay stable.
-export default getRequestConfig(async () => {
-  const value = (await cookies()).get(LOCALE_COOKIE)?.value;
+// An explicit locale (getTranslations({ locale })) wins: printable documents are issued in the document's language.
+export default getRequestConfig(async ({ locale: requested }) => {
+  const value = isLocale(requested) ? requested : (await cookies()).get(LOCALE_COOKIE)?.value;
   const locale = isLocale(value) ? value : defaultLocale;
   return {
     locale,

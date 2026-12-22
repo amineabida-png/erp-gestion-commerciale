@@ -47,6 +47,12 @@ Pour générer un secret : `node -e "console.log(require('crypto').randomBytes(2
 - `/products` et `/products/categories` : catalogue des produits et services, catégories — module « Catalogue ».
 - `/sales/quotes`, `/sales/orders`, `/sales/deliveries`, `/sales/invoices`, `/sales/credit-notes` : devis, commandes,
   bons de livraison, factures et avoirs (brouillon, validation numérotée, transformations partielles) — module « Ventes ».
+- `/sales/payments` : encaissements (espèces avec timbre, chèque, effet, virement, carte ; partiels ; reçus) — `/cash` :
+  caisses et sessions (ouverture, mouvements, clôture avec écart) — module « Caisse ».
+- `/inventory` et `/inventory/moves` : stock au coût moyen pondéré, entrées, ajustements, sorties au BL — module « Stock ».
+- `/accounting` et `/accounting/balance` : journal des écritures générées, balance, export CSV — module « Comptabilité ».
+- `/print/...?lang=fr|ar|en` : feuille A4 d'un document ou d'un reçu, à imprimer ou à enregistrer en PDF.
+- `/account` : mon compte (nom, mot de passe).
 - `/settings/subscription` : formule de l'entreprise, échéance, bons pour à payer et instructions de paiement.
 - `/admin` : espace Super Admin — tableau de bord, entreprises (création de compte, activation et désactivation
   manuelles), bons pour, coordonnées de paiement, formules, référentiel fiscal, sessions support — réservé aux comptes

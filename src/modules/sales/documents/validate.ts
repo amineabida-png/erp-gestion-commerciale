@@ -9,6 +9,8 @@ import { idSchema } from "@/modules/settings/shared";
 import { salesPermission } from "./specs";
 import { checkDerivedConstraints } from "./constraints";
 import { SALES_DOC_CONFIG, SALES_DOC_TYPES, type SalesDocType } from "./types";
+import { postSalesDocument } from "@/modules/accounting/posting";
+import { stockBackForDelivery, stockOutForDelivery } from "@/modules/inventory/stock";
 
 const LEGAL_TYPES: readonly SalesDocType[] = ["INVOICE", "CREDIT_NOTE"];
 
@@ -88,6 +90,9 @@ function makeWorkflow(type: SalesDocType) {
           } : undefined,
         },
       });
+      // Generated in the same transaction: a document never exists without its entry or its stock exit.
+      if (type === "INVOICE" || type === "CREDIT_NOTE") await postSalesDocument(tx, ctx.tenantId, d.id);
+      if (type === "DELIVERY") await stockOutForDelivery(tx, ctx, d.id);
       await recordAudit(tx, ctx, { action: "sales.document.validated", entity: "sales_document", entityId: d.id, after: { type, number } });
       return { number };
     },
@@ -105,6 +110,7 @@ function makeWorkflow(type: SalesDocType) {
       const derived = await tx.salesDocument.count({ where: { sourceDocumentId: d.id, status: "VALIDATED" } });
       if (derived > 0) throw new ActionError("CONFLICT", "errors.document_has_derived");
       await tx.salesDocument.update({ where: { id: d.id }, data: { status: "CANCELLED", cancelledAt: new Date() } });
+      if (type === "DELIVERY") await stockBackForDelivery(tx, ctx, d.id);
       await recordAudit(tx, ctx, { action: "sales.document.cancelled", entity: "sales_document", entityId: d.id, before: { number: d.number } });
       return { id: d.id };
     },
