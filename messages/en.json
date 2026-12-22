@@ -138,7 +138,12 @@
     "ice_required": "ICE is required for a company.",
     "ice_taken": "Another customer already uses this ICE (archived customers included).",
     "payment_term_range": "Payment term: whole number of days between 0 and 365.",
-    "customer_code_format": "2 to 20 characters: letters, digits, - or _."
+    "customer_code_format": "2 to 20 characters: letters, digits, - or _.",
+    "vat_code_invalid": "Choose a VAT rate in force.",
+    "reference_taken": "This reference is already in use.",
+    "barcode_taken": "Another product already uses this barcode.",
+    "reference_format": "Reference of 1 to 40 characters: letters, digits, . _ / or -.",
+    "barcode_format": "Barcode of 4 to 64 characters: letters, digits or -."
   },
   "dashboard": {
     "title": "Dashboard",

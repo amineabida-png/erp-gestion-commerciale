@@ -61,3 +61,16 @@ export function signupInput(overrides: Partial<SignupInput> = {}): SignupInput {
     ...overrides,
   };
 }
+
+/** Loads the VAT rules of the fiscal referential seed (prisma/fiscal-seed-data.ts) into the test database. */
+export async function ensureFiscalVatRules() {
+  const { FISCAL_SEED } = await import("../../prisma/fiscal-seed-data");
+  for (const r of FISCAL_SEED.vat) {
+    const effectiveFrom = new Date(`${r.effectiveFrom}T00:00:00Z`);
+    await platformDb.taxRule.upsert({
+      where: { code_effectiveFrom: { code: r.code, effectiveFrom } },
+      update: {},
+      create: { ...r, effectiveFrom },
+    });
+  }
+}

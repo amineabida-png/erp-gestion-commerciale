@@ -6,6 +6,7 @@ import { isUniqueViolation } from "@/platform/db/errors";
 import type { Tx } from "@/platform/db/tenant";
 import { iceSchema, ifSchema, normalizeDigits, phoneMaSchema } from "@/lib/morocco/identifiers";
 import { madAmountSchema } from "@/lib/money";
+import { escapeLike } from "@/lib/search";
 import { idSchema } from "@/modules/settings/shared";
 
 export const CUSTOMERS_PAGE_SIZE = 30;
@@ -82,8 +83,6 @@ export type CustomerDetail = CustomerRow & {
   notes: string | null; contacts: CustomerContactView[];
 };
 
-/** Escapes LIKE wildcards so a search for "50%" or "_" is literal. */
-export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 // membership is also readable by user_id (RLS): always filter on the tenant explicitly.
 async function assertOwnSalesRep(tx: Tx, tenantId: string, salesRepId?: string) {

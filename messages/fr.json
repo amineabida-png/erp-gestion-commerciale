@@ -138,7 +138,12 @@
     "ice_required": "L'ICE est obligatoire pour une société.",
     "ice_taken": "Un client utilise déjà cet ICE (vérifiez aussi les clients archivés).",
     "payment_term_range": "Délai de paiement : nombre entier de jours entre 0 et 365.",
-    "customer_code_format": "Code de 2 à 20 caractères : lettres, chiffres, - ou _."
+    "customer_code_format": "Code de 2 à 20 caractères : lettres, chiffres, - ou _.",
+    "vat_code_invalid": "Choisissez un taux de TVA en vigueur.",
+    "reference_taken": "Cette référence est déjà utilisée.",
+    "barcode_taken": "Ce code-barres est déjà utilisé par un autre produit.",
+    "reference_format": "Référence de 1 à 40 caractères : lettres, chiffres, . _ / ou -.",
+    "barcode_format": "Code-barres de 4 à 64 caractères : lettres, chiffres ou -."
   },
   "dashboard": {
     "title": "Tableau de bord",
