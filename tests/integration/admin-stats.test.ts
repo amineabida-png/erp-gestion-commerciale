@@ -11,22 +11,12 @@ async function tenantOn(planId: string, data: { status?: "TRIAL" | "ACTIVE"; tri
   return platformDb.tenant.create({ data: { name: `Stats ${s}`, slug: `stats-${s}`, planId, ...data } });
 }
 
-async function invoice(tenantId: string, o: { issuedAt: Date; dueAt: Date; ttc: string; status?: "ISSUED" | "PAID" }) {
-  return platformDb.subscriptionInvoice.create({
-    data: {
-      tenantId, number: `TST-${randomUUID().slice(0, 12)}`, kind: "INVOICE", planCode: "X", planName: { fr: "X" },
-      periodStart: o.issuedAt, periodEnd: new Date(o.issuedAt.getTime() + 30 * day), issuedAt: o.issuedAt, dueAt: o.dueAt,
-      amountHt: "0", vatRate: "20", vatAmount: "0", amountTtc: o.ttc, vatRuleStatus: "UNVERIFIED", issuer: {}, customer: {}, status: o.status ?? "ISSUED",
-      paidAt: o.status === "PAID" ? o.issuedAt : null,
-    },
-  });
-}
-
 describe("statistiques de la plateforme", () => {
   it("sans aucune donnée (date antérieure à toute donnée) : tous les compteurs à zéro et 12 mois à zéro", async () => {
     const s = await getPlatformStats(new Date("2000-01-15T12:00:00Z"));
     expect(s.tenantsByStatus).toEqual({ TRIAL: 0, ACTIVE: 0, READ_ONLY: 0, SUSPENDED: 0 });
-    expect([s.mrrHt, s.invoicedThisMonthTtc, s.collectedThisMonth, s.overdueTtc].map((d) => d.toFixed(2))).toEqual(["0.00", "0.00", "0.00", "0.00"]);
+    expect([s.mrrHt, s.collectedThisMonth, s.pendingVouchers].map((d) => d.toFixed(2))).toEqual(["0.00", "0.00", "0.00"]);
+    expect(s.lifetime.sold).toBe(0);
     expect(s.activeUsers30d).toBe(0);
     expect(s.signupsByMonth).toHaveLength(12);
     expect(s.signupsByMonth[0]).toEqual({ month: "1999-02", count: 0 });
@@ -43,28 +33,34 @@ describe("statistiques de la plateforme", () => {
   it("jeu de données connu : valeurs exactes (écarts mesurés avant/après)", async () => {
     const now = new Date();
     const before = await getPlatformStats(now);
-    const plan = await platformDb.plan.create({
-      data: { code: `ST_${randomUUID().slice(0, 6).toUpperCase()}`, name: { fr: "Stats" }, limits: {}, modules: [], priceMonthlyMad: "100.00" },
+    const s6 = randomUUID().slice(0, 6).toUpperCase();
+    const monthly = await platformDb.plan.create({ data: { code: `SM_${s6}`, name: { fr: "M" }, limits: {}, modules: [], priceMad: "99.00", period: "MONTH" } });
+    const yearly = await platformDb.plan.create({ data: { code: `SY_${s6}`, name: { fr: "A" }, limits: {}, modules: [], priceMad: "990.00", period: "YEAR" } });
+    const life = await platformDb.plan.create({ data: { code: `SL_${s6}`, name: { fr: "V" }, limits: {}, modules: [], priceMad: "3990.00", period: "LIFETIME" } });
+    const a = await tenantOn(monthly.id, { status: "ACTIVE" });
+    await tenantOn(yearly.id, { status: "ACTIVE" });
+    const l = await tenantOn(life.id, { status: "ACTIVE" });
+    await tenantOn(monthly.id, { status: "TRIAL", trialEndsAt: new Date(now.getTime() + 5 * day) });
+    await tenantOn(monthly.id, { status: "TRIAL", trialEndsAt: new Date(now.getTime() - day) });
+    const voucher = (tenantId: string, planId: string, amount: string, period: "MONTH" | "LIFETIME", paid: boolean) => platformDb.paymentVoucher.create({
+      data: { tenantId, planId, number: `T-${randomUUID().slice(0, 12)}`, planCode: "X", planName: { fr: "X" }, period, reason: "R", clientName: "C", amountMad: amount,
+        status: paid ? "PAID" : "PENDING", paidAt: paid ? new Date(now.getTime() - 60_000) : null },
     });
-    const active = await tenantOn(plan.id, { status: "ACTIVE" });
-    const overdue = await tenantOn(plan.id, { status: "ACTIVE" });
-    await tenantOn(plan.id, { status: "TRIAL", trialEndsAt: new Date(now.getTime() + 10 * day) });
-    const paid = await invoice(active.id, { issuedAt: new Date(now.getTime() - 60_000), dueAt: new Date(now.getTime() + 15 * day), ttc: "120.00", status: "PAID" });
-    await platformDb.subscriptionPayment.create({
-      data: { tenantId: active.id, invoiceId: paid.id, method: "TRANSFER", reference: "VIR-S", paidOn: now, amount: "120.00", status: "VALIDATED", decidedAt: new Date(now.getTime() - 30_000) },
-    });
-    await invoice(overdue.id, { issuedAt: new Date(now.getTime() - 40 * day), dueAt: new Date(now.getTime() - 20 * day), ttc: "240.00" });
+    await voucher(a.id, monthly.id, "99.00", "MONTH", true);
+    await voucher(l.id, life.id, "3990.00", "LIFETIME", true);
+    await voucher(a.id, monthly.id, "99.00", "MONTH", false);
     const user = await createUserFixture();
     await platformDb.session.create({ data: { userId: user.id, token: randomUUID(), expiresAt: new Date(now.getTime() + day) } });
 
     const after = await getPlatformStats(new Date());
     const delta = (k: "TRIAL" | "ACTIVE" | "READ_ONLY" | "SUSPENDED") => after.tenantsByStatus[k] - before.tenantsByStatus[k];
-    expect([delta("TRIAL"), delta("ACTIVE"), delta("READ_ONLY"), delta("SUSPENDED")]).toEqual([1, 1, 1, 0]);
-    expect(after.mrrHt.minus(before.mrrHt).toFixed(2)).toBe("100.00");
-    expect(after.invoicedThisMonthTtc.minus(before.invoicedThisMonthTtc).toFixed(2)).toBe("120.00");
-    expect(after.collectedThisMonth.minus(before.collectedThisMonth).toFixed(2)).toBe("120.00");
-    expect(after.overdueTtc.minus(before.overdueTtc).toFixed(2)).toBe("240.00");
+    expect([delta("TRIAL"), delta("ACTIVE"), delta("READ_ONLY"), delta("SUSPENDED")]).toEqual([1, 3, 1, 0]);
+    // 99 par mois + 990 / 12 = 181.50 ; la formule à vie ne compte pas dans le revenu mensuel.
+    expect(after.mrrHt.minus(before.mrrHt).toFixed(2)).toBe("181.50");
+    expect(after.collectedThisMonth.minus(before.collectedThisMonth).toFixed(2)).toBe("4089.00");
+    expect(after.pendingVouchers.minus(before.pendingVouchers).toFixed(2)).toBe("99.00");
+    expect(after.lifetime.sold - before.lifetime.sold).toBe(1);
     expect(after.activeUsers30d - before.activeUsers30d).toBe(1);
-    expect(after.signupsByMonth[11].count - before.signupsByMonth[11].count).toBe(3);
+    expect(after.signupsByMonth[11].count - before.signupsByMonth[11].count).toBe(5);
   });
 });

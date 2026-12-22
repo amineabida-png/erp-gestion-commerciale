@@ -10,6 +10,9 @@ import { formatDate, formatMoney } from "@/platform/i18n/format";
 import type { Locale } from "@/platform/i18n/config";
 import { TenantStatusBadge } from "../status-badge";
 import { TenantActions } from "./tenant-actions";
+import { Badge } from "@/components/ui/badge";
+import { VoucherBadge } from "../../vouchers/voucher-badge";
+import { NewVoucherDialog, VoucherActions } from "../../vouchers/voucher-actions";
 
 export default async function TenantDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePlatformAdmin();
@@ -19,7 +22,8 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
   if (!d) notFound();
   const t = await getTranslations("tenants");
   const locale = (await getLocale()) as Locale;
-  const plans = await listPlans();
+  const plans = (await listPlans()).filter((pl) => pl.active);
+  const tv = await getTranslations("vouchers");
   const name = (n: unknown) => { const m = n as Record<string, string>; return m[locale] ?? m.fr; };
   const p = d.profile;
   const rows: [string, string | null | undefined][] = [
@@ -33,11 +37,11 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
     <>
       <PageHeader
         title={d.tenant.name}
-        description={<TenantStatusBadge status={d.effective.status} reason={d.effective.reason} />}
+        description={<><TenantStatusBadge status={d.effective.status} reason={d.effective.reason} />{d.alert ? <Badge tone="warning" className="ms-1">{t(`alert_${d.alert}`)}</Badge> : null}</>}
         actions={
           <TenantActions
-            tenantId={d.tenant.id} currentPlan={d.plan.code} isTrial={d.tenant.status === "TRIAL"} isSuspended={d.tenant.status === "SUSPENDED"}
-            plans={plans.map((pl) => ({ code: pl.code, label: `${name(pl.name)} — ${formatMoney(pl.priceMonthlyMad.toString(), locale)} HT` }))}
+            tenantId={d.tenant.id} currentPlan={d.plan.code} isTrial={d.tenant.status === "TRIAL"} isActive={d.tenant.status === "ACTIVE"}
+            plans={plans.map((pl) => ({ code: pl.code, label: `${name(pl.name)} — ${formatMoney(pl.priceMad.toString(), locale)} HT` }))}
           />
         }
       />
@@ -65,17 +69,22 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
         </Card>
       </div>
       <Card className="mt-4 overflow-x-auto">
-        <h2 className="p-4 pb-0 font-semibold">{t("invoices")}</h2>
-        {d.invoices.length === 0 ? <p className="p-4 text-sm text-muted">{t("noInvoices")}</p> : (
+        <div className="flex items-center justify-between gap-2 p-4 pb-0">
+          <h2 className="font-semibold">{tv("title")}</h2>
+          <NewVoucherDialog tenantId={d.tenant.id} defaultPlan={d.plan.code} plans={plans.map((pl) => ({ code: pl.code, label: `${name(pl.name)} — ${formatMoney(pl.priceMad.toString(), locale)} HT` }))} />
+        </div>
+        {d.vouchers.length === 0 ? <p className="p-4 text-sm text-muted">{tv("emptyTenant")}</p> : (
           <Table>
-            <thead><Tr><Th>{t("invoiceNumber")}</Th><Th>{t("period")}</Th><Th className="text-end">{t("amountTtc")}</Th><Th>{t("invoiceStatus")}</Th></Tr></thead>
+            <thead><Tr><Th>{tv("number")}</Th><Th>{tv("plan")}</Th><Th className="text-end">{tv("amount")}</Th><Th>{tv("status")}</Th><Th>{tv("date")}</Th><Th><span className="sr-only">{tv("actions")}</span></Th></Tr></thead>
             <tbody>
-              {d.invoices.map((i) => (
-                <Tr key={i.id}>
-                  <Td dir="ltr" className="font-mono text-sm">{i.number}</Td>
-                  <Td className="text-sm">{formatDate(i.periodStart, locale)} → {formatDate(i.periodEnd, locale)}</Td>
-                  <Td className="text-end tabular-nums">{formatMoney(i.amountTtc.toString(), locale)}</Td>
-                  <Td className="text-sm">{t(`invoice_${i.status}`)}</Td>
+              {d.vouchers.map((v) => (
+                <Tr key={v.id}>
+                  <Td dir="ltr" className="font-mono text-sm">{v.number}</Td>
+                  <Td className="text-sm">{name(v.planName)}</Td>
+                  <Td className="text-end tabular-nums">{formatMoney(v.amountMad.toFixed(2), locale)}</Td>
+                  <Td><VoucherBadge status={v.status} /></Td>
+                  <Td className="text-sm">{formatDate(v.paidAt ?? v.createdAt, locale)}</Td>
+                  <Td><VoucherActions voucherId={v.id} number={v.number} pending={v.status === "PENDING"} /></Td>
                 </Tr>
               ))}
             </tbody>

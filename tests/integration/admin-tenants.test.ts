@@ -1,7 +1,7 @@
 import { decodeFieldMessage } from "@/platform/actions/field-message";
 import { beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
-import { changeTenantPlan, extendTrial, getTenantDetail, listTenants, setTenantSuspended } from "@/platform/admin/tenants";
+import { changeTenantPlan, extendTrial, getTenantDetail, listTenants, setTenantActive } from "@/platform/admin/tenants";
 import { runAction } from "@/platform/actions/define-action";
 import { createBranchSpec } from "@/modules/settings/branches/specs";
 import { resolveContext } from "@/platform/auth/context";
@@ -18,8 +18,8 @@ beforeAll(async () => {
   await platformDb.platformAdmin.create({ data: { userId: adminId } });
   const s = `S_${randomUUID().slice(0, 6).toUpperCase()}`;
   const b = `B_${randomUUID().slice(0, 6).toUpperCase()}`;
-  await platformDb.plan.create({ data: { code: s, name: { fr: "Petit" }, limits: { maxUsers: 1, maxBranches: 1, maxWarehouses: null }, modules: ["crm"], priceMonthlyMad: "99" } });
-  await platformDb.plan.create({ data: { code: b, name: { fr: "Grand" }, limits: { maxUsers: null, maxBranches: null, maxWarehouses: null }, modules: ["crm", "catalog"], priceMonthlyMad: "499" } });
+  await platformDb.plan.create({ data: { code: s, name: { fr: "Petit" }, limits: { maxUsers: 1, maxBranches: 1, maxWarehouses: null }, modules: ["crm"], priceMad: "99" } });
+  await platformDb.plan.create({ data: { code: b, name: { fr: "Grand" }, limits: { maxUsers: null, maxBranches: null, maxWarehouses: null }, modules: ["crm", "catalog"], priceMad: "499" } });
   small = s; big = b;
 });
 
@@ -52,16 +52,16 @@ describe("gestion des entreprises", () => {
     expect(await platformDb.auditLog.findFirst({ where: { tenantId, action: "platform.plan_change" } })).not.toBeNull();
   });
 
-  it("suspension : motif obligatoire, puis toute écriture est refusée ; la réactivation rétablit le statut", async () => {
+  it("désactivation : motif obligatoire, puis toute écriture est refusée ; l'activation rend le compte actif", async () => {
     const { tenantId, userId } = await adminContext();
-    expect(code(await setTenantSuspended(adminId, { tenantId, suspended: true, reason: "" }))).toBe("VALIDATION");
-    expect(code(await setTenantSuspended(adminId, { tenantId, suspended: true, reason: "Fraude au paiement signalée" }))).toBe("OK");
+    expect(code(await setTenantActive(adminId, { tenantId, active: "", reason: "" }))).toBe("VALIDATION");
+    expect(code(await setTenantActive(adminId, { tenantId, active: "", reason: "Paiement non reçu" }))).toBe("OK");
     const ctx = await reload(userId, tenantId);
     expect(ctx.tenantStatus).toBe("SUSPENDED");
     const w = await runAction(createBranchSpec, ctx, { code: "SUS", name: "Suspendue" });
     expect(w.ok ? "OK" : w.error.code).toBe("READ_ONLY");
-    expect(code(await setTenantSuspended(adminId, { tenantId, suspended: false, reason: "Paiement régularisé" }))).toBe("OK");
-    expect((await reload(userId, tenantId)).tenantStatus).toBe("TRIAL");
+    expect(code(await setTenantActive(adminId, { tenantId, active: "true" }))).toBe("OK");
+    expect((await reload(userId, tenantId)).tenantStatus).toBe("ACTIVE");
   });
 
   it("prolonger l'essai : 1 à 90 jours, seulement pendant l'essai", async () => {
@@ -73,21 +73,6 @@ describe("gestion des entreprises", () => {
     expect(after.getTime() - before.getTime()).toBe(10 * 86_400_000);
     await platformDb.tenant.update({ where: { id: tenantId }, data: { status: "ACTIVE" } });
     expect(code(await extendTrial(adminId, { tenantId, days: 5 }))).toBe("CONFLICT");
-  });
-
-  it("prolonger l'essai est refusé tant qu'une facture impayée est ouverte (elle rendrait l'entreprise en lecture seule pendant l'essai)", async () => {
-    const { tenantId } = await adminContext();
-    const now = new Date();
-    const inv = await platformDb.subscriptionInvoice.create({
-      data: {
-        tenantId, number: `TST-${randomUUID().slice(0, 12)}`, kind: "INVOICE", planCode: "X", planName: { fr: "X" }, periodStart: now, periodEnd: now,
-        issuedAt: now, dueAt: now, amountHt: "100", vatRate: "20", vatAmount: "20", amountTtc: "120", vatRuleStatus: "UNVERIFIED", issuer: {}, customer: {},
-      },
-    });
-    const r = await extendTrial(adminId, { tenantId, days: 10 });
-    expect(!r.ok && [r.error.code, r.error.messageKey]).toEqual(["CONFLICT", "errors.open_invoice_blocks_trial"]);
-    await platformDb.subscriptionInvoice.update({ where: { id: inv.id }, data: { status: "CANCELLED" } });
-    expect(code(await extendTrial(adminId, { tenantId, days: 10 }))).toBe("OK");
   });
 
   it("recherche par ICE ou par email de l'administrateur, et fiche détaillée avec l'usage", async () => {

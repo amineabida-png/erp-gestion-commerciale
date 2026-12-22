@@ -10,7 +10,7 @@ export default async function PlatformSettingsPage() {
   const t = await getTranslations("platformSettings");
   const s = await getPlatformSettings();
   // Only plain strings go to the client form (no id, no dates).
-  const initial = s ? { ...s, id: undefined, updatedAt: undefined, invoiceDueDays: String(s.invoiceDueDays), graceDays: String(s.graceDays) } : null;
+  const initial = s ? { paymentInstructions: s.paymentInstructions, email: s.email, phone: s.phone } : null;
   return (
     <>
       <PageHeader title={t("title")} description={t("description")} />

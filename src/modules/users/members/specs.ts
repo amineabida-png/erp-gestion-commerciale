@@ -68,9 +68,9 @@ export const inviteMemberSpec: ActionSpec<z.output<typeof inviteInput>, { member
       });
     }
     const tenant = await tx.tenant.findUniqueOrThrow({ where: { id: ctx.tenantId }, select: { name: true } });
-    const inviteUrl = await issueInvitation(tx, { tenantId: ctx.tenantId, membershipId: m.id, email: input.email, companyName: tenant.name });
+    const invitation = await issueInvitation(tx, { tenantId: ctx.tenantId, membershipId: m.id, email: input.email, companyName: tenant.name });
     await recordAudit(tx, ctx, { action: "member.invite", entity: "membership", entityId: m.id, after: { email: input.email, roleKey: role.key, branchScope: input.branchScope } });
-    return { membershipId: m.id, inviteUrl };
+    return { membershipId: m.id, inviteUrl: invitation.emailed ? null : invitation.url };
   },
 };
 

@@ -13,7 +13,7 @@ export async function ensureTestPlan() {
       name: { fr: "Test", ar: "Test", en: "Test" },
       limits: { maxUsers: null, maxBranches: null, maxWarehouses: null },
       modules: [],
-      priceMonthlyMad: "0",
+      priceMad: "0",
     },
   });
 }
@@ -34,16 +34,20 @@ export async function createUserFixture(email = `u-${randomUUID().slice(0, 8)}@t
   return platformDb.user.create({ data: { name: email, email } });
 }
 
+/**
+ * The signup offer in the test database. Its limits are deliberately small (3 users, 1 branch, 1 warehouse)
+ * so the limit tests exercise the server-side checks; the real offers are unlimited (prisma/seed.ts).
+ */
 export async function ensureStarterPlan() {
   return platformDb.plan.upsert({
-    where: { code: "STARTER" },
+    where: { code: "MENSUELLE" },
     update: {},
     create: {
-      code: "STARTER",
-      name: { fr: "Starter", ar: "Starter", en: "Starter" },
+      code: "MENSUELLE",
+      name: { fr: "Mensuelle", ar: "شهري", en: "Monthly" },
       limits: { maxUsers: 3, maxBranches: 1, maxWarehouses: 1 },
       modules: ["crm", "catalog", "sales", "cash", "inventory"],
-      priceMonthlyMad: "0",
+      priceMad: "0",
     },
   });
 }

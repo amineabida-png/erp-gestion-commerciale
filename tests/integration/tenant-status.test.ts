@@ -21,18 +21,10 @@ describe("statut effectif appliqué aux actions", () => {
     expect(res.ok ? "OK" : res.error.code).toBe("READ_ONLY");
   });
 
-  it("facture impayée au-delà de la grâce : READ_ONLY avec le motif invoice_overdue", async () => {
+  it("abonnement arrivé à échéance : le compte reste actif tant que le Super Admin ne le désactive pas", async () => {
     const { tenantId, ctx } = await adminContext();
-    await platformDb.tenant.update({ where: { id: tenantId }, data: { status: "ACTIVE", trialEndsAt: null } });
-    await platformDb.subscriptionInvoice.create({
-      data: {
-        tenantId, number: `OVD-${tenantId.slice(0, 8)}`, kind: "INVOICE", planCode: "STARTER", planName: { fr: "Starter" },
-        periodStart: new Date("2026-10-01"), periodEnd: new Date("2026-11-01"), issuedAt: new Date("2026-10-01"),
-        dueAt: new Date(Date.now() - 30 * 86_400_000), amountHt: "100.00", vatRate: "20.00", vatAmount: "20.00", amountTtc: "120.00",
-        vatRuleStatus: "UNVERIFIED", issuer: {}, customer: {},
-      },
-    });
-    const overdue = await reload(ctx);
-    expect([overdue.tenantStatus, overdue.statusReason]).toEqual(["READ_ONLY", "invoice_overdue"]);
+    await platformDb.tenant.update({ where: { id: tenantId }, data: { status: "ACTIVE", trialEndsAt: null, paidUntil: new Date(Date.now() - 86_400_000) } });
+    const c = await reload(ctx);
+    expect([c.tenantStatus, c.statusReason]).toEqual(["ACTIVE", null]);
   });
 });

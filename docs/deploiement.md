@@ -62,22 +62,26 @@ DATABASE_URL_OWNER=… npx prisma migrate deploy   # n'exécute que les migratio
 DATABASE_URL_PLATFORM=… SEED_ADMIN_EMAIL=… SEED_ADMIN_PASSWORD=… npx tsx prisma/seed.ts
 ```
 
-Le seed est idempotent : il ne modifie ni les plans existants ni une règle fiscale déjà validée.
+Le seed est idempotent : il crée les formules MENSUELLE, ANNUELLE et A_VIE si elles manquent (sans modifier une formule
+existante), retire de la vente les anciennes offres STARTER, PROFESSIONAL et ENTERPRISE (`active = false`, les
+entreprises qui y sont restent dessus) et ne touche à aucune règle fiscale déjà validée.
 Ne jamais utiliser `migrate dev` ni `migrate reset` en production.
 
 ### Après la première mise en production (phase 2)
 
-1. Se connecter en Super Admin, ouvrir **Profil de la plateforme** et renseigner raison sociale, ICE, IF, RC, adresse,
-   banque et RIB : tant que le RIB manque, aucune facture d'abonnement n'est émise (message explicite).
-2. Vérifier les prix des offres dans **Abonnements**.
+1. Se connecter en Super Admin, ouvrir **Coordonnées de paiement** et saisir les instructions (RIB pour un virement,
+   bénéficiaire Wafacash / Cashplus…) et un contact : elles sont imprimées sur chaque bon pour.
+2. Vérifier les prix et périodicités dans **Formules**.
 
-### Émission mensuelle des factures d'abonnement
+### Bons pour et activation (pas de facturation d'abonnement pour le moment)
 
-- Manuelle : bouton « Émettre les factures dues » dans `/admin/billing`.
-- Automatique (à planifier **avec accord**, par exemple un cron Railway quotidien à 06:00 Africa/Casablanca) :
-  `npm run billing:run` avec `DATABASE_URL_PLATFORM` et les variables SMTP. La commande est idempotente : relancée le
-  même jour, elle n'émet rien de plus (« déjà émise »). Elle affiche le nombre de factures émises, de périodes
-  gratuites et d'erreurs, et sort avec un code non nul s'il y a des erreurs.
+- `/admin/tenants` → **Créer un compte** : formule, essai de 10 jours ou actif tout de suite, bon pour en option ; le
+  lien d'activation affiché est à transmettre au client (il est aussi envoyé par email si SMTP est configuré).
+- `/admin/vouchers` : imprimer un bon pour, **Valider le paiement** (mode et référence) dès réception de l'argent, ou
+  l'annuler. La validation passe le compte en actif et prolonge l'échéance (1 mois ou 1 an, rien pour la formule à vie).
+- La fin d'un essai met le compte en lecture seule automatiquement. La fin d'une période payée ne bloque rien : le
+  compte apparaît « À renouveler » et le Super Admin l'active ou le désactive à la main.
+- Les tables `subscription_invoice` et `subscription_payment` des versions précédentes restent en base (non utilisées).
 
 ## 4. Service web
 

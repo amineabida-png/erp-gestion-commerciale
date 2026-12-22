@@ -1,6 +1,6 @@
 import { platformDb } from "./db";
 import { Prisma } from "@/generated/prisma/client";
-import { DEFAULT_GRACE_DAYS, effectiveTenantStatus, type EffectiveStatus } from "@/platform/tenancy/status";
+import { effectiveTenantStatus, type EffectiveStatus } from "@/platform/tenancy/status";
 
 const TZ = "Africa/Casablanca";
 const Decimal = Prisma.Decimal;
@@ -8,11 +8,14 @@ type Decimal = Prisma.Decimal;
 
 export type PlatformStats = {
   tenantsByStatus: Record<EffectiveStatus, number>;
+  /** Monthly-equivalent revenue HT of the companies effectively ACTIVE (yearly price / 12, lifetime not counted). */
   mrrHt: Decimal;
   activeUsers30d: number;
-  invoicedThisMonthTtc: Decimal;
+  /** Vouchers marked paid during the current month (Casablanca). */
   collectedThisMonth: Decimal;
-  overdueTtc: Decimal;
+  /** Vouchers still waiting for their payment. */
+  pendingVouchers: Decimal;
+  lifetime: { sold: number; max: number | null };
   signupsByMonth: { month: string; count: number }[];
 };
 
@@ -35,36 +38,32 @@ export function signupSeries(rows: { month: string; count: number }[], now: Date
 
 /**
  * Platform dashboard figures as of `now`: only data that existed at `now` is counted, so a date before any data
- * gives zeros. Months are Casablanca calendar months. MRR = HT price of the plans of companies effectively ACTIVE.
+ * gives zeros. Months are Casablanca calendar months.
  */
 export async function getPlatformStats(now: Date): Promise<PlatformStats> {
-  const settings = await platformDb.platformSetting.findUnique({ where: { id: 1 }, select: { graceDays: true } });
-  const graceDays = settings?.graceDays ?? DEFAULT_GRACE_DAYS;
-
-  const tenants = await platformDb.$queryRaw<{ status: EffectiveStatus; trial_ends_at: Date | null; price: Prisma.Decimal; oldest_due: Date | null }[]>`
-    SELECT t.status::text AS status, t.trial_ends_at, p.price_monthly_mad AS price,
-           (SELECT min(i.due_at) FROM subscription_invoice i
-             WHERE i.tenant_id = t.id AND i.kind = 'INVOICE' AND i.status = 'ISSUED' AND i.issued_at <= ${now}) AS oldest_due
+  const tenants = await platformDb.$queryRaw<{ status: EffectiveStatus; trial_ends_at: Date | null; price: Prisma.Decimal; period: string }[]>`
+    SELECT t.status::text AS status, t.trial_ends_at, p.price_mad AS price, p.period::text AS period
     FROM tenant t JOIN plan p ON p.id = t.plan_id
     WHERE t.created_at <= ${now}`;
   const tenantsByStatus: Record<EffectiveStatus, number> = { TRIAL: 0, ACTIVE: 0, READ_ONLY: 0, SUSPENDED: 0 };
   let mrrHt = new Decimal(0);
   for (const t of tenants) {
-    const { status } = effectiveTenantStatus({ status: t.status, trialEndsAt: t.trial_ends_at, oldestUnpaidDueAt: t.oldest_due }, now, graceDays);
+    const { status } = effectiveTenantStatus({ status: t.status, trialEndsAt: t.trial_ends_at }, now);
     tenantsByStatus[status] += 1;
-    if (status === "ACTIVE") mrrHt = mrrHt.plus(t.price);
+    if (status !== "ACTIVE") continue;
+    if (t.period === "MONTH") mrrHt = mrrHt.plus(t.price);
+    else if (t.period === "YEAR") mrrHt = mrrHt.plus(new Decimal(t.price).div(12));
   }
+  mrrHt = mrrHt.toDecimalPlaces(2);
 
-  const [money] = await platformDb.$queryRaw<{ invoiced: Prisma.Decimal | null; collected: Prisma.Decimal | null; overdue: Prisma.Decimal | null; active_users: bigint }[]>`
+  const [money] = await platformDb.$queryRaw<{ collected: Prisma.Decimal | null; pending: Prisma.Decimal | null; lifetime_sold: bigint; lifetime_max: number | null; active_users: bigint }[]>`
     SELECT
-      (SELECT sum(amount_ttc) FROM subscription_invoice
-        WHERE issued_at <= ${now}
-          AND date_trunc('month', issued_at AT TIME ZONE ${TZ}) = date_trunc('month', ${now}::timestamptz AT TIME ZONE ${TZ})) AS invoiced,
-      (SELECT sum(amount) FROM subscription_payment
-        WHERE status = 'VALIDATED' AND decided_at <= ${now}
-          AND date_trunc('month', decided_at AT TIME ZONE ${TZ}) = date_trunc('month', ${now}::timestamptz AT TIME ZONE ${TZ})) AS collected,
-      (SELECT sum(amount_ttc) FROM subscription_invoice
-        WHERE kind = 'INVOICE' AND status = 'ISSUED' AND issued_at <= ${now} AND due_at < ${now}) AS overdue,
+      (SELECT sum(amount_mad) FROM payment_voucher
+        WHERE status = 'PAID' AND paid_at <= ${now}
+          AND date_trunc('month', paid_at AT TIME ZONE ${TZ}) = date_trunc('month', ${now}::timestamptz AT TIME ZONE ${TZ})) AS collected,
+      (SELECT sum(amount_mad) FROM payment_voucher WHERE status = 'PENDING' AND created_at <= ${now}) AS pending,
+      (SELECT count(*) FROM payment_voucher WHERE status = 'PAID' AND period = 'LIFETIME' AND paid_at <= ${now}) AS lifetime_sold,
+      (SELECT max(max_subscriptions) FROM plan WHERE period = 'LIFETIME' AND active) AS lifetime_max,
       (SELECT count(DISTINCT user_id) FROM session
         WHERE updated_at <= ${now} AND updated_at > ${now}::timestamptz - interval '30 days' AND support_grant_id IS NULL) AS active_users`;
 
@@ -78,9 +77,9 @@ export async function getPlatformStats(now: Date): Promise<PlatformStats> {
     tenantsByStatus,
     mrrHt,
     activeUsers30d: Number(money.active_users),
-    invoicedThisMonthTtc: new Decimal(money.invoiced ?? 0),
     collectedThisMonth: new Decimal(money.collected ?? 0),
-    overdueTtc: new Decimal(money.overdue ?? 0),
+    pendingVouchers: new Decimal(money.pending ?? 0),
+    lifetime: { sold: Number(money.lifetime_sold), max: money.lifetime_max },
     signupsByMonth: signupSeries(signups.map((s) => ({ month: s.month, count: Number(s.count) })), now),
   };
 }

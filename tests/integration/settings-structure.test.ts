@@ -16,7 +16,7 @@ const code = (r: { ok: boolean; error?: { code: string } } | { ok: true }) => ("
 async function unlimited(tenantId: string) {
   const plan = await platformDb.plan.upsert({
     where: { code: "TEST_UNLIMITED" }, update: {},
-    create: { code: "TEST_UNLIMITED", name: { fr: "U" }, limits: { maxUsers: null, maxBranches: null, maxWarehouses: null }, modules: [], priceMonthlyMad: "0" },
+    create: { code: "TEST_UNLIMITED", name: { fr: "U" }, limits: { maxUsers: null, maxBranches: null, maxWarehouses: null }, modules: [], priceMad: "0" },
   });
   await platformDb.tenant.update({ where: { id: tenantId }, data: { planId: plan.id } });
 }

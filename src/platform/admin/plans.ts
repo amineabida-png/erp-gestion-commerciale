@@ -19,8 +19,11 @@ const planSchema = z.object({
     ar: z.string().trim().min(2, { message: "errors.required" }).max(60),
     en: z.string().trim().min(2, { message: "errors.required" }).max(60),
   }),
-  priceMonthlyMad: z.string().trim().regex(/^\d{1,9}(\.\d{1,2})?$/, { message: "errors.amount_format" }),
+  priceMad: z.string().trim().regex(/^\d{1,9}(\.\d{1,2})?$/, { message: "errors.amount_format" }),
   limits: z.object({ maxUsers: limit, maxBranches: limit, maxWarehouses: limit }, { message: "errors.limit_format" }),
+  period: z.enum(["MONTH", "YEAR", "LIFETIME"]).default("MONTH"),
+  // Number of companies that can buy this plan (e.g. 15 lifetime seats); empty = no cap.
+  maxSubscriptions: limit.optional().transform((v) => v ?? null),
   modules: z.array(z.string()).refine((ms) => ms.every(isModuleKey), { message: "errors.module_unknown" })
     .refine((ms) => ms.every((k) => (MODULES.find((m) => m.key === k)?.requires ?? []).every((r) => ms.includes(r))), { message: "errors.module_requires" }),
   active: z.coerce.boolean(),
@@ -40,10 +43,10 @@ function parse(raw: unknown): { ok: true; data: PlanInput } | Fail {
   return { ok: false, error: { code: "VALIDATION", messageKey: DEFAULT_MESSAGE.VALIDATION, fieldErrors } };
 }
 
-const toData = (p: PlanInput) => ({ name: p.name, priceMonthlyMad: p.priceMonthlyMad, limits: p.limits satisfies PlanLimits, modules: p.modules, active: p.active });
+const toData = (p: PlanInput) => ({ name: p.name, priceMad: p.priceMad, period: p.period, maxSubscriptions: p.maxSubscriptions, limits: p.limits satisfies PlanLimits, modules: p.modules, active: p.active });
 
 export async function listPlans() {
-  const plans = await platformDb.plan.findMany({ orderBy: { priceMonthlyMad: "asc" }, include: { _count: { select: { tenants: true } } } });
+  const plans = await platformDb.plan.findMany({ orderBy: { priceMad: "asc" }, include: { _count: { select: { tenants: true } } } });
   return plans.map(({ _count, ...p }) => ({ ...p, limits: p.limits as PlanLimits, tenantCount: _count.tenants }));
 }
 

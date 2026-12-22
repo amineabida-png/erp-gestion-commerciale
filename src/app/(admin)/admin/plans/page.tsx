@@ -30,13 +30,13 @@ export default async function PlansPage() {
                 <Tr key={p.id}>
                   <Td dir="ltr" className="font-mono">{p.code}</Td>
                   <Td>{name[locale] ?? name.fr}</Td>
-                  <Td className="text-end tabular-nums">{formatMoney(p.priceMonthlyMad.toString(), locale)}</Td>
+                  <Td className="text-end tabular-nums">{formatMoney(p.priceMad.toString(), locale)}<span className="block text-xs text-muted">{t(`period_${p.period}`)}{p.maxSubscriptions !== null ? ` · ${t("seats", { max: p.maxSubscriptions })}` : ""}</span></Td>
                   <Td className="text-sm">{t("limitsValue", { users: limit(p.limits.maxUsers), branches: limit(p.limits.maxBranches), warehouses: limit(p.limits.maxWarehouses) })}</Td>
                   <Td className="text-sm">{p.modules.length}</Td>
                   <Td className="text-end tabular-nums">{p.tenantCount}</Td>
                   <Td><Badge tone={p.active ? "success" : "neutral"}>{p.active ? t("active") : t("inactive")}</Badge></Td>
                   <Td className="text-end">
-                    <PlanDialog mode="edit" plan={{ code: p.code, name, price: p.priceMonthlyMad.toFixed(2), limits: p.limits, modules: p.modules, active: p.active }} />
+                    <PlanDialog mode="edit" plan={{ code: p.code, name, price: p.priceMad.toFixed(2), period: p.period, maxSubscriptions: p.maxSubscriptions, limits: p.limits, modules: p.modules, active: p.active }} />
                   </Td>
                 </Tr>
               );
