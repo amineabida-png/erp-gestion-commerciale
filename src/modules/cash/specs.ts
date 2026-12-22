@@ -8,6 +8,8 @@ import { isUniqueViolation } from "@/platform/db/errors";
 import { madAmountSchema } from "@/lib/money";
 import { codeSchema, idSchema, optionalText } from "@/modules/settings/shared";
 import type { CashMovementKind } from "@/generated/prisma/client";
+import { casablancaToday } from "@/platform/fiscal/rates";
+import { postCashMovement } from "@/modules/accounting/posting";
 
 /** Movements that bring cash in; every other kind takes cash out. */
 const INFLOWS: readonly CashMovementKind[] = ["PAYMENT_IN", "CASH_IN"];
@@ -110,10 +112,12 @@ export const addMovementSpec: ActionSpec<z.infer<typeof movementInput>, { id: st
     if (!INFLOWS.includes(input.kind) && (await expectedCash(tx, input.sessionId)).lessThan(input.amount)) {
       throw new ActionError("CONFLICT", "errors.cash_insufficient", { amount: ["errors.cash_insufficient"] });
     }
-    return tx.cashMovement.create({
+    const m = await tx.cashMovement.create({
       data: { tenantId: ctx.tenantId, sessionId: input.sessionId, kind: input.kind, amount: input.amount, label: input.label, reference: input.reference ?? null, createdById: memberId(ctx) },
       select: { id: true },
     });
+    await postCashMovement(tx, ctx.tenantId, m.id, casablancaToday());
+    return m;
   },
 };
 

@@ -235,3 +235,80 @@ test("encaissements : caisse, règlement partiel en espèces avec timbre, solde 
   await expect(page.locator("main")).toContainText(/[-−]1,25/);
   await expect(page.getByRole("button", { name: "Ajouter un mouvement" })).toHaveCount(0);
 });
+
+test("stock et comptabilité : stock initial, sortie au BL au coût moyen, écriture de la facture au journal", async ({ page }) => {
+  test.setTimeout(240_000);
+  await setup(page);
+  // Entrepôt et produit stocké
+  await page.goto("/settings/warehouses");
+  await page.getByRole("button", { name: "Nouvel entrepôt" }).first().click();
+  await page.getByRole("dialog").getByRole("textbox", { name: "Code" }).fill("DEP1");
+  await page.getByRole("dialog").getByRole("textbox", { name: "Nom" }).fill("Dépôt central");
+  await page.getByRole("dialog").getByRole("button", { name: "Créer" }).click();
+  await expect(page.getByRole("cell", { name: "Dépôt central" })).toBeVisible();
+  await page.goto("/products/new");
+  await page.getByRole("combobox", { name: "Type" }).selectOption("STOCK");
+  await page.getByRole("textbox", { name: "Référence" }).fill("CIM-35");
+  await page.getByRole("textbox", { name: "Désignation" }).fill("Ciment 35 kg");
+  await page.getByRole("combobox", { name: "Unité" }).selectOption("UNIT");
+  await page.getByRole("combobox", { name: "TVA" }).selectOption("VAT_20");
+  await page.getByRole("textbox", { name: "Prix de vente HT (MAD)" }).fill("80");
+  await page.getByRole("button", { name: "Créer le produit" }).click();
+  await expect(page.getByRole("heading", { name: "Produits" })).toBeVisible();
+
+  // Mise en place du stock : entrepôt suivi, stock initial 10 à 50, réception 10 à 62 → coût moyen 56
+  await page.getByRole("navigation").getByRole("link", { name: "Stock", exact: true }).first().click();
+  await page.getByRole("button", { name: "Démarrer le suivi du stock" }).click();
+  await expect(page.getByText("Suivi du stock démarré.").first()).toBeVisible();
+  for (const [kind, qty, cost] of [["OPENING", "10", "50"], ["RECEIPT", "10", "62"]]) {
+    await page.getByRole("button", { name: "Entrée en stock" }).click();
+    const d = page.getByRole("dialog");
+    await d.getByRole("combobox", { name: "Type" }).selectOption(kind);
+    await d.getByRole("combobox", { name: "Produit" }).selectOption({ label: "CIM-35 — Ciment 35 kg" });
+    await d.getByRole("textbox", { name: "Quantité" }).fill(qty);
+    await d.getByRole("textbox", { name: "Coût unitaire HT" }).fill(cost);
+    await d.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.getByText("Entrée enregistrée.").first()).toBeVisible();
+    await expect(d).toHaveCount(0);
+  }
+  const row = page.getByRole("row", { name: /CIM-35/ });
+  await expect(row).toContainText("20");
+  await expect(row).toContainText("56,00");
+  await expect(row).toContainText("1.120,00");
+
+  // Bon de livraison de 4 : sortie à 56 → 16 en stock pour 896
+  await page.goto("/sales/deliveries/new");
+  await page.getByLabel("Client").selectOption({ label: "Chantier Anfa (CLI-000001)" });
+  await page.getByRole("button", { name: "Ajouter une ligne" }).click();
+  await page.getByLabel("Produit — ligne 1").selectOption({ label: "CIM-35 — Ciment 35 kg" });
+  await page.getByLabel("Quantité — ligne 1").fill("4");
+  await page.getByRole("button", { name: "Enregistrer le brouillon" }).click();
+  await expect(page.getByRole("heading", { name: "Bon de livraison — brouillon" })).toBeVisible();
+  await confirm(page, "Valider");
+  await expect(page.getByRole("heading", { name: /^Bon de livraison BL-/ })).toBeVisible();
+  await page.goto("/inventory");
+  await expect(page.getByRole("row", { name: /CIM-35/ })).toContainText("896,00");
+
+  // Facture du BL → écriture au journal des ventes : 3421 / 7111 / 4455
+  await page.goBack();
+  await page.goto("/sales/deliveries");
+  await page.getByRole("link", { name: /^BL-/ }).first().click();
+  await page.getByRole("button", { name: "Créer la facture" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Créer le brouillon" }).click();
+  await expect(page.getByRole("heading", { name: "Facture — brouillon" })).toBeVisible();
+  await page.getByLabel("Mode de paiement").selectOption("VIREMENT");
+  await page.getByRole("button", { name: "Enregistrer le brouillon" }).click();
+  await expect(page.getByText("Brouillon enregistré").first()).toBeVisible();
+  await confirm(page, "Valider");
+  await expect(page.getByRole("heading", { name: /^Facture FA-/ })).toBeVisible();
+  await page.getByRole("navigation").getByRole("link", { name: "Comptabilité", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Journal comptable" })).toBeVisible();
+  const entry = page.locator("main").getByText(/^VT-\d{4}-00001$/).locator("xpath=ancestor::*[contains(@class,'overflow-x-auto')][1]");
+  await expect(entry).toContainText("Clients");
+  await expect(entry).toContainText("Ventes de marchandises au Maroc");
+  await expect(entry).toContainText("384,00"); // 4 × 80 = 320 HT + 64 TVA
+  await expect(page.locator("main")).not.toContainText(/\b(accounting|inventory|errors)\.[a-zA-Z_]+\b/);
+  await page.getByRole("link", { name: "Voir la balance générale" }).click();
+  await expect(page.getByRole("heading", { name: "Balance générale" })).toBeVisible();
+  await expect(page.locator("tfoot")).toContainText("384,00");
+});

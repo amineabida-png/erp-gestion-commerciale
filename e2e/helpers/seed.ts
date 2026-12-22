@@ -9,15 +9,15 @@ export async function ensureStarterPlan() {
   await client.query(
     `INSERT INTO plan (id, code, name, limits, modules, price_mad, updated_at)
      VALUES (gen_random_uuid(), 'MENSUELLE', '{"fr":"Mensuelle","ar":"شهري","en":"Monthly"}',
-             '{"maxUsers":3,"maxBranches":1,"maxWarehouses":1}', ARRAY['crm','catalog','sales','cash','inventory'], 0, now())
-     ON CONFLICT (code) DO NOTHING`,
+             '{"maxUsers":3,"maxBranches":1,"maxWarehouses":1}', ARRAY['crm','catalog','sales','cash','inventory','accounting'], 0, now())
+     ON CONFLICT (code) DO UPDATE SET modules = EXCLUDED.modules`,
   );
   // Yearly offer used by the voucher journey (990 DH HT, unlimited).
   await client.query(
     `INSERT INTO plan (id, code, name, limits, modules, price_mad, period, updated_at)
      VALUES (gen_random_uuid(), 'E2E_ANNUELLE', '{"fr":"Annuelle E2E","ar":"سنوي","en":"Yearly E2E"}',
-             '{"maxUsers":null,"maxBranches":null,"maxWarehouses":null}', ARRAY['crm','catalog','sales','cash','inventory'], 990, 'YEAR', now())
-     ON CONFLICT (code) DO NOTHING`,
+             '{"maxUsers":null,"maxBranches":null,"maxWarehouses":null}', ARRAY['crm','catalog','sales','cash','inventory','accounting'], 990, 'YEAR', now())
+     ON CONFLICT (code) DO UPDATE SET modules = EXCLUDED.modules`,
   );
   await client.end();
 }

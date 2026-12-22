@@ -40,4 +40,13 @@ describe("migrations de droits ↔ rôles par défaut", () => {
       expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
     }
   });
+
+  it("phase 3 lot D : chaque rôle système reçoit exactement ses droits de stock et de comptabilité", () => {
+    const grants = grantsOf("prisma/migrations/20261226100100_stock_accounting_permissions/migration.sql");
+    const isNew = (p: string) => p.startsWith("inventory.") || p.startsWith("accounting.");
+    for (const role of DEFAULT_ROLES) {
+      const expected = resolveRolePermissions(role).filter(isNew).sort();
+      expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
+    }
+  });
 });

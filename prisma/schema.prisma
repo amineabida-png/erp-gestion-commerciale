@@ -166,6 +166,10 @@ model Tenant {
   cashRegisters      CashRegister[]
   cashSessions       CashSession[]
   cashMovements      CashMovement[]
+  stockLevels        StockLevel[]
+  stockMoves         StockMove[]
+  journalEntries     JournalEntry[]
+  journalLines       JournalLine[]
 
   @@map("tenant")
 }
@@ -447,6 +451,8 @@ model TenantSettings {
   dateFormat         String   @default("dd/MM/yyyy") @map("date_format")
   /// Exception au timbre de 0,25 % sur les espèces (CGI art. 252-I-B, 2e alinéa) ; null = soumise
   cashStampExemption String?  @map("cash_stamp_exemption")
+  /// Entrepôt suivi en stock : les bons de livraison en sortent ; null = stock non encore mis en place
+  stockWarehouseId   String?  @map("stock_warehouse_id") @db.Uuid
   updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
   tenant             Tenant   @relation(fields: [tenantId], references: [id])
 
@@ -1008,4 +1014,116 @@ model CashMovement {
 
   @@index([sessionId])
   @@map("cash_movement")
+}
+
+// ── Phase 3 lot D : stock au coût moyen pondéré après chaque entrée (CGNC, p. 214-215) ──
+
+enum StockMoveKind {
+  OPENING
+  RECEIPT
+  ADJUSTMENT_IN
+  ADJUSTMENT_OUT
+  DELIVERY_OUT
+  DELIVERY_CANCEL
+  RETURN_IN
+}
+
+/// Quantité, coût moyen pondéré et valeur d'un produit dans un entrepôt ; tenu à jour avec chaque mouvement.
+model StockLevel {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  productId   String   @map("product_id") @db.Uuid
+  warehouseId String   @map("warehouse_id") @db.Uuid
+  quantity    Decimal  @default(0) @db.Decimal(14, 3)
+  /// Coût unitaire moyen pondéré, recalculé à chaque entrée
+  unitCost    Decimal  @default(0) @map("unit_cost") @db.Decimal(14, 4)
+  value       Decimal  @default(0) @db.Decimal(14, 2)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, productId, warehouseId])
+  @@map("stock_level")
+}
+
+/// Mouvement de stock (jamais modifié ni supprimé) ; quantité et valeur positives, le sens vient du type.
+model StockMove {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String        @map("tenant_id") @db.Uuid
+  productId       String        @map("product_id") @db.Uuid
+  warehouseId     String        @map("warehouse_id") @db.Uuid
+  date            DateTime      @db.Date
+  kind            StockMoveKind
+  quantity        Decimal       @db.Decimal(14, 3)
+  unitCost        Decimal       @map("unit_cost") @db.Decimal(14, 4)
+  value           Decimal       @db.Decimal(14, 2)
+  quantityAfter   Decimal       @map("quantity_after") @db.Decimal(14, 3)
+  unitCostAfter   Decimal       @map("unit_cost_after") @db.Decimal(14, 4)
+  valueAfter      Decimal       @map("value_after") @db.Decimal(14, 2)
+  salesDocumentId String?       @map("sales_document_id") @db.Uuid
+  reference       String?
+  label           String
+  createdById     String?       @map("created_by_id") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant          Tenant        @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, productId, warehouseId, createdAt])
+  @@index([tenantId, salesDocumentId])
+  @@map("stock_move")
+}
+
+// ── Phase 3 lot D : écritures comptables générées (loi 9-88 art. 1 à 3 ; plan de comptes du CGNC) ──
+
+/// Compte du plan comptable du CGNC (référentiel national, commun à toutes les entreprises).
+model LedgerAccount {
+  code  String        @id
+  label Json
+  lines JournalLine[]
+
+  @@map("ledger_account")
+}
+
+enum JournalCode {
+  VT
+  CA
+  BQ
+  OD
+}
+
+/// Écriture générée par un document (facture, avoir, encaissement, mouvement de caisse) ; immuable, équilibrée en base.
+model JournalEntry {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String        @map("tenant_id") @db.Uuid
+  journal      JournalCode
+  number       String
+  date         DateTime      @db.Date
+  fiscalYearId String        @map("fiscal_year_id") @db.Uuid
+  label        String
+  sourceType   String        @map("source_type")
+  sourceId     String        @map("source_id") @db.Uuid
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant       Tenant        @relation(fields: [tenantId], references: [id])
+  lines        JournalLine[]
+
+  @@unique([tenantId, number])
+  @@unique([tenantId, sourceType, sourceId])
+  @@index([tenantId, journal, date])
+  @@map("journal_entry")
+}
+
+model JournalLine {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String        @map("tenant_id") @db.Uuid
+  entryId     String        @map("entry_id") @db.Uuid
+  position    Int
+  accountCode String        @map("account_code")
+  label       String
+  debit       Decimal       @default(0) @db.Decimal(14, 2)
+  credit      Decimal       @default(0) @db.Decimal(14, 2)
+  customerId  String?       @map("customer_id") @db.Uuid
+  tenant      Tenant        @relation(fields: [tenantId], references: [id])
+  entry       JournalEntry  @relation(fields: [entryId], references: [id])
+  account     LedgerAccount @relation(fields: [accountCode], references: [code])
+
+  @@index([tenantId, accountCode])
+  @@map("journal_line")
 }

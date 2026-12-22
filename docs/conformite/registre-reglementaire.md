@@ -71,7 +71,6 @@ Source officielle à consulter : https://www.tax.gov.ma/ (CGI, notes circulaires
 | Facturation électronique | Aucun décret d'application publié trouvé (sources de septembre 2026) | Surveiller le Bulletin officiel ; connecteur prévu, non implémenté |
 | Délais de paiement (loi 69-21) | Rapport d'aide prévu en phase 3, pas de déclaration automatique | Lire la loi (BO 7204) et la note DGI n° 734 |
 | Retenue à la source TVA (LF 2024) | Champ non vérifié | Étudier avant le module Achats |
-| Plan comptable CGNC | Module Comptabilité ultérieur | Charger depuis une source fiable, validation par un expert-comptable |
 | Protection des données (loi 09-08, CNDP) | Hors référentiel fiscal | Déclaration CNDP et mentions légales à préparer avant la production |
 
 ## Décisions d'implémentation liées
@@ -79,3 +78,38 @@ Source officielle à consulter : https://www.tax.gov.ma/ (CGI, notes circulaires
 - Un tenant = un ICE ; le profil d'entreprise valide ICE (15 chiffres), IF, RC (+ ville), TP, CNSS.
 - Numérotation séquentielle sans trou par type de document, exercice et agence (testé : 100 numérotations concurrentes).
 - Le timbre est calculé au moment de l'encaissement en espèces (lot C) ; la TVA par taux sur le total HT (lot B).
+
+## Stock et comptabilité (phase 3 lot D, lu le 22/12/2026)
+
+Source officielle : *Code général de la normalisation comptable*, tomes I et II, publication du ministère des Finances
+(https://www.finances.gov.ma/Publication/depp/2010/7004_recettes_priv_annee25_11_210.pdf, lien donné par la page
+« Normes adoptées par le CNC » du ministère). Document scanné de 626 pages, lu page par page. Il reproduit la loi
+n° 9-88 relative aux obligations comptables des commerçants (dahir n° 1-92-138 du 25/12/1992, B.O. n° 4183 bis du
+30/12/1992) et le décret n° 2-89-61 du 10/11/1989 (B.O. n° 4023 du 6/12/1989), qui annexe le CGNC.
+
+| Règle | Texte | Implémentation |
+|---|---|---|
+| Partie double | Loi 9-88 art. 1 et 2 : « Toute écriture affecte au moins deux comptes dont l'un est débité et l'autre est crédité d'une somme identique » | Déclencheur différé en base : une écriture a au moins deux lignes et autant de débit que de crédit, sinon la transaction est annulée ; une ligne porte un débit ou un crédit, jamais les deux |
+| Journaux auxiliaires | Loi 9-88 art. 3 : livre-journal et grand-livre détaillés en « journaux auxiliaires » | Journaux VT (ventes), CA (caisse), BQ (banque), OD (réservé) ; numérotation continue par journal et exercice (VT-2026-00001) |
+| Sans blanc ni altération | Loi 9-88 art. 22 | Écritures et lignes jamais modifiées ni supprimées (déclencheurs) ; une annulation d'encaissement passe une contre-passation datée du jour |
+| Évaluation des biens fongibles | Loi 9-88 art. 14 : « soit à leur coût moyen d'acquisition ou de production, soit en considérant que le premier bien sorti est le premier bien entré » | Coût moyen pondéré |
+| Coût moyen pondéré après chaque entrée | CGNC p. 214-215 : « Ce calcul est opéré à chaque nouvelle entrée ; le coût unitaire ainsi déterminé étant utilisé pour valoriser les sorties jusqu'à l'entrée suivante » | Coût = (valeur du stock + valeur entrée) / (quantité + quantité entrée), à 4 décimales ; sorties au coût en vigueur, au centime ; la dernière unité sortie emporte le reste de valeur (stock vide = valeur nulle) ; sortie supérieure au stock refusée |
+
+Comptes utilisés (liste officielle des comptes du CGNC, p. 49 à 80) : 3421 Clients ; 3425 Clients - effets à recevoir ;
+3497 Comptes transitoires ou d'attente - débiteurs ; 4455 Etat, TVA facturée ; 4457 Etat, impôts et taxes à payer ;
+4497 Comptes transitoires ou d'attente - créditeurs ; 5111 Chèques à encaisser ou à l'encaissement ; 5141 Banques
+(soldes débiteurs) ; 5161 Caisses ; 7111 Ventes de marchandises au Maroc ; 7124 Ventes de services produits au Maroc.
+
+| Opération | Écriture générée |
+|---|---|
+| Facture | VT : 3421 au débit (TTC) ; 7111 (produits stockés) et 7124 (services et lignes libres) au crédit (HT) ; 4455 au crédit (TVA) |
+| Avoir | VT : écriture inverse |
+| Encaissement | Espèces → CA : 5161 au débit (montant + timbre), 3421 et 4457 (timbre) au crédit. Chèque → BQ, 5111 ; effet → BQ, 3425 ; virement et carte → BQ, 5141 |
+| Annulation d'encaissement | Contre-passation dans le même journal, datée du jour de l'annulation |
+| Versement en banque | CA : 5141 / 5161 |
+| Apport et dépense de caisse | CA : 5161 / 4497 et 3497 / 5161 — comptes d'attente, à reclasser par le comptable (le compte définitif dépend de la nature de l'opération) |
+| Mouvement de stock | Aucune écriture : inventaire intermittent, la variation de stock (6114) est passée à la clôture |
+
+Choix de l'éditeur, **à valider par un expert-comptable** : lignes libres (sans produit) en 7124 ; timbre encaissé en
+4457 ; effets et chèques au journal de banque ; comptes d'attente pour les apports et dépenses de caisse ; les factures
+et encaissements validés avant cette version n'ont pas d'écriture (pas de reprise automatique).

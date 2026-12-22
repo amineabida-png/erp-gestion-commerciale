@@ -14,8 +14,8 @@ beforeAll(async () => {
 });
 
 describe("modules activables", () => {
-  it("activer un module absent du plan Starter (accounting) est refusé", async () => {
-    const res = await runAction(setTenantModuleSpec, admin.ctx, { key: "accounting", enabled: true });
+  it("activer un module absent du plan Starter (reports) est refusé", async () => {
+    const res = await runAction(setTenantModuleSpec, admin.ctx, { key: "reports", enabled: true });
     expect(res).toEqual({ ok: false, error: { code: "LIMIT_REACHED", messageKey: "errors.moduleNotInPlan" } });
   });
 

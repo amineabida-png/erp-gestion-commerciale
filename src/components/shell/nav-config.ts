@@ -5,7 +5,7 @@ export type NavIcon =
   | "dashboard" | "company" | "branches" | "warehouses" | "fiscalYears" | "sequences"
   | "modules" | "members" | "roles" | "audit" | "taxes" | "support" | "subscription"
   | "customers" | "products" | "categories"
-  | "quotes" | "orders" | "deliveries" | "invoices" | "creditNotes" | "payments" | "cash";
+  | "quotes" | "orders" | "deliveries" | "invoices" | "creditNotes" | "payments" | "cash" | "stock" | "accounting";
 
 export type NavItem = {
   key: NavIcon;
@@ -26,6 +26,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "creditNotes", href: "/sales/credit-notes", section: "main", permission: "sales.credit_notes.view", module: "sales" },
   { key: "payments", href: "/sales/payments", section: "main", permission: "sales.payments.view", module: "sales" },
   { key: "cash", href: "/cash", section: "main", permission: "cash.registers.view", module: "cash" },
+  { key: "stock", href: "/inventory", section: "main", permission: "inventory.stock.view", module: "inventory" },
+  { key: "accounting", href: "/accounting", section: "main", permission: "accounting.entries.view", module: "accounting" },
   { key: "customers", href: "/customers", section: "main", permission: "crm.customers.view", module: "crm" },
   { key: "products", href: "/products", section: "main", permission: "catalog.products.view", module: "catalog" },
   { key: "categories", href: "/products/categories", section: "main", permission: "catalog.categories.view", module: "catalog" },

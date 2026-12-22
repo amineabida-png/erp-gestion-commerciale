@@ -11,6 +11,7 @@ import { madAmountSchema } from "@/lib/money";
 import { idSchema, optionalText } from "@/modules/settings/shared";
 import { expectedCash, lockOpenSession } from "@/modules/cash/specs";
 import { CASH_LIMIT_MAD, cashStamp } from "./stamp";
+import { postPayment, postPaymentCancel } from "@/modules/accounting/posting";
 import type { PaymentMethod } from "@/generated/prisma/client";
 
 export const PAYMENT_METHODS = ["ESPECES", "CHEQUE", "EFFET", "VIREMENT", "CARTE"] as const;
@@ -137,6 +138,7 @@ export const createPaymentSpec: ActionSpec<CreateInput, { id: string; number: st
         data: { tenantId: ctx.tenantId, sessionId, kind: "PAYMENT_IN", amount: new Decimal(input.amount).plus(stampAmount).toFixed(2), label: `${number} — ${customer.name}`, paymentId: p.id, createdById: memberId },
       });
     }
+    await postPayment(tx, ctx.tenantId, p.id);
     const out = { id: p.id, number, stampAmount };
     await recordAudit(tx, ctx, { action: "sales.payment_create", entity: "payment", entityId: p.id, after: { ...out, method: input.method, amount: input.amount, allocations: input.allocations, cashLimitAcknowledged: input.acknowledgeCashLimit } });
     return out;
@@ -161,6 +163,7 @@ export const cancelPaymentSpec: ActionSpec<z.infer<typeof cancelInput>, { id: st
       });
     }
     await tx.payment.update({ where: { id: p.id }, data: { status: "CANCELLED", cancelReason: input.reason, cancelledAt: new Date(), cancelledById: ctx.membershipId || null } });
+    await postPaymentCancel(tx, ctx.tenantId, p.id, casablancaToday());
     await recordAudit(tx, ctx, { action: "sales.payment_cancel", entity: "payment", entityId: p.id, before: { status: "VALIDATED" }, after: { status: "CANCELLED", reason: input.reason } });
     return { id: p.id };
   },

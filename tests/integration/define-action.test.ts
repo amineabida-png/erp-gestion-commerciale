@@ -75,7 +75,7 @@ describe("runAction", () => {
   });
 
   it("module désactivé → MODULE_DISABLED", async () => {
-    const res = await runAction({ ...renameBranch, module: "accounting" }, admin.ctx, { code: "MOD", name: "Module" });
+    const res = await runAction({ ...renameBranch, module: "reports" }, admin.ctx, { code: "MOD", name: "Module" });
     expect(res).toEqual({ ok: false, error: { code: "MODULE_DISABLED", messageKey: "errors.moduleDisabled" } });
   });
 

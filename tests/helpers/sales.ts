@@ -45,3 +45,13 @@ export async function validatedCreditNote(ctx: RequestContext, invoiceId: string
   dataOf(await runAction(salesWorkflow.CREDIT_NOTE.validate, ctx, { id }));
   return id;
 }
+
+/** Validated delivery note of `quantity` units of a product (created directly, without an order). */
+export async function validatedDelivery(ctx: RequestContext, customerId: string, productId: string, quantity: string) {
+  const id = dataOf(await runAction(salesSpecs.DELIVERY.createDraft, ctx, {
+    customerId, date: casablancaToday().toISOString().slice(0, 10),
+    lines: [{ productId, description: "Livraison", unit: "UNIT", quantity, unitPriceHt: "80", discountPercent: "0", vatCode: "VAT_20" }],
+  })).id;
+  const res = await runAction(salesWorkflow.DELIVERY.validate, ctx, { id });
+  return { id, res };
+}

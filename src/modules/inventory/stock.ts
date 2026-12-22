@@ -1,0 +1,91 @@
+import Decimal from "decimal.js";
+import { ActionError } from "@/platform/actions/errors";
+import type { Tx } from "@/platform/db/tenant";
+import { isModuleEnabled } from "@/platform/tenancy/modules";
+import type { StockMoveKind } from "@/generated/prisma/client";
+
+// Weighted average cost after each entry (CGNC, "Méthode du coût moyen pondéré après chaque entrée", p. 214-215):
+// the unit cost is recomputed at each entry ((stock value + entry value) / (stock quantity + entry quantity)) and
+// values every exit until the next entry. Law 9-88 art. 14: fungible goods at weighted average cost or FIFO.
+
+export const ENTRY_KINDS: readonly StockMoveKind[] = ["OPENING", "RECEIPT", "ADJUSTMENT_IN", "DELIVERY_CANCEL", "RETURN_IN"];
+type Ctx = { tenantId: string; membershipId: string };
+
+export type MoveInput = {
+  productId: string; warehouseId: string; kind: StockMoveKind; quantity: Decimal.Value; date: Date; label: string;
+  /** Entries: unit cost given (opening, receipt) or the entry value (cancelled delivery); default: current average cost. */
+  unitCost?: Decimal.Value; value?: Decimal.Value; salesDocumentId?: string | null; reference?: string | null;
+};
+
+/** Applies one move to the product's level (row locked) and records it. Refuses an exit larger than the stock. */
+export async function applyMove(tx: Tx, ctx: Ctx, m: MoveInput) {
+  await tx.stockLevel.upsert({
+    where: { tenantId_productId_warehouseId: { tenantId: ctx.tenantId, productId: m.productId, warehouseId: m.warehouseId } },
+    update: {}, create: { tenantId: ctx.tenantId, productId: m.productId, warehouseId: m.warehouseId },
+  });
+  await tx.$queryRaw`SELECT id FROM stock_level WHERE tenant_id = ${ctx.tenantId}::uuid AND product_id = ${m.productId}::uuid AND warehouse_id = ${m.warehouseId}::uuid FOR UPDATE`;
+  const lv = await tx.stockLevel.findUniqueOrThrow({ where: { tenantId_productId_warehouseId: { tenantId: ctx.tenantId, productId: m.productId, warehouseId: m.warehouseId } } });
+  const qty0 = new Decimal(lv.quantity.toString());
+  const value0 = new Decimal(lv.value.toString());
+  const cost0 = new Decimal(lv.unitCost.toString());
+  const q = new Decimal(m.quantity);
+  let unitCost: Decimal, value: Decimal, qty: Decimal, total: Decimal, cost: Decimal;
+  if (ENTRY_KINDS.includes(m.kind)) {
+    value = m.value !== undefined ? new Decimal(m.value) : q.times(m.unitCost ?? cost0).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+    unitCost = m.unitCost !== undefined ? new Decimal(m.unitCost) : value.dividedBy(q).toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
+    qty = qty0.plus(q);
+    total = value0.plus(value);
+    cost = total.dividedBy(qty).toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
+  } else {
+    if (q.gt(qty0)) throw new ActionError("CONFLICT", "errors.stock_insufficient");
+    unitCost = cost0;
+    // The last unit out takes what is left: the value returns exactly to zero (no rounding residue).
+    value = q.equals(qty0) ? value0 : Decimal.min(q.times(cost0).toDecimalPlaces(2, Decimal.ROUND_HALF_UP), value0);
+    qty = qty0.minus(q);
+    total = value0.minus(value);
+    cost = cost0;
+  }
+  await tx.stockLevel.update({ where: { id: lv.id }, data: { quantity: qty.toFixed(3), value: total.toFixed(2), unitCost: cost.toFixed(4) } });
+  return tx.stockMove.create({
+    data: {
+      tenantId: ctx.tenantId, productId: m.productId, warehouseId: m.warehouseId, date: m.date, kind: m.kind,
+      quantity: q.toFixed(3), unitCost: unitCost.toFixed(4), value: value.toFixed(2),
+      quantityAfter: qty.toFixed(3), unitCostAfter: cost.toFixed(4), valueAfter: total.toFixed(2),
+      salesDocumentId: m.salesDocumentId ?? null, reference: m.reference ?? null, label: m.label.slice(0, 200), createdById: ctx.membershipId || null,
+    },
+    select: { id: true },
+  });
+}
+
+/** Warehouse whose stock is tracked, or null while the company has not set its stock up (or the module is off). */
+export async function trackedWarehouse(tx: Tx, tenantId: string): Promise<string | null> {
+  if (!(await isModuleEnabled(tx, "inventory"))) return null;
+  const s = await tx.tenantSettings.findUnique({ where: { tenantId }, select: { stockWarehouseId: true } });
+  return s?.stockWarehouseId ?? null;
+}
+
+/** Validated delivery note: the stocked products leave the tracked warehouse at the current average cost. */
+export async function stockOutForDelivery(tx: Tx, ctx: Ctx, documentId: string) {
+  const warehouseId = await trackedWarehouse(tx, ctx.tenantId);
+  if (!warehouseId) return;
+  const d = await tx.salesDocument.findUniqueOrThrow({ where: { id: documentId }, include: { lines: { include: { product: { select: { kind: true } } } } } });
+  const byProduct = new Map<string, Decimal>();
+  for (const l of d.lines) {
+    if (l.productId && l.product?.kind === "STOCK") byProduct.set(l.productId, (byProduct.get(l.productId) ?? new Decimal(0)).plus(l.quantity.toString()));
+  }
+  // Stable order: two deliveries of the same products lock the levels in the same order.
+  for (const [productId, quantity] of [...byProduct.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    await applyMove(tx, ctx, { productId, warehouseId, kind: "DELIVERY_OUT", quantity, date: d.date, label: `BL ${d.number}`, salesDocumentId: d.id });
+  }
+}
+
+/** Cancelled delivery note: each exit comes back with the value it left with. */
+export async function stockBackForDelivery(tx: Tx, ctx: Ctx, documentId: string) {
+  const outs = await tx.stockMove.findMany({ where: { salesDocumentId: documentId, kind: "DELIVERY_OUT" }, orderBy: { productId: "asc" } });
+  for (const o of outs) {
+    await applyMove(tx, ctx, {
+      productId: o.productId, warehouseId: o.warehouseId, kind: "DELIVERY_CANCEL", quantity: o.quantity.toString(), value: o.value.toString(),
+      date: o.date, label: `Annulation ${o.label}`, salesDocumentId: documentId,
+    });
+  }
+}
