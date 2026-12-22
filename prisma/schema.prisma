@@ -141,6 +141,10 @@ model Tenant {
   supportGrants     SupportGrant[]
   subscriptionInvoices SubscriptionInvoice[]
   subscriptionPayments SubscriptionPayment[]
+  customers         Customer[]
+  customerContacts  CustomerContact[]
+  productCategories ProductCategory[]
+  products          Product[]
 
   @@map("tenant")
 }
@@ -244,6 +248,7 @@ model Membership {
   role        Role               @relation(fields: [roleId], references: [id])
   branches    MembershipBranch[]
   tenant      Tenant             @relation(fields: [tenantId], references: [id])
+  customers   Customer[]
 
   @@unique([tenantId, userId])
   @@index([userId])
@@ -571,4 +576,105 @@ model SubscriptionPayment {
   @@index([tenantId, createdAt])
   @@index([status])
   @@map("subscription_payment")
+}
+
+enum CustomerKind {
+  COMPANY
+  INDIVIDUAL
+}
+
+/// Client (tiers). L'ICE est unique par entreprise (index partiel en SQL, clients archivés compris).
+model Customer {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String            @map("tenant_id") @db.Uuid
+  code            String
+  kind            CustomerKind
+  name            String
+  tradeName       String?           @map("trade_name")
+  ice             String?
+  ifNumber        String?           @map("if_number")
+  rcNumber        String?           @map("rc_number")
+  rcCity          String?           @map("rc_city")
+  phone           String?
+  email           String?
+  billingAddress  String?           @map("billing_address")
+  billingCity     String?           @map("billing_city")
+  deliveryAddress String?           @map("delivery_address")
+  deliveryCity    String?           @map("delivery_city")
+  paymentTermDays Int               @default(0) @map("payment_term_days")
+  creditLimitMad  Decimal?          @map("credit_limit_mad") @db.Decimal(14, 2)
+  salesRepId      String?           @map("sales_rep_id") @db.Uuid
+  notes           String?
+  active          Boolean           @default(true)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant          Tenant            @relation(fields: [tenantId], references: [id])
+  salesRep        Membership?       @relation(fields: [salesRepId], references: [id])
+  contacts        CustomerContact[]
+
+  @@unique([tenantId, code])
+  @@map("customer")
+}
+
+model CustomerContact {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  customerId String   @map("customer_id") @db.Uuid
+  name       String
+  jobTitle   String?  @map("job_title")
+  phone      String?
+  email      String?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant     Tenant   @relation(fields: [tenantId], references: [id])
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("customer_contact")
+}
+
+model ProductCategory {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  code      String
+  name      String
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  products  Product[]
+
+  @@unique([tenantId, code])
+  @@map("product_category")
+}
+
+enum ProductKind {
+  STOCK
+  SERVICE
+}
+
+/// Produit ou service. vat_code renvoie à un code du référentiel fiscal (tax_rule.code), pas à un taux recopié.
+/// Code-barres unique par entreprise (index partiel en SQL).
+model Product {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String           @map("tenant_id") @db.Uuid
+  kind            ProductKind
+  reference       String
+  name            String
+  description     String?
+  barcode         String?
+  categoryId      String?          @map("category_id") @db.Uuid
+  brand           String?
+  unit            String
+  vatCode         String           @map("vat_code")
+  salePriceHt     Decimal          @map("sale_price_ht") @db.Decimal(14, 2)
+  purchasePriceHt Decimal?         @map("purchase_price_ht") @db.Decimal(14, 2)
+  active          Boolean          @default(true)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant          Tenant           @relation(fields: [tenantId], references: [id])
+  category        ProductCategory? @relation(fields: [categoryId], references: [id])
+
+  @@unique([tenantId, reference])
+  @@map("product")
 }

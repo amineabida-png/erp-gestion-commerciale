@@ -40,6 +40,23 @@ describe("isolation RLS", () => {
     expect(b.name).not.toBe("piraté");
   });
 
+  it("toute table publique ayant une colonne tenant_id a la RLS activée et forcée", async () => {
+    const rows = await platformDb.$queryRaw<{ table_name: string }[]>`
+      SELECT c.table_name FROM information_schema.columns c
+      JOIN pg_class k ON k.relname = c.table_name AND k.relkind = 'r'
+      JOIN pg_namespace n ON n.oid = k.relnamespace AND n.nspname = c.table_schema
+      WHERE c.table_schema = 'public' AND c.column_name = 'tenant_id'
+        AND NOT (k.relrowsecurity AND k.relforcerowsecurity)`;
+    expect(rows.map((r) => r.table_name)).toEqual([]);
+  });
+
+  it("le tenant A ne voit ni les clients ni les produits du tenant B", async () => {
+    await platformDb.customer.create({ data: { tenantId: B.tenant.id, code: "CLI-RLS", kind: "COMPANY", name: "Client B", ice: "001111111000011" } });
+    await platformDb.product.create({ data: { tenantId: B.tenant.id, kind: "SERVICE", reference: "RLS-B", name: "Produit B", unit: "UNIT", vatCode: "VAT_20", salePriceHt: "10" } });
+    const seen = await withTenant(ctxA(), async (tx) => ({ c: await tx.customer.count(), p: await tx.product.count(), cat: await tx.productCategory.count(), ct: await tx.customerContact.count() }));
+    expect(seen).toEqual({ c: 0, p: 0, cat: 0, ct: 0 });
+  });
+
   it("erp_app ne peut pas supprimer de audit_log", async () => {
     await withTenant(ctxA(), (tx) =>
       tx.auditLog.create({ data: { tenantId: A.tenant.id, action: "test", entity: "test" } }),
