@@ -46,7 +46,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader
         title={t("title")}
-        description={t("description")}
+        description={t("pageDescription")}
         actions={canCreate ? <Link href="/products/new" className={buttonClass()}><Plus className="h-4 w-4" aria-hidden />{t("new")}</Link> : null}
       />
       <form className="mb-4 flex flex-wrap gap-2" role="search">
@@ -85,7 +85,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                   <Td>{t(`kind_${p.kind}`)}</Td>
                   <Td>{p.categoryName ?? tc("none")}</Td>
                   <Td>{tu(p.unit)}</Td>
-                  <Td>{vatLabel(p.vatCode)}</Td>
+                  <Td className="whitespace-nowrap">{vatLabel(p.vatCode)}</Td>
                   <Td className="text-end tabular-nums">{formatMoney(p.salePriceHt, locale)}</Td>
                   {canSeeCost ? <Td className="text-end tabular-nums">{p.purchasePriceHt ? formatMoney(p.purchasePriceHt, locale) : tc("none")}</Td> : null}
                   <Td>{p.active ? <Badge tone="success">{t("active")}</Badge> : <Badge>{t("archived")}</Badge>}</Td>

@@ -905,7 +905,8 @@
     "restored": "Product restored.",
     "backToList": "Back to the list",
     "vatUnverified": "to be verified",
-    "details": "Product details"
+    "details": "Product details",
+    "pageDescription": "Catalogue of stocked products and services, with their selling price excluding tax and their VAT."
   },
   "categories": {
     "title": "Categories",

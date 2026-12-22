@@ -905,7 +905,8 @@
     "restored": "Produit restauré.",
     "backToList": "Retour à la liste",
     "vatUnverified": "à vérifier",
-    "details": "Détails du produit"
+    "details": "Détails du produit",
+    "pageDescription": "Catalogue des produits stockés et des services, avec leur prix de vente HT et leur TVA."
   },
   "categories": {
     "title": "Catégories",

@@ -97,6 +97,7 @@ test("produits : catégorie, produit stocké, service, recherche, archivage", as
 
   // Produit stocké
   await page.getByRole("link", { name: "Produits" }).click();
+  await expect(page.getByText("Catalogue des produits stockés et des services")).toBeVisible();
   await page.getByRole("link", { name: "Nouveau produit" }).click();
   await page.getByLabel("Type", { exact: true }).selectOption("STOCK");
   await page.getByLabel("Référence").fill("VIS-4X40");
