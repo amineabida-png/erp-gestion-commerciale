@@ -23,4 +23,12 @@ describe("migrations de droits ↔ rôles par défaut", () => {
       expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
     }
   });
+
+  it("phase 3 lot B : chaque rôle système reçoit exactement ses droits de vente", () => {
+    const grants = grantsOf("prisma/migrations/20261223100100_sales_permissions/migration.sql");
+    for (const role of DEFAULT_ROLES) {
+      const expected = resolveRolePermissions(role).filter((p) => p.startsWith("sales.")).sort();
+      expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
+    }
+  });
 });

@@ -359,7 +359,17 @@
       "users_members": "Utilisateurs",
       "users_roles": "Rôles",
       "audit_logs": "Journal d'audit",
-      "support_grants": "Accès support"
+      "support_grants": "Accès support",
+      "settings_subscription": "Abonnement",
+      "crm_customers": "Clients",
+      "catalog_products": "Produits",
+      "catalog_categories": "Catégories de produits",
+      "catalog_costs": "Prix d'achat (coûts)",
+      "sales_quotes": "Devis",
+      "sales_orders": "Commandes clients",
+      "sales_deliveries": "Bons de livraison",
+      "sales_invoices": "Factures",
+      "sales_credit_notes": "Avoirs"
     },
     "actions": {
       "view": "Consulter",
@@ -367,7 +377,8 @@
       "update": "Modifier",
       "delete": "Supprimer",
       "validate": "Valider",
-      "export": "Exporter"
+      "export": "Exporter",
+      "cancel": "Annuler"
     }
   },
   "audit": {

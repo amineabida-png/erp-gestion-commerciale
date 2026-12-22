@@ -359,7 +359,17 @@
       "users_members": "المستخدمون",
       "users_roles": "الأدوار",
       "audit_logs": "سجل التدقيق",
-      "support_grants": "ولوج الدعم"
+      "support_grants": "ولوج الدعم",
+      "settings_subscription": "الاشتراك",
+      "crm_customers": "العملاء",
+      "catalog_products": "المنتجات",
+      "catalog_categories": "فئات المنتجات",
+      "catalog_costs": "أسعار الشراء (التكاليف)",
+      "sales_quotes": "عروض الأسعار",
+      "sales_orders": "طلبيات العملاء",
+      "sales_deliveries": "وصولات التسليم",
+      "sales_invoices": "الفواتير",
+      "sales_credit_notes": "الإشعارات الدائنة"
     },
     "actions": {
       "view": "اطلاع",
@@ -367,7 +377,8 @@
       "update": "تعديل",
       "delete": "حذف",
       "validate": "مصادقة",
-      "export": "تصدير"
+      "export": "تصدير",
+      "cancel": "إلغاء"
     }
   },
   "audit": {

@@ -359,7 +359,17 @@
       "users_members": "Users",
       "users_roles": "Roles",
       "audit_logs": "Audit log",
-      "support_grants": "Support access"
+      "support_grants": "Support access",
+      "settings_subscription": "Subscription",
+      "crm_customers": "Customers",
+      "catalog_products": "Products",
+      "catalog_categories": "Product categories",
+      "catalog_costs": "Purchase prices (costs)",
+      "sales_quotes": "Quotes",
+      "sales_orders": "Sales orders",
+      "sales_deliveries": "Delivery notes",
+      "sales_invoices": "Invoices",
+      "sales_credit_notes": "Credit notes"
     },
     "actions": {
       "view": "View",
@@ -367,7 +377,8 @@
       "update": "Update",
       "delete": "Delete",
       "validate": "Validate",
-      "export": "Export"
+      "export": "Export",
+      "cancel": "Cancel"
     }
   },
   "audit": {

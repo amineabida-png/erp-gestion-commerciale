@@ -115,36 +115,39 @@ enum TenantStatus {
 }
 
 model Tenant {
-  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name              String
-  slug              String             @unique
-  status            TenantStatus       @default(TRIAL)
-  planId            String             @map("plan_id") @db.Uuid
-  trialEndsAt       DateTime?          @map("trial_ends_at") @db.Timestamptz(6)
+  id                     String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                   String
+  slug                   String                  @unique
+  status                 TenantStatus            @default(TRIAL)
+  planId                 String                  @map("plan_id") @db.Uuid
+  trialEndsAt            DateTime?               @map("trial_ends_at") @db.Timestamptz(6)
   /// End of the paid period (null while on trial).
-  paidUntil         DateTime?          @map("paid_until") @db.Timestamptz(6)
-  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  plan              Plan               @relation(fields: [planId], references: [id])
-  memberships       Membership[]
-  membershipBranchs MembershipBranch[]
-  roles             Role[]
-  rolePermissions   RolePermission[]
-  companyProfiles   CompanyProfile[]
-  branchs           Branch[]
-  warehouses        Warehouse[]
-  fiscalYears       FiscalYear[]
-  documentSequences DocumentSequence[]
-  tenantModules     TenantModule[]
-  tenantSettingss   TenantSettings[]
-  tenantTaxRates    TenantTaxRate[]
-  supportGrants     SupportGrant[]
-  subscriptionInvoices SubscriptionInvoice[]
-  subscriptionPayments SubscriptionPayment[]
-  customers         Customer[]
-  customerContacts  CustomerContact[]
-  productCategories ProductCategory[]
-  products          Product[]
+  paidUntil              DateTime?               @map("paid_until") @db.Timestamptz(6)
+  createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  plan                   Plan                    @relation(fields: [planId], references: [id])
+  memberships            Membership[]
+  membershipBranchs      MembershipBranch[]
+  roles                  Role[]
+  rolePermissions        RolePermission[]
+  companyProfiles        CompanyProfile[]
+  branchs                Branch[]
+  warehouses             Warehouse[]
+  fiscalYears            FiscalYear[]
+  documentSequences      DocumentSequence[]
+  tenantModules          TenantModule[]
+  tenantSettingss        TenantSettings[]
+  tenantTaxRates         TenantTaxRate[]
+  supportGrants          SupportGrant[]
+  subscriptionInvoices   SubscriptionInvoice[]
+  subscriptionPayments   SubscriptionPayment[]
+  customers              Customer[]
+  customerContacts       CustomerContact[]
+  productCategories      ProductCategory[]
+  products               Product[]
+  salesDocuments         SalesDocument[]
+  salesDocumentLines     SalesDocumentLine[]
+  salesDocumentVatTotals SalesDocumentVatTotal[]
 
   @@map("tenant")
 }
@@ -236,19 +239,21 @@ enum MembershipStatus {
 }
 
 model Membership {
-  id          String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId    String             @map("tenant_id") @db.Uuid
-  userId      String             @map("user_id") @db.Uuid
-  roleId      String             @map("role_id") @db.Uuid
-  branchScope BranchScope        @default(ALL) @map("branch_scope")
-  status      MembershipStatus   @default(ACTIVE)
-  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role        Role               @relation(fields: [roleId], references: [id])
-  branches    MembershipBranch[]
-  tenant      Tenant             @relation(fields: [tenantId], references: [id])
-  customers   Customer[]
+  id                      String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId                String             @map("tenant_id") @db.Uuid
+  userId                  String             @map("user_id") @db.Uuid
+  roleId                  String             @map("role_id") @db.Uuid
+  branchScope             BranchScope        @default(ALL) @map("branch_scope")
+  status                  MembershipStatus   @default(ACTIVE)
+  createdAt               DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user                    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role                    Role               @relation(fields: [roleId], references: [id])
+  branches                MembershipBranch[]
+  tenant                  Tenant             @relation(fields: [tenantId], references: [id])
+  customers               Customer[]
+  salesDocumentsCreated   SalesDocument[]    @relation("SalesDocumentCreatedBy")
+  salesDocumentsValidated SalesDocument[]    @relation("SalesDocumentValidatedBy")
 
   @@unique([tenantId, userId])
   @@index([userId])
@@ -611,6 +616,7 @@ model Customer {
   tenant          Tenant            @relation(fields: [tenantId], references: [id])
   salesRep        Membership?       @relation(fields: [salesRepId], references: [id])
   contacts        CustomerContact[]
+  salesDocuments  SalesDocument[]
 
   @@unique([tenantId, code])
   @@map("customer")
@@ -656,25 +662,126 @@ enum ProductKind {
 /// Produit ou service. vat_code renvoie à un code du référentiel fiscal (tax_rule.code), pas à un taux recopié.
 /// Code-barres unique par entreprise (index partiel en SQL).
 model Product {
-  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId        String           @map("tenant_id") @db.Uuid
+  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String              @map("tenant_id") @db.Uuid
   kind            ProductKind
   reference       String
   name            String
   description     String?
   barcode         String?
-  categoryId      String?          @map("category_id") @db.Uuid
+  categoryId      String?             @map("category_id") @db.Uuid
   brand           String?
   unit            String
-  vatCode         String           @map("vat_code")
-  salePriceHt     Decimal          @map("sale_price_ht") @db.Decimal(14, 2)
-  purchasePriceHt Decimal?         @map("purchase_price_ht") @db.Decimal(14, 2)
-  active          Boolean          @default(true)
-  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  tenant          Tenant           @relation(fields: [tenantId], references: [id])
-  category        ProductCategory? @relation(fields: [categoryId], references: [id])
+  vatCode         String              @map("vat_code")
+  salePriceHt     Decimal             @map("sale_price_ht") @db.Decimal(14, 2)
+  purchasePriceHt Decimal?            @map("purchase_price_ht") @db.Decimal(14, 2)
+  active          Boolean             @default(true)
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant          Tenant              @relation(fields: [tenantId], references: [id])
+  category        ProductCategory?    @relation(fields: [categoryId], references: [id])
+  salesLines      SalesDocumentLine[]
 
   @@unique([tenantId, reference])
   @@map("product")
+}
+
+enum SalesDocType {
+  QUOTE
+  SALES_ORDER
+  DELIVERY
+  INVOICE
+  CREDIT_NOTE
+}
+
+enum SalesDocStatus {
+  DRAFT
+  VALIDATED
+  CANCELLED
+}
+
+/// Devis, commande, bon de livraison, facture ou avoir. Immuable une fois validé (déclencheur en base).
+/// Unicité du numéro : index partiel (tenant_id, type, number) WHERE number IS NOT NULL, écrit dans la migration.
+model SalesDocument {
+  id               String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String                  @map("tenant_id") @db.Uuid
+  type             SalesDocType
+  status           SalesDocStatus          @default(DRAFT)
+  number           String?
+  date             DateTime                @db.Date
+  validUntil       DateTime?               @map("valid_until") @db.Date
+  dueDate          DateTime?               @map("due_date") @db.Date
+  customerId       String                  @map("customer_id") @db.Uuid
+  /// Client (raison sociale, ICE, IF, RC, adresse) figé à la validation (CGI art. 145-III-4°)
+  customerSnapshot Json?                   @map("customer_snapshot")
+  /// Profil de l'entreprise (identité, IF, TP, ICE) figé à la validation (CGI art. 145-III-1°, 2° et VIII)
+  sellerSnapshot   Json?                   @map("seller_snapshot")
+  sourceDocumentId String?                 @map("source_document_id") @db.Uuid
+  /// Mode de paiement prévu (CGI art. 145-III-7°)
+  paymentMode      String?                 @map("payment_mode")
+  notes            String?
+  totalHt          Decimal                 @default(0) @map("total_ht") @db.Decimal(14, 2)
+  totalVat         Decimal                 @default(0) @map("total_vat") @db.Decimal(14, 2)
+  totalTtc         Decimal                 @default(0) @map("total_ttc") @db.Decimal(14, 2)
+  createdById      String?                 @map("created_by_id") @db.Uuid
+  validatedById    String?                 @map("validated_by_id") @db.Uuid
+  validatedAt      DateTime?               @map("validated_at") @db.Timestamptz(6)
+  cancelledAt      DateTime?               @map("cancelled_at") @db.Timestamptz(6)
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant           Tenant                  @relation(fields: [tenantId], references: [id])
+  customer         Customer                @relation(fields: [customerId], references: [id])
+  sourceDocument   SalesDocument?          @relation("SalesDocumentSource", fields: [sourceDocumentId], references: [id])
+  derivedDocuments SalesDocument[]         @relation("SalesDocumentSource")
+  createdBy        Membership?             @relation("SalesDocumentCreatedBy", fields: [createdById], references: [id])
+  validatedBy      Membership?             @relation("SalesDocumentValidatedBy", fields: [validatedById], references: [id])
+  lines            SalesDocumentLine[]
+  vatTotals        SalesDocumentVatTotal[]
+
+  @@index([tenantId, type, status])
+  @@index([tenantId, customerId])
+  @@map("sales_document")
+}
+
+model SalesDocumentLine {
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String              @map("tenant_id") @db.Uuid
+  documentId         String              @map("document_id") @db.Uuid
+  position           Int
+  productId          String?             @map("product_id") @db.Uuid
+  description        String
+  unit               String
+  quantity           Decimal             @db.Decimal(14, 3)
+  unitPriceHt        Decimal             @map("unit_price_ht") @db.Decimal(14, 2)
+  discountPercent    Decimal             @default(0) @map("discount_percent") @db.Decimal(5, 2)
+  vatCode            String              @map("vat_code")
+  vatRate            Decimal             @map("vat_rate") @db.Decimal(5, 2)
+  /// Motif d'exonération imprimé à la place de la TVA (CGI art. 145-III-6°)
+  vatExemptionReason String?             @map("vat_exemption_reason")
+  lineHt             Decimal             @map("line_ht") @db.Decimal(14, 2)
+  sourceLineId       String?             @map("source_line_id") @db.Uuid
+  tenant             Tenant              @relation(fields: [tenantId], references: [id])
+  document           SalesDocument       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  product            Product?            @relation(fields: [productId], references: [id])
+  sourceLine         SalesDocumentLine?  @relation("SalesLineSource", fields: [sourceLineId], references: [id])
+  derivedLines       SalesDocumentLine[] @relation("SalesLineSource")
+
+  @@unique([documentId, position])
+  @@index([sourceLineId])
+  @@map("sales_document_line")
+}
+
+model SalesDocumentVatTotal {
+  id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String        @map("tenant_id") @db.Uuid
+  documentId String        @map("document_id") @db.Uuid
+  vatCode    String        @map("vat_code")
+  vatRate    Decimal       @map("vat_rate") @db.Decimal(5, 2)
+  baseHt     Decimal       @map("base_ht") @db.Decimal(14, 2)
+  vatAmount  Decimal       @map("vat_amount") @db.Decimal(14, 2)
+  tenant     Tenant        @relation(fields: [tenantId], references: [id])
+  document   SalesDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, vatCode])
+  @@map("sales_document_vat_total")
 }

@@ -11,7 +11,7 @@ export type ModuleDef = { key: ModuleKey; implemented: boolean; requires?: Modul
 export const MODULES: readonly ModuleDef[] = [
   { key: "crm", implemented: true },
   { key: "catalog", implemented: true },
-  { key: "sales", implemented: false, requires: ["crm", "catalog"] },
+  { key: "sales", implemented: true, requires: ["crm", "catalog"] },
   { key: "purchases", implemented: false, requires: ["catalog"] },
   { key: "inventory", implemented: false, requires: ["catalog"] },
   { key: "cash", implemented: false },
