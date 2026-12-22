@@ -56,6 +56,8 @@ function makeWorkflow(type: SalesDocType) {
         // CGI art. 145-III (1°, 2°, 4°, 6°) and 145-VIII.
         if (!profile?.legalName || !profile.ice || !profile.ifNumber || !profile.tpNumber) throw new ActionError("CONFLICT", "errors.seller_profile_incomplete");
         if (d.customer.kind === "COMPANY" && !d.customer.ice) throw new ActionError("CONFLICT", "errors.customer_ice_required");
+        if (!d.customer.billingAddress?.trim()) throw new ActionError("CONFLICT", "errors.customer_address_required"); // 4°
+        if (type === "INVOICE" && !d.paymentMode) throw new ActionError("CONFLICT", "errors.payment_mode_required"); // 7°
         if (d.lines.some((l) => l.vatRate.isZero() && !l.vatExemptionReason)) throw new ActionError("CONFLICT", "errors.exemption_reason_required");
       }
       // Partial transformations and credit notes: remaining quantities and invoice prices (constraints.ts).
@@ -98,6 +100,10 @@ function makeWorkflow(type: SalesDocType) {
     handler: async ({ ctx, input, tx }) => {
       const d = await lockDocument(tx, type, input.id);
       if (d.status !== "VALIDATED") throw new ActionError("CONFLICT", "errors.document_not_validated");
+      // A document already followed by a validated one stays: cancelling it would free its quantities again
+      // (an invoiced delivery note would let its order be invoiced twice).
+      const derived = await tx.salesDocument.count({ where: { sourceDocumentId: d.id, status: "VALIDATED" } });
+      if (derived > 0) throw new ActionError("CONFLICT", "errors.document_has_derived");
       await tx.salesDocument.update({ where: { id: d.id }, data: { status: "CANCELLED", cancelledAt: new Date() } });
       await recordAudit(tx, ctx, { action: "sales.document.cancelled", entity: "sales_document", entityId: d.id, before: { number: d.number } });
       return { id: d.id };

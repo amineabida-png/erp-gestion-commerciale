@@ -166,7 +166,12 @@
     "quantity_format": "Quantité invalide (3 décimales au plus).",
     "quantity_positive": "La quantité doit être supérieure à 0.",
     "percent_format": "Pourcentage invalide (entre 0 et 100).",
-    "too_many_lines": "200 lignes au plus par document."
+    "too_many_lines": "200 lignes au plus par document.",
+    "document_has_derived": "Ce document a déjà une suite validée (livraison, facture…) : il ne peut plus être annulé.",
+    "customer_must_match_source": "Le client doit être celui du document d'origine.",
+    "source_line_invalid": "Une ligne ne correspond pas au document d'origine.",
+    "payment_mode_required": "Indiquez le mode de paiement : mention obligatoire sur la facture (CGI art. 145-III-7°).",
+    "customer_address_required": "L'adresse de facturation du client est obligatoire sur une facture (CGI art. 145-III-4°)."
   },
   "dashboard": {
     "title": "Tableau de bord",

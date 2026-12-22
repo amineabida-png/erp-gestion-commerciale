@@ -55,7 +55,7 @@ export async function assertCustomer(tx: Tx, customerId: string) {
  */
 export async function writeLines(
   tx: Tx, tenantId: string, documentId: string, date: Date,
-  lines: (LineInput & { sourceLineId?: string | null; vatRate?: string })[],
+  lines: (Omit<LineInput, "sourceLineId"> & { sourceLineId?: string | null; vatRate?: string })[],
   opts: { keepVatRates?: boolean } = {},
 ) {
   const rates = await getApplicableVatRates(tx, date);
@@ -100,7 +100,7 @@ const headerData = (i: DraftInput) => ({
 
 /** Loads a document of the given type (through RLS); NOT_FOUND for another type or another company. */
 export async function loadOwnDocument(tx: Tx, type: SalesDocType, id: string) {
-  const d = await tx.salesDocument.findUnique({ where: { id }, select: { id: true, type: true, status: true, number: true, date: true, customerId: true } });
+  const d = await tx.salesDocument.findUnique({ where: { id }, select: { id: true, type: true, status: true, number: true, date: true, customerId: true, sourceDocumentId: true } });
   if (!d || d.type !== type) throw new ActionError("NOT_FOUND", "errors.notFound");
   return d;
 }
@@ -192,7 +192,8 @@ function makeSpecs(type: SalesDocType) {
         data: { tenantId: ctx.tenantId, type, status: "DRAFT", ...headerData(input), createdById: ctx.membershipId },
         select: { id: true },
       });
-      await writeLines(tx, ctx.tenantId, d.id, input.date, input.lines);
+      // A document entered by hand has no origin: any line link sent by the browser is dropped.
+      await writeLines(tx, ctx.tenantId, d.id, input.date, input.lines.map((l) => ({ ...l, sourceLineId: null })));
       await recordAudit(tx, ctx, { action: "sales.document.draft_created", entity: "sales_document", entityId: d.id, after: { type } });
       return { id: d.id };
     },
@@ -204,19 +205,31 @@ function makeSpecs(type: SalesDocType) {
     input: updateDraftInput as unknown as z.ZodType<DraftInput & { id: string }>,
     handler: async ({ ctx, input, tx }) => {
       const before = await loadDraftForUpdate(tx, type, input.id);
-      await assertCustomer(tx, input.customerId);
+      // A derived document keeps its source's customer; its line links must point into that source (read through RLS).
+      const customerId = before.sourceDocumentId ? before.customerId : input.customerId;
+      await assertCustomer(tx, customerId);
+      let sourceLineIds = new Set<string>();
+      if (before.sourceDocumentId) {
+        const src = await tx.salesDocumentLine.findMany({ where: { documentId: before.sourceDocumentId }, select: { id: true } });
+        sourceLineIds = new Set(src.map((l) => l.id));
+        if (input.lines.some((l) => l.sourceLineId && !sourceLineIds.has(l.sourceLineId))) {
+          throw new ActionError("VALIDATION", "errors.source_line_invalid", { lines: ["errors.source_line_invalid"] });
+        }
+      }
+      const lines = input.lines.map((l) => ({ ...l, sourceLineId: before.sourceDocumentId ? l.sourceLineId ?? null : null }));
+      input = { ...input, customerId };
       await tx.salesDocumentVatTotal.deleteMany({ where: { documentId: input.id } });
       await tx.salesDocumentLine.deleteMany({ where: { documentId: input.id } });
       await tx.salesDocument.update({ where: { id: input.id }, data: headerData(input) });
       if (type === "CREDIT_NOTE") {
         // A credit note keeps the VAT rate of the invoice line it credits, whatever the referential says today.
-        const ids = input.lines.map((l) => l.sourceLineId).filter((x): x is string => !!x);
+        const ids = lines.map((l) => l.sourceLineId).filter((x): x is string => !!x);
         const src = ids.length ? await tx.salesDocumentLine.findMany({ where: { id: { in: ids } }, select: { id: true, vatRate: true } }) : [];
         const rate = new Map(src.map((l) => [l.id, l.vatRate.toFixed(2)]));
         await writeLines(tx, ctx.tenantId, input.id, input.date,
-          input.lines.map((l) => ({ ...l, vatRate: l.sourceLineId ? rate.get(l.sourceLineId) : undefined })), { keepVatRates: true });
+          lines.map((l) => ({ ...l, vatRate: l.sourceLineId ? rate.get(l.sourceLineId) : undefined })), { keepVatRates: true });
       } else {
-        await writeLines(tx, ctx.tenantId, input.id, input.date, input.lines);
+        await writeLines(tx, ctx.tenantId, input.id, input.date, lines);
       }
       await recordAudit(tx, ctx, { action: "sales.document.draft_updated", entity: "sales_document", entityId: input.id, before: { customerId: before.customerId } });
       return { id: input.id };

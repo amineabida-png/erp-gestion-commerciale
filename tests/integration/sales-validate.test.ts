@@ -28,7 +28,7 @@ beforeAll(async () => {
   A = await adminContext();
   await completeProfile(A.tenantId);
   customerA = dataOf(await runAction(createCustomerSpec, A.ctx, { kind: "INDIVIDUAL", name: "Client A", paymentTermDays: "30", billingAddress: "5 rue Atlas", billingCity: "Rabat" })).id;
-  companyCustomer = dataOf(await runAction(createCustomerSpec, A.ctx, { kind: "COMPANY", name: "Société B2B", ice: "001525362000088" })).id;
+  companyCustomer = dataOf(await runAction(createCustomerSpec, A.ctx, { kind: "COMPANY", name: "Société B2B", ice: "001525362000088", billingAddress: "Zone industrielle", billingCity: "Tanger" })).id;
 });
 
 describe("documents de vente : validation", () => {
@@ -128,8 +128,9 @@ describe("documents de vente : validation", () => {
     const order = await newDraft("SALES_ORDER", { lines: [line({ quantity: "5" })] });
     await runAction(salesWorkflow.SALES_ORDER.validate, A.ctx, { id: order });
     const [ol] = dataOf(await runAction(salesSpecs.SALES_ORDER.get, A.ctx, { id: order })).lines;
-    const over = await newDraft("DELIVERY", { lines: [line({ quantity: "6", sourceLineId: ol.id })] });
+    const over = await newDraft("DELIVERY", { lines: [line({ quantity: "6" })] });
     await platformDb.salesDocument.update({ where: { id: over }, data: { sourceDocumentId: order } });
+    await platformDb.salesDocumentLine.updateMany({ where: { documentId: over }, data: { sourceLineId: ol.id } });
     expect(msg(await runAction(salesWorkflow.DELIVERY.validate, A.ctx, { id: over }))).toBe("errors.quantity_exceeds_remaining");
   });
 

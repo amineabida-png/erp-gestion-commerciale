@@ -25,6 +25,8 @@ async function setup(page: Page) {
   await page.goto("/customers/new");
   await page.getByLabel("Type de client").selectOption("INDIVIDUAL");
   await page.getByLabel("Raison sociale ou nom").fill("Chantier Anfa");
+  await page.getByLabel("Adresse de facturation").fill("12 boulevard d'Anfa");
+  await page.getByLabel("Ville de facturation").fill("Casablanca");
   await page.getByRole("button", { name: "Créer le client" }).click();
   await expect(page.getByRole("heading", { name: "Chantier Anfa" })).toBeVisible();
 }
@@ -119,9 +121,45 @@ test("ventes : une facture validée n'a plus de bouton de modification ni d'annu
   await page.getByLabel("Quantité — ligne 1").fill("1,5");
   await page.getByLabel("Prix unitaire HT — ligne 1").fill("400");
   await page.getByRole("button", { name: "Enregistrer le brouillon" }).click();
+  await expect(page.getByRole("heading", { name: "Facture — brouillon" })).toBeVisible();
+  // Sans mode de paiement, la facture n'est pas validée (CGI art. 145-III-7°) et le message s'affiche.
+  await page.getByRole("button", { name: "Valider" }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Valider" }).click();
+  await expect(page.getByText("Indiquez le mode de paiement").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByLabel("Mode de paiement").selectOption("CHEQUE");
+  await page.getByRole("button", { name: "Enregistrer le brouillon" }).click();
+  await expect(page.getByText("Brouillon enregistré").first()).toBeVisible();
   await confirm(page, "Valider");
   await expect(page.getByRole("heading", { name: /^Facture FA-/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Annuler le document" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Supprimer le brouillon" })).toHaveCount(0);
   await expect(totals(page)).toContainText("720,00"); // 1,5 × 400 = 600 HT + 120
+});
+
+test("ventes : un bon de livraison déjà facturé ne peut plus être annulé", async ({ page }) => {
+  test.setTimeout(150_000);
+  await setup(page);
+  await page.goto("/sales/orders/new");
+  await page.getByLabel("Client").selectOption({ label: "Chantier Anfa (CLI-000001)" });
+  await page.getByLabel("Mode de paiement").selectOption("VIREMENT");
+  await page.getByRole("button", { name: "Ajouter une ligne" }).click();
+  await page.getByLabel("Désignation — ligne 1").fill("Sable");
+  await page.getByLabel("Quantité — ligne 1").fill("3");
+  await page.getByLabel("Prix unitaire HT — ligne 1").fill("100");
+  await page.getByRole("button", { name: "Enregistrer le brouillon" }).click();
+  await confirm(page, "Valider");
+  await expect(page.getByRole("heading", { name: /^Commande BC-/ })).toBeVisible();
+  await page.getByRole("button", { name: "Créer un bon de livraison" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Créer le brouillon" }).click();
+  await confirm(page, "Valider");
+  await expect(page.getByRole("heading", { name: /^Bon de livraison BL-/ })).toBeVisible();
+  const deliveryUrl = page.url();
+  await page.getByRole("button", { name: "Créer la facture" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Créer le brouillon" }).click();
+  await confirm(page, "Valider");
+  await expect(page.getByRole("heading", { name: /^Facture FA-/ })).toBeVisible();
+  await page.goto(deliveryUrl);
+  await confirm(page, "Annuler le document");
+  await expect(page.getByText("Ce document a déjà une suite validée").first()).toBeVisible();
 });

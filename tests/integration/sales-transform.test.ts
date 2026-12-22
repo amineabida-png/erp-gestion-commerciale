@@ -22,7 +22,7 @@ let customer: string, product: string;
 type T = keyof typeof salesSpecs;
 
 async function validated(type: T, lines: Record<string, unknown>[]) {
-  const id = dataOf(await runAction(salesSpecs[type].createDraft, A.ctx, { customerId: customer, date: "2026-12-22", lines })).id;
+  const id = dataOf(await runAction(salesSpecs[type].createDraft, A.ctx, { customerId: customer, date: "2026-12-22", paymentMode: "VIREMENT", lines })).id;
   dataOf(await runAction(salesWorkflow[type].validate, A.ctx, { id }));
   return id;
 }
@@ -36,7 +36,7 @@ beforeAll(async () => {
   await ensureFiscalVatRules();
   A = await adminContext();
   await platformDb.companyProfile.update({ where: { tenantId: A.tenantId }, data: { ifNumber: "12345678", tpNumber: "25789654" } });
-  customer = dataOf(await runAction(createCustomerSpec, A.ctx, { kind: "INDIVIDUAL", name: "Chantier Atlas" })).id;
+  customer = dataOf(await runAction(createCustomerSpec, A.ctx, { kind: "INDIVIDUAL", name: "Chantier Atlas", billingAddress: "7 rue Atlas", billingCity: "Casablanca" })).id;
   product = dataOf(await runAction(createProductSpec, A.ctx, { kind: "STOCK", reference: "CIM-35", name: "Ciment 35 kg", unit: "UNIT", vatCode: "VAT_20", salePriceHt: "80" })).id;
 });
 

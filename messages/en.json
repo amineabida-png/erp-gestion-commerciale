@@ -166,7 +166,12 @@
     "quantity_format": "Invalid quantity (at most 3 decimals).",
     "quantity_positive": "The quantity must be greater than 0.",
     "percent_format": "Invalid percentage (0 to 100).",
-    "too_many_lines": "At most 200 lines per document."
+    "too_many_lines": "At most 200 lines per document.",
+    "document_has_derived": "This document already has a validated follow-up (delivery, invoice…): it can no longer be cancelled.",
+    "customer_must_match_source": "The customer must be the one of the source document.",
+    "source_line_invalid": "A line does not match the source document.",
+    "payment_mode_required": "Choose the payment method: mandatory on the invoice (tax code art. 145-III-7°).",
+    "customer_address_required": "The customer's billing address is mandatory on an invoice (tax code art. 145-III-4°)."
   },
   "dashboard": {
     "title": "Dashboard",

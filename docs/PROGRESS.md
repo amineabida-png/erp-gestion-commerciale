@@ -17,6 +17,9 @@ art. 99, 145, 193, 252) : voir `docs/conformite/registre-reglementaire.md`.
 - Transformations devis → commande → livraison(s) / facture(s) → avoir(s), totales ou partielles ; les quantités restantes
   sont recontrôlées à la validation (une facture est plafonnée par la ligne de commande d'origine).
 - Droits : action « annuler » ajoutée ; 5 ressources réparties sur les 12 rôles ; module « Ventes » activé.
+- Relecture finale indépendante : un document déjà suivi d'un document validé ne s'annule plus ; facture depuis une
+  livraison verrouille aussi la commande ; client et liens de lignes d'un document dérivé non modifiables ; facture
+  refusée sans mode de paiement ni adresse du client (art. 145-III-4° et 7°).
 - Écrans fr / ar / en, clair et sombre : listes filtrables, éditeur de lignes avec totaux en direct, fiche avec
   avertissement « taux non validés », fenêtres de transformation.
 
@@ -26,12 +29,12 @@ art. 99, 145, 193, 252) : voir `docs/conformite/registre-reglementaire.md`.
 > erp-saas-maroc@0.1.0 lint          (aucune erreur)
 > erp-saas-maroc@0.1.0 typecheck     (aucune erreur)
 > erp-saas-maroc@0.1.0 test
- Test Files  47 passed (47)
-      Tests  305 passed (305)
+ Test Files  48 passed (48)
+      Tests  312 passed (312)
 > erp-saas-maroc@0.1.0 build
-✓ Compiled successfully in 6.1s
+✓ Compiled successfully in 5.7s
 > erp-saas-maroc@0.1.0 test:e2e
-  25 passed (3.1m)
+  26 passed (3.4m)
 ```
 
 Contrôle d'écart Prisma (schéma ↔ migrations, sur erp_test) : « This is an empty migration ».

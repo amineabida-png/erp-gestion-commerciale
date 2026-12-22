@@ -75,6 +75,16 @@ export async function checkDerivedConstraints(tx: Tx, documentId: string) {
   if (!doc.sourceDocumentId) return;
   const source = await loadSource(tx, doc.sourceDocumentId, true); // serialises sibling validations
   if (!source || source.status !== "VALIDATED") throw new ActionError("CONFLICT", "errors.source_not_validated");
+  if (source.customerId !== doc.customerId) throw new ActionError("CONFLICT", "errors.customer_must_match_source");
+  if (doc.type === "INVOICE" && source.type === "DELIVERY") {
+    // The invoice cap lives on the order: lock the order too, so an invoice made directly from it waits (order after
+    // delivery: the direct path locks only the order, so no lock cycle).
+    const orderLineIds = source.lines.map((l) => l.sourceLineId).filter((x): x is string => !!x);
+    const orders = orderLineIds.length
+      ? await tx.salesDocumentLine.findMany({ where: { id: { in: orderLineIds } }, select: { documentId: true }, distinct: ["documentId"] })
+      : [];
+    for (const id of orders.map((o) => o.documentId).sort()) await tx.$queryRaw`SELECT id FROM sales_document WHERE id = ${id}::uuid FOR UPDATE`;
+  }
   const remaining = await remainingQuantities(tx, source.type, toSourceLines(source.lines), doc.type, doc.id);
   const asked = new Map<string, Decimal>();
   for (const l of doc.lines) {
