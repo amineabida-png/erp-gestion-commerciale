@@ -23,7 +23,7 @@ test("clients : création société, recherche, fiche, contact, archivage", asyn
   test.setTimeout(120_000);
   await signupCompany(page, newOwner());
 
-  await page.getByRole("link", { name: "Clients" }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Clients", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Clients" })).toBeVisible();
   await page.getByRole("link", { name: "Nouveau client" }).click();
 

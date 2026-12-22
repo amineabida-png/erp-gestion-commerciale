@@ -311,4 +311,32 @@ test("stock et comptabilité : stock initial, sortie au BL au coût moyen, écri
   await page.getByRole("link", { name: "Voir la balance générale" }).click();
   await expect(page.getByRole("heading", { name: "Balance générale" })).toBeVisible();
   await expect(page.locator("tfoot")).toContainText("384,00");
+
+  // PDF de la facture : feuille A4 en français puis en arabe (RTL), mentions de l'art. 145-III
+  await page.goto("/sales/invoices");
+  await page.getByRole("link", { name: /^FA-/ }).first().click();
+  const pdfHref = await page.getByRole("link", { name: "PDF FR" }).getAttribute("href");
+  expect(pdfHref).toMatch(/^\/print\/sales\/invoices\/[0-9a-f-]{36}\?lang=fr$/);
+  await page.goto(pdfHref!);
+  const sheet = page.locator("main.sheet");
+  await expect(sheet).toHaveAttribute("dir", "ltr");
+  for (const text of ["Facture", "ICE", "Chantier Anfa", "Ciment 35 kg", "TVA 20 % sur", "384,00", "Virement"]) await expect(sheet).toContainText(text);
+  await expect(sheet).toContainText(/FA-\d{4}-\d+/);
+  await page.getByRole("link", { name: "العربية" }).click();
+  await expect(sheet).toHaveAttribute("dir", "rtl");
+  await expect(sheet).toHaveAttribute("lang", "ar");
+  for (const text of ["فاتورة", "العميل", "Ciment 35 kg"]) await expect(sheet).toContainText(text);
+  await expect(page.locator("body")).not.toContainText(/\b(print|sales|units)\.[a-zA-Z_]+\b/);
+  const pdf = await page.pdf({ format: "A4" });
+  expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  await page.screenshot({ path: "test-results/facture-ar.png", fullPage: true });
+
+  // Tableau de bord calculé sur ces opérations : CA HT 320, reste dû 384, stock valorisé 896
+  await page.goto("/");
+  const figures = page.getByRole("region", { name: "Chiffres clés" });
+  await expect(figures).toContainText("Chiffre d'affaires du mois");
+  await expect(figures).toContainText("320,00");
+  await expect(figures).toContainText("384,00");
+  await expect(figures).toContainText("896,00");
+  await expect(page.getByRole("heading", { name: "Chiffre d'affaires par mois" })).toBeVisible();
 });

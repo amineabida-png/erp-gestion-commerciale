@@ -16,6 +16,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Select } from "@/components/ui/form-field";
 import { Button, buttonClass } from "@/components/ui/button";
 import { DocumentEditor } from "./document-editor";
+import { PdfLinks } from "@/components/ui/pdf-links";
 import { DocumentActions } from "./document-actions";
 import { InvoicePayments } from "./invoice-payments";
 
@@ -140,6 +141,7 @@ export async function SalesDetailPage({ type, id }: { type: SalesDocType; id: st
         <Badge tone={tone(d.status)}>{t(`status_${d.status}`)}</Badge>
         {src ? <Link href={`${base(src.type)}/${src.id}`} className="text-sm text-accent hover:underline">{t("openSource")}</Link> : null}
         <Link href={base(type)} className="text-sm text-accent hover:underline">{t("backToList")}</Link>
+        {!editable ? <PdfLinks href={`/print/sales/${SALES_DOC_CONFIG[type].slug}/${d.id}`} /> : null}
       </div>
       {d.usesUnverifiedRate ? (
         <p className="mb-4 flex items-start gap-2 rounded-md border border-warning/40 bg-warning-subtle p-3 text-sm text-warning" role="note">

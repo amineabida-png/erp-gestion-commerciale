@@ -12,6 +12,7 @@ import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { PrintButton } from "@/components/ui/print-button";
 import { CancelPayment } from "./cancel-payment";
+import { PdfLinks } from "@/components/ui/pdf-links";
 
 export default async function PaymentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -26,7 +27,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
       <div className="print:hidden">
         <PageHeader
           title={`${t("receipt")} ${p.number}`}
-          actions={<div className="flex gap-2"><PrintButton label={t("print")} />{canCancel ? <CancelPayment id={p.id} number={p.number} /> : null}</div>}
+          actions={<div className="flex flex-wrap items-center gap-2"><PdfLinks href={`/print/payments/${p.id}`} /><PrintButton label={t("print")} />{canCancel ? <CancelPayment id={p.id} number={p.number} /> : null}</div>}
         />
         <p className="mb-4 flex flex-wrap gap-3 text-sm">
           <Badge tone={p.status === "VALIDATED" ? "success" : "danger"}>{t(`status_${p.status}`)}</Badge>

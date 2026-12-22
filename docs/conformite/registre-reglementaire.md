@@ -113,3 +113,11 @@ Comptes utilisés (liste officielle des comptes du CGNC, p. 49 à 80) : 3421 Cli
 Choix de l'éditeur, **à valider par un expert-comptable** : lignes libres (sans produit) en 7124 ; timbre encaissé en
 4457 ; effets et chèques au journal de banque ; comptes d'attente pour les apports et dépenses de caisse ; les factures
 et encaissements validés avant cette version n'ont pas d'écriture (pas de reprise automatique).
+
+## Documents imprimés (phase 3 lot E)
+
+Les feuilles imprimables reprennent les mentions de l'art. 145-III du CGI déjà contrôlées à la validation (lot B) :
+identité, ICE, IF, RC (et ville), TP et CNSS du vendeur figés à la validation ; nom, adresse et ICE du client ; numéro
+et date ; désignation, quantité, prix unitaire HT, remise et taux de TVA par ligne ; total HT, TVA par taux, total TTC ;
+mode de paiement et échéance ; motif d'exonération éventuel. Un brouillon porte la mention « sans valeur » et aucun
+numéro. Les chiffres restent en chiffres latins dans la version arabe, comme sur les documents commerciaux marocains.
