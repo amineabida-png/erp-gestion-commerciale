@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { runAction } from "@/platform/actions/define-action";
 import { disableMemberSpec, inviteMemberSpec, updateMemberRoleSpec } from "@/modules/users/members/specs";
 import { createRoleSpec, deleteRoleSpec, updateRolePermissionsSpec } from "@/modules/users/roles/specs";
@@ -69,10 +69,30 @@ describe("invitations", () => {
     await runAction(inviteMemberSpec, A.ctx, { email: user.email, roleId: await roleId(A.tenantId, "external_accountant"), branchScope: "ALL" });
     const token = tokenFromMail(user.email);
     expect((await getInvitation(token))?.needsPassword).toBe(false);
-    await acceptInvitation(token, {});
+    // A password-protected account joins only when its owner is signed in.
+    await expect(acceptInvitation(token, {})).rejects.toThrow(/LOGIN_REQUIRED/);
+    await acceptInvitation(token, {}, { sessionUserId: user.id });
     expect(await platformDb.membership.count({ where: { userId: user.id, status: "ACTIVE" } })).toBe(2);
     const after = await platformDb.account.findFirstOrThrow({ where: { userId: user.id } });
     expect(after.password).toBe(before.password);
+  });
+
+  it("sans email configuré, l'invitation renvoie le lien à transmettre ; avec email, elle ne le renvoie pas", async () => {
+    const withMail = await runAction(inviteMemberSpec, A.ctx, { email: `m-${crypto.randomUUID().slice(0, 8)}@test.ma`, roleId: await roleId(A.tenantId, "cashier"), branchScope: "ALL" });
+    expect(withMail.ok && withMail.data.inviteUrl).toBeNull();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SMTP_URL", "");
+    try {
+      const email = `nomail-${crypto.randomUUID().slice(0, 8)}@test.ma`;
+      const res = await runAction(inviteMemberSpec, A.ctx, { email, roleId: await roleId(A.tenantId, "cashier"), branchScope: "ALL" });
+      expect(res.ok).toBe(true);
+      const url = res.ok ? res.data.inviteUrl : null;
+      expect(url).toMatch(/\/invitation\//);
+      expect(lastMailTo(email)).toBeNull();
+      expect(await getInvitation(decodeURIComponent(url!.split("/invitation/")[1]))).toMatchObject({ email, needsPassword: true });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("inviter un membre déjà présent → CONFLICT", async () => {

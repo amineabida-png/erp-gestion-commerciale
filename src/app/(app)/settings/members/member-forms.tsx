@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { UserPlus } from "lucide-react";
+import { Copy, UserPlus } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ActionForm } from "@/components/ui/action-form";
@@ -18,19 +18,25 @@ export function MemberDialog({ mode, roles, branches, member }: { mode: "invite"
   const tc = useTranslations("common");
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState<"ALL" | "LIST">(member?.branchScope ?? "ALL");
+  const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   return (
     <Dialog
-      open={open} onOpenChange={setOpen}
+      open={open} onOpenChange={(o) => { setOpen(o); if (!o) setInviteUrl(null); }}
       title={mode === "invite" ? t("invite") : `${t("changeRole")} — ${member?.name}`}
       trigger={mode === "invite" ? <Button><UserPlus className="h-4 w-4" aria-hidden />{t("invite")}</Button> : <Button variant="secondary" size="sm">{t("changeRole")}</Button>}
     >
+      {inviteUrl ? <InviteLink url={inviteUrl} /> : (
       <ActionForm
         action={mode === "invite" ? inviteMemberAction : updateMemberRoleAction}
         submitLabel={mode === "invite" ? t("invite") : tc("save")}
         successMessage={mode === "invite" ? t("invited") : tc("saved")}
         arrays={["branchIds"]}
         transform={(o) => ({ ...o, branchScope: scope, branchIds: scope === "ALL" ? [] : o.branchIds, ...(mode === "edit" ? { membershipId: member!.membershipId } : {}) })}
-        onSuccess={() => setOpen(false)}
+        onSuccess={(data) => {
+          const url = (data as { inviteUrl?: string | null }).inviteUrl ?? null;
+          if (url) setInviteUrl(url);
+          else setOpen(false);
+        }}
       >
         {(errors) => (
           <>
@@ -60,7 +66,26 @@ export function MemberDialog({ mode, roles, branches, member }: { mode: "invite"
           </>
         )}
       </ActionForm>
+      )}
     </Dialog>
+  );
+}
+
+/** Shown when no email is configured: the inviter passes the link on (message, WhatsApp…). */
+function InviteLink({ url }: { url: string }) {
+  const t = useTranslations("members");
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="space-y-3">
+      <p className="text-sm">{t("inviteLinkHelp")}</p>
+      <Input readOnly value={url} dir="ltr" aria-label={t("inviteLinkLabel")} onFocus={(e) => e.currentTarget.select()} />
+      <Button
+        variant="secondary"
+        onClick={async () => { await navigator.clipboard.writeText(url); setCopied(true); }}
+      >
+        <Copy className="h-4 w-4" aria-hidden />{copied ? t("inviteLinkCopied") : t("inviteLinkCopy")}
+      </Button>
+    </div>
   );
 }
 
@@ -72,10 +97,17 @@ export function DisableMemberButton({ membershipId, name }: { membershipId: stri
 export function ReinviteButton({ email, roleId, branchScope, branchIds, disabled }: { email: string; roleId: string; branchScope: "ALL" | "LIST"; branchIds: string[]; disabled: boolean }) {
   const t = useTranslations("members");
   const label = disabled ? t("reinvite") : t("resend");
+  const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   return (
-    <ConfirmAction
-      label={label} title={label} message={t("reinviteConfirm", { email })} confirmLabel={label}
-      action={inviteMemberAction} payload={{ email, roleId, branchScope, branchIds }} successMessage={t("invited")}
-    />
+    <>
+      <ConfirmAction
+        label={label} title={label} message={t("reinviteConfirm", { email })} confirmLabel={label}
+        action={inviteMemberAction} payload={{ email, roleId, branchScope, branchIds }} successMessage={t("invited")}
+        onSuccess={(data) => setInviteUrl(data.inviteUrl)}
+      />
+      <Dialog open={!!inviteUrl} onOpenChange={(o) => { if (!o) setInviteUrl(null); }} title={label}>
+        {inviteUrl ? <InviteLink url={inviteUrl} /> : null}
+      </Dialog>
+    </>
   );
 }

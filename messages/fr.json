@@ -63,7 +63,10 @@
     "invitationAccept": "Accepter l'invitation",
     "invitationAccepted": "Invitation acceptée. Vous pouvez vous connecter.",
     "invitationInvalid": "Cette invitation est invalide, déjà utilisée ou expirée.",
-    "adminSpace": "Espace Super Admin"
+    "adminSpace": "Espace Super Admin",
+    "forgotUnavailable": "La réinitialisation par email n'est pas disponible. Demandez à l'administrateur de votre entreprise de vous renvoyer une invitation, ou contactez le support.",
+    "invitationLoginFirst": "Un compte existe déjà pour {email}. Connectez-vous avec ce compte : vous reviendrez ensuite sur cette invitation.",
+    "invitationLoginRequired": "Connectez-vous avec le compte invité pour accepter cette invitation."
   },
   "errors": {
     "required": "Ce champ est obligatoire.",
@@ -361,7 +364,11 @@
     "you": "(vous)",
     "resend": "Renvoyer l'invitation",
     "reinvite": "Réinviter",
-    "reinviteConfirm": "Envoyer un nouveau lien d'invitation à {email} ? L'ancien lien ne fonctionnera plus."
+    "reinviteConfirm": "Envoyer un nouveau lien d'invitation à {email} ? L'ancien lien ne fonctionnera plus.",
+    "inviteLinkHelp": "Aucun email n'est configuré : transmettez vous-même ce lien à la personne invitée (message, WhatsApp…). Il est valable 7 jours et ne sert qu'une fois.",
+    "inviteLinkLabel": "Lien d'invitation",
+    "inviteLinkCopy": "Copier le lien",
+    "inviteLinkCopied": "Lien copié"
   },
   "roles": {
     "title": "Rôles et droits",

@@ -10,10 +10,10 @@ import { toast } from "./toast";
 
 /** A button that opens an in-app confirmation dialog, then runs a server action. */
 export function ConfirmAction<O>({
-  label, title, message, confirmLabel, action, payload, successMessage, variant = "secondary", size = "sm",
+  label, title, message, confirmLabel, action, payload, successMessage, onSuccess, variant = "secondary", size = "sm",
 }: {
   label: string; title: string; message: string; confirmLabel?: string;
-  action: (raw: unknown) => Promise<ActionResult<O>>; payload: unknown; successMessage: string;
+  action: (raw: unknown) => Promise<ActionResult<O>>; payload: unknown; successMessage: string; onSuccess?: (data: O) => void;
   variant?: ButtonProps["variant"]; size?: ButtonProps["size"];
 }) {
   const t = useTranslations();
@@ -43,6 +43,7 @@ export function ConfirmAction<O>({
             if (!res.ok) return setError(t.has(res.error.messageKey) ? t(res.error.messageKey) : t("errors.generic"));
             setOpen(false);
             toast.success(successMessage);
+            onSuccess?.(res.data);
             router.refresh();
           }}
         >

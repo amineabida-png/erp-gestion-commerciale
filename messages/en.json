@@ -63,7 +63,10 @@
     "invitationAccept": "Accept invitation",
     "invitationAccepted": "Invitation accepted. You can now sign in.",
     "invitationInvalid": "This invitation is invalid, already used or expired.",
-    "adminSpace": "Super Admin space"
+    "adminSpace": "Super Admin space",
+    "forgotUnavailable": "Password reset by email is not available. Ask your company administrator to send you a new invitation, or contact support.",
+    "invitationLoginFirst": "An account already exists for {email}. Sign in with it: you will then come back to this invitation.",
+    "invitationLoginRequired": "Sign in with the invited account to accept this invitation."
   },
   "errors": {
     "required": "This field is required.",
@@ -361,7 +364,11 @@
     "you": "(you)",
     "resend": "Resend invitation",
     "reinvite": "Re-invite",
-    "reinviteConfirm": "Send a new invitation link to {email}? The old link will stop working."
+    "reinviteConfirm": "Send a new invitation link to {email}? The old link will stop working.",
+    "inviteLinkHelp": "No email is configured: pass this link on to the invited person yourself (message, WhatsApp…). It is valid for 7 days and works once.",
+    "inviteLinkLabel": "Invitation link",
+    "inviteLinkCopy": "Copy link",
+    "inviteLinkCopied": "Link copied"
   },
   "roles": {
     "title": "Roles & permissions",
