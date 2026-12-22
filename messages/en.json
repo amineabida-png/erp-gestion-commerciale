@@ -134,7 +134,11 @@
     "invoice_not_payable": "This invoice is no longer payable (paid or cancelled).",
     "payment_already_decided": "This payment was already validated or rejected.",
     "plan_limits_exceeded": "The company exceeds this plan's limits: nothing was changed.",
-    "open_invoice_blocks_trial": "A subscription invoice is awaiting payment: cancel it with a credit note first (Billing page), then extend the trial."
+    "open_invoice_blocks_trial": "A subscription invoice is awaiting payment: cancel it with a credit note first (Billing page), then extend the trial.",
+    "ice_required": "ICE is required for a company.",
+    "ice_taken": "Another customer already uses this ICE (archived customers included).",
+    "payment_term_range": "Payment term: whole number of days between 0 and 365.",
+    "customer_code_format": "2 to 20 characters: letters, digits, - or _."
   },
   "dashboard": {
     "title": "Dashboard",

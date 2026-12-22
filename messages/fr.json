@@ -134,7 +134,11 @@
     "invoice_not_payable": "Cette facture n'est plus à régler (payée ou annulée).",
     "payment_already_decided": "Ce paiement a déjà été validé ou refusé.",
     "plan_limits_exceeded": "L'entreprise dépasse les limites de cet abonnement : rien n'a été modifié.",
-    "open_invoice_blocks_trial": "Une facture d'abonnement est en attente de paiement : annulez-la d'abord par un avoir (page Facturation), puis prolongez l'essai."
+    "open_invoice_blocks_trial": "Une facture d'abonnement est en attente de paiement : annulez-la d'abord par un avoir (page Facturation), puis prolongez l'essai.",
+    "ice_required": "L'ICE est obligatoire pour une société.",
+    "ice_taken": "Un client utilise déjà cet ICE (vérifiez aussi les clients archivés).",
+    "payment_term_range": "Délai de paiement : nombre entier de jours entre 0 et 365.",
+    "customer_code_format": "Code de 2 à 20 caractères : lettres, chiffres, - ou _."
   },
   "dashboard": {
     "title": "Tableau de bord",
