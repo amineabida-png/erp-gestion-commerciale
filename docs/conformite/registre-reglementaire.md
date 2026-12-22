@@ -1,12 +1,40 @@
 # Registre réglementaire — Maroc
 
-Dernière mise à jour : 2026-12-21 (fin de la phase 1).
+Dernière mise à jour : 2026-12-22 (lecture des textes officiels avant le lot B de la phase 3).
 
 > **Aucune règle n'est validée à ce jour.** Les règles ci-dessous sont saisies avec le statut `UNVERIFIED`
 > à partir de **sources secondaires**, faute d'avoir pu consulter automatiquement les textes officiels
 > (le portail de la DGI ne renvoie pas le contenu du CGI aux outils). L'application affiche
 > « Taux non validés par un expert — à vérifier » tant qu'une règle utilisée n'est pas validée.
 > **Un expert-comptable marocain doit valider ce référentiel avant toute mise en production.**
+
+## Lecture des textes officiels — 22/12/2026
+
+Textes lus en entier dans leur version officielle publiée par la DGI (téléchargés le 22/12/2026, texte extrait du PDF) :
+- **CGI 2026** (version française) : https://tax.gov.ma/wps/wcm/connect/08712531-1e81-4e28-a38b-2bd9edf8e09e/CGI+2026+FR.pdf
+- **Note circulaire n° 737** (mesures fiscales de la loi de finances n° 50-25 pour 2026, 27/02/2026) :
+  https://www.tax.gov.ma/wps/wcm/connect/e48c5c9d-ae80-4b30-a1b3-80af7ec09be1/NC+737+LF+2026.pdf
+
+Ce qui est **confirmé par le texte** (les règles restent `UNVERIFIED` dans l'application tant que l'expert-comptable ne
+les a pas validées dans l'espace Super Admin, ce que ce relevé lui permet de faire avec la source officielle) :
+
+| Règle | Texte officiel | Ce que dit le texte | Effet sur le référentiel |
+|---|---|---|---|
+| Taux de TVA | CGI 2026 art. 99 (rédaction LF 2024 n° 55-23, art. 6) | « Le taux de la TVA est fixé à : A.- 20 % ; B.- 10 % » (1° avec droit à déduction, 2° sans droit à déduction pour les prestations listées) ; art. 98 et 100 abrogés | `VAT_20` et `VAT_10` conformes ; **les taux de 7 % et 14 % n'existent plus** en 2026 |
+| Exonérations | CGI 2026 art. 145-III-6° ; art. 91, 92, 94 | Sur la facture, la mention de la taxe « est remplacée par l'indication de l'exonération ou du régime suspensif » | `VAT_EXEMPT` conforme ; la facture doit afficher le motif d'exonération |
+| Nouveauté 2026 | NC 737 § III-1 | Pâtes alimentaires courtes non cuites et non farcies exonérées (art. 91-I-A-1°) ; les autres restent à 10 % | Concerne le choix du taux par produit, pas le référentiel |
+| Mentions de la facture | CGI 2026 art. 145-III | Factures pré-numérotées d'une série continue ou éditées par un système informatique selon une série continue, avec : 1° identité du vendeur ; 2° IF et numéro de taxe professionnelle ; 3° date de l'opération ; 4° nom ou raison sociale, adresse **et ICE** du client ; 5° prix, quantité et nature ; 6° montant de TVA distinct (ou mention de l'exonération) ; 7° **références et mode de paiement** ; 8° autres mentions légales | Mentions saisies conformes ; le mode de paiement doit figurer sur la facture |
+| ICE du vendeur | CGI 2026 art. 145-VIII | ICE sur les factures et documents en tenant lieu | Conforme |
+| Ticket de caisse | CGI 2026 art. 145-III, dernier alinéa | Vente à des particuliers : le ticket peut tenir lieu de facture (date, vendeur, désignation, quantité, prix, TVA le cas échéant) | Pour la phase point de vente |
+| Conservation | CGI 2026 art. 145-VI-1° | Doubles des factures conservés dix ans | Aucune suppression de document validé |
+| Système de facturation | CGI 2026 art. 145-IX | Système informatique de facturation répondant aux critères techniques fixés par l'administration ; modalités fixées par voie réglementaire | **Aucun texte réglementaire lu** : connecteur non implémenté, à surveiller |
+| Timbre sur les espèces | CGI 2026 art. 252-I-B | 0,25 % sur les quittances au pied des factures, tickets de caisse, reçus « réglés en espèce » ; ne s'applique pas aux non-commerçants, aux professionnels hors résultat net réel, aux stations-service (carburant) ni aux débitants de tabac | `STAMP_CASH` 0,25 % conforme ; prévoir l'exception par entreprise (lot C) |
+| Règlement en espèces ≥ 20 000 DH | CGI 2026 art. 193 | Amende de 6 % pour le vendeur si une transaction ≥ 20 000 DH entre professionnels est réglée autrement que par chèque barré, effet, carte, virement, dépôt, procédé électronique ou compensation | Avertissement bloquant à prévoir au lot C (encaissement en espèces) |
+| Adresse électronique | NC 737 § VII ; CGI art. 145-X | Tout contribuable doit détenir une adresse électronique de son choix | Sans effet sur les documents |
+
+Toujours **non vérifié sur texte officiel** : loi 69-21 sur les délais de paiement (mentions éventuelles sur la facture,
+pénalités de retard) et plan comptable CGNC. Ils seront lus avant les lots qui les utilisent ; en attendant, le lot B
+n'affiche aucune pénalité de retard et ne génère aucune écriture comptable.
 
 ## Processus de validation
 
@@ -39,7 +67,7 @@ Source officielle à consulter : https://www.tax.gov.ma/ (CGI, notes circulaires
 
 | Sujet | Raison | Action |
 |---|---|---|
-| TVA 7 % et 14 % | Contestés par les sources secondaires (supprimés ou fusionnés selon la convergence 2024-2026) | Ajouter seulement après lecture du CGI 2026, avec les dates d'effet exactes |
+| TVA 7 % et 14 % | **Supprimés** : le CGI 2026 (art. 99) ne prévoit que 20 % et 10 % | Ne pas ajouter |
 | Facturation électronique | Aucun décret d'application publié trouvé (sources de septembre 2026) | Surveiller le Bulletin officiel ; connecteur prévu, non implémenté |
 | Délais de paiement (loi 69-21) | Rapport d'aide prévu en phase 3, pas de déclaration automatique | Lire la loi (BO 7204) et la note DGI n° 734 |
 | Retenue à la source TVA (LF 2024) | Champ non vérifié | Étudier avant le module Achats |
