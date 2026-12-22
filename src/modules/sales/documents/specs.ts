@@ -1,9 +1,9 @@
-import type { z } from "zod";
+import { z } from "zod";
 import type { ActionSpec } from "@/platform/actions/define-action";
 import { ActionError } from "@/platform/actions/errors";
 import { recordAudit } from "@/platform/audit/audit";
 import type { Tx } from "@/platform/db/tenant";
-import { getApplicableVatRates, type ApplicableRate } from "@/platform/fiscal/rates";
+import { casablancaToday, getApplicableVatRates, type ApplicableRate } from "@/platform/fiscal/rates";
 import type { Permission } from "@/platform/permissions/catalog";
 import { escapeLike } from "@/lib/search";
 import { idSchema } from "@/modules/settings/shared";
@@ -30,6 +30,12 @@ export type SalesDocDetail = SalesDocRow & {
   vatTotals: { vatCode: string; vatRate: string; baseHt: string; vatAmount: string }[];
   /** true when a VAT rule used by a line is not validated by a chartered accountant yet. */
   usesUnverifiedRate: boolean;
+};
+
+export type EditorOptions = {
+  customers: { id: string; code: string; name: string }[];
+  products: { id: string; reference: string; name: string; unit: string; salePriceHt: string; vatCode: string }[];
+  vatRates: { code: string; label: Record<string, string>; ratePercent: string; status: string }[];
 };
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
@@ -230,7 +236,23 @@ function makeSpecs(type: SalesDocType) {
     },
   };
 
-  return { list, get, createDraft, updateDraft, deleteDraft };
+  // Choices for the editor, readable by whoever may create this document type (no catalog.costs: no purchase price).
+  const options: ActionSpec<Record<string, never>, EditorOptions> = {
+    permission: perm(type, "create"),
+    module: "sales",
+    input: z.object({}) as unknown as z.ZodType<Record<string, never>>,
+    handler: async ({ tx }) => {
+      const customers = await tx.customer.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, code: true, name: true }, take: 5000 });
+      const products = await tx.product.findMany({
+        where: { active: true }, orderBy: { name: "asc" }, take: 5000,
+        select: { id: true, reference: true, name: true, unit: true, salePriceHt: true, vatCode: true },
+      });
+      const vatRates = (await getApplicableVatRates(tx, casablancaToday())).map((r) => ({ code: r.code, label: r.label, ratePercent: r.ratePercent, status: r.status }));
+      return { customers, products: products.map((p) => ({ ...p, salePriceHt: p.salePriceHt.toFixed(2) })), vatRates };
+    },
+  };
+
+  return { list, get, createDraft, updateDraft, deleteDraft, options };
 }
 
 export const salesSpecs = Object.fromEntries(SALES_DOC_TYPES.map((t) => [t, makeSpecs(t)])) as Record<SalesDocType, ReturnType<typeof makeSpecs>>;

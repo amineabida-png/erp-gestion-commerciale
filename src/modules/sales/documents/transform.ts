@@ -62,3 +62,33 @@ function makeTransform(target: SalesDocType): ActionSpec<TransformInput, { id: s
 }
 
 export const salesTransform = Object.fromEntries(SALES_DOC_TYPES.filter((t) => t !== "QUOTE").map((t) => [t, makeTransform(t)])) as Record<Exclude<SalesDocType, "QUOTE">, ActionSpec<TransformInput, { id: string }>>;
+
+export type RemainingView = {
+  targets: SalesDocType[];
+  lines: { id: string; position: number; description: string; unit: string; quantity: string; remaining: Partial<Record<SalesDocType, string>> }[];
+};
+
+function makeRemaining(source: SalesDocType): ActionSpec<{ id: string }, RemainingView> {
+  return {
+    permission: salesPermission(source, "view"),
+    module: "sales",
+    input: z.object({ id: z.uuid() }) as unknown as z.ZodType<{ id: string }>,
+    handler: async ({ input, tx }) => {
+      const doc = await loadSource(tx, input.id);
+      if (!doc || doc.type !== source) throw new ActionError("NOT_FOUND", "errors.notFound");
+      const targets = [...TRANSFORMS[source]];
+      const sl = toSourceLines(doc.lines);
+      const per = new Map<SalesDocType, Map<string, Decimal>>();
+      for (const t of targets) per.set(t, await remainingQuantities(tx, source, sl, t));
+      return {
+        targets,
+        lines: doc.lines.map((l) => ({
+          id: l.id, position: l.position, description: l.description, unit: l.unit, quantity: l.quantity.toString(),
+          remaining: Object.fromEntries(targets.map((t) => [t, per.get(t)!.get(l.id)!.toString()])),
+        })),
+      };
+    },
+  };
+}
+
+export const salesRemaining = Object.fromEntries((["QUOTE", "SALES_ORDER", "DELIVERY", "INVOICE"] as const).map((t) => [t, makeRemaining(t)])) as Record<"QUOTE" | "SALES_ORDER" | "DELIVERY" | "INVOICE", ActionSpec<{ id: string }, RemainingView>>;

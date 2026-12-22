@@ -33,7 +33,7 @@ describe("navigation", () => {
   });
 
   it("l'admin voit tous les écrans quand les modules sont activés", () => {
-    const keys = buildNav(perms("admin"), new Set(["crm", "catalog"])).flatMap((s) => s.items.map((i) => i.key));
+    const keys = buildNav(perms("admin"), new Set(["crm", "catalog", "sales"])).flatMap((s) => s.items.map((i) => i.key));
     expect(keys).toEqual(NAV_ITEMS.map((i) => i.key));
   });
 
@@ -53,4 +53,15 @@ describe("navigation", () => {
     const sections = buildNav(new Set(), new Set());
     expect(sections.every((s) => s.items.length > 0)).toBe(true);
   });
+
+  it("ventes : chaque métier voit ses documents ; rien sans le module", () => {
+    const keys = (role: string, mods = ["crm", "catalog", "sales"]) => buildNav(perms(role), new Set(mods)).flatMap((s) => s.items.map((i) => i.key));
+    expect(keys("sales_rep")).toEqual(expect.arrayContaining(["quotes", "orders", "deliveries", "invoices"]));
+    expect(keys("sales_rep")).not.toContain("creditNotes");
+    expect(keys("stock_manager")).toEqual(expect.arrayContaining(["orders", "deliveries"]));
+    expect(keys("stock_manager")).not.toContain("invoices");
+    expect(keys("accountant")).toContain("creditNotes");
+    expect(keys("admin", ["crm", "catalog"])).not.toContain("invoices");
+  });
 });
+

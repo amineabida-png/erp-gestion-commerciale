@@ -5,7 +5,7 @@ import { createCustomerSpec } from "@/modules/crm/customers/specs";
 import { createProductSpec, updateProductSpec } from "@/modules/catalog/products/specs";
 import { salesSpecs } from "@/modules/sales/documents/specs";
 import { salesWorkflow } from "@/modules/sales/documents/validate";
-import { salesTransform } from "@/modules/sales/documents/transform";
+import { salesRemaining, salesTransform } from "@/modules/sales/documents/transform";
 import { adminContext, memberContext } from "../helpers/context";
 import { ensureFiscalVatRules } from "../helpers/fixtures";
 
@@ -143,5 +143,24 @@ describe("documents de vente : transformations", () => {
     const acc = await memberContext(A.tenantId, "external_accountant");
     const inv = await validated("INVOICE", [orderLine()]);
     expect(code(await runAction(salesTransform.CREDIT_NOTE, acc.ctx, { sourceId: inv }))).toBe("FORBIDDEN");
+  });
+});
+
+describe("documents de vente : lectures pour les écrans", () => {
+  it("quantités restantes par ligne pour chaque cible permise", async () => {
+    const o = await validated("SALES_ORDER", [orderLine()]);
+    const [ol] = await linesOf("SALES_ORDER", o);
+    await validate("DELIVERY", dataOf(await transform("DELIVERY", o, [{ sourceLineId: ol.id, quantity: "4" }])).id);
+    const r = dataOf(await runAction(salesRemaining.SALES_ORDER, A.ctx, { id: o }));
+    expect(r.targets).toEqual(["DELIVERY", "INVOICE"]);
+    expect(r.lines[0]).toMatchObject({ id: ol.id, description: "Ciment 35 kg", quantity: "10", remaining: { DELIVERY: "6", INVOICE: "10" } });
+  });
+
+  it("listes de choix de l'éditeur : clients et produits actifs, taux en vigueur, jamais le prix d'achat", async () => {
+    const opts = dataOf(await runAction(salesSpecs.INVOICE.options, A.ctx, {}));
+    expect(opts.customers.map((c) => c.id)).toContain(customer);
+    expect(opts.products.find((p) => p.id === product)).toMatchObject({ reference: "CIM-35", salePriceHt: "80.00", vatCode: "VAT_20", unit: "UNIT" });
+    expect(opts.vatRates.map((v) => v.code)).toEqual(expect.arrayContaining(["VAT_20", "VAT_10", "VAT_EXEMPT"]));
+    expect(JSON.stringify(opts)).not.toMatch(/purchase/i);
   });
 });
