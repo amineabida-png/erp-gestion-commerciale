@@ -17,7 +17,7 @@ const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
 /**
  * Creates a single-use token for a membership; only its hash is stored.
- * Returns the link when it could not be emailed (no email configured): the inviter passes it on.
+ * Returns the link and whether it was emailed; when it was not (no email configured), the inviter passes it on.
  */
 export async function issueInvitation(tx: Tx, args: { tenantId: string; membershipId: string; email: string; companyName: string }) {
   const secret = randomBytes(32).toString("base64url");
@@ -37,7 +37,7 @@ export async function issueInvitation(tx: Tx, args: { tenantId: string; membersh
     text: `Vous êtes invité(e) à rejoindre ${args.companyName}. Ouvrez ce lien (valable ${INVITATION_DAYS} jours) : ${url}`,
     html: `<p>Vous êtes invité(e) à rejoindre <strong>${escapeHtml(args.companyName)}</strong>.</p><p><a href="${url}">Accepter l'invitation</a> (lien valable ${INVITATION_DAYS} jours)</p>`,
   });
-  return sent ? null : url;
+  return { url, emailed: sent };
 }
 
 function escapeHtml(s: string) {

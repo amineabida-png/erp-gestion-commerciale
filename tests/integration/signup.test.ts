@@ -15,8 +15,9 @@ describe("createTenantWithOwner", () => {
 
     const tenant = await platformDb.tenant.findUniqueOrThrow({ where: { id: tenantId }, include: { plan: true } });
     expect(tenant.status).toBe("TRIAL");
-    expect(tenant.plan.code).toBe("STARTER");
-    expect(tenant.trialEndsAt!.getTime()).toBeGreaterThan(Date.now() + 29 * 86_400_000);
+    expect(tenant.plan.code).toBe("MENSUELLE");
+    expect(tenant.trialEndsAt!.getTime()).toBeGreaterThan(Date.now() + 9 * 86_400_000); // essai de 10 jours
+    expect(tenant.trialEndsAt!.getTime()).toBeLessThanOrEqual(Date.now() + 10 * 86_400_000);
 
     const profile = await platformDb.companyProfile.findUniqueOrThrow({ where: { tenantId } });
     expect(profile.ice).toBe("001525362000088");

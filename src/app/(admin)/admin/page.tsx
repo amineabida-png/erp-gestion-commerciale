@@ -34,9 +34,9 @@ export default async function AdminHome() {
         <h2 id="stats-title" className="sr-only">{ts("title")}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Tile label={ts("mrr")} value={money(s.mrrHt)} hint={ts("mrrHint")} />
-          <Tile label={ts("invoiced")} value={money(s.invoicedThisMonthTtc)} hint={ts("thisMonth")} />
           <Tile label={ts("collected")} value={money(s.collectedThisMonth)} hint={ts("collectedHint")} />
-          <Tile label={ts("overdue")} value={money(s.overdueTtc)} hint={ts("overdueHint")} />
+          <Tile label={ts("pending")} value={money(s.pendingVouchers)} hint={ts("pendingHint")} />
+          <Tile label={ts("lifetime")} value={s.lifetime.max === null ? String(s.lifetime.sold) : `${s.lifetime.sold} / ${s.lifetime.max}`} hint={ts("lifetimeHint")} />
         </div>
         <div className="mt-4 grid gap-4 lg:grid-cols-3">
           <Card>

@@ -5,12 +5,12 @@ import { useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ActionForm } from "@/components/ui/action-form";
-import { Checkbox, FormField, Input } from "@/components/ui/form-field";
+import { Checkbox, FormField, Input, Select } from "@/components/ui/form-field";
 import { createPlanAction, updatePlanAction } from "@/platform/admin/actions";
 import { MODULES } from "@/platform/tenancy/modules";
 
 type Plan = {
-  code: string; name: Record<string, string>; price: string;
+  code: string; name: Record<string, string>; price: string; period: string; maxSubscriptions: number | null;
   limits: { maxUsers: number | null; maxBranches: number | null; maxWarehouses: number | null }; modules: string[]; active: boolean;
 };
 const LIMITS = ["maxUsers", "maxBranches", "maxWarehouses"] as const;
@@ -32,7 +32,7 @@ export function PlanDialog({ mode, plan }: { mode: "create" | "edit"; plan?: Pla
         transform={(o) => ({
           code: mode === "edit" ? plan?.code : o.code,
           name: { fr: o.name_fr, ar: o.name_ar, en: o.name_en },
-          priceMonthlyMad: o.priceMonthlyMad,
+          priceMad: o.priceMad, period: o.period, maxSubscriptions: o.maxSubscriptions,
           limits: { maxUsers: o.maxUsers, maxBranches: o.maxBranches, maxWarehouses: o.maxWarehouses },
           modules: o.modules, active: o.active,
         })}
@@ -49,9 +49,21 @@ export function PlanDialog({ mode, plan }: { mode: "create" | "edit"; plan?: Pla
                 </FormField>
               ))}
             </div>
-            <FormField id="priceMonthlyMad" label={t("priceHt")} help={t("priceHelp")} errors={errors.priceMonthlyMad} required>
-              {(p) => <Input {...p} name="priceMonthlyMad" inputMode="decimal" dir="ltr" defaultValue={plan?.price ?? "0.00"} />}
-            </FormField>
+            <div className="grid gap-4 md:grid-cols-3">
+              <FormField id="priceMad" label={t("priceHt")} help={t("priceHelp")} errors={errors.priceMad} required>
+                {(p) => <Input {...p} name="priceMad" inputMode="decimal" dir="ltr" defaultValue={plan?.price ?? "0.00"} />}
+              </FormField>
+              <FormField id="period" label={t("period")} errors={errors.period} required>
+                {(p) => (
+                  <Select {...p} name="period" defaultValue={plan?.period ?? "MONTH"}>
+                    {(["MONTH", "YEAR", "LIFETIME"] as const).map((k) => <option key={k} value={k}>{t(`period_${k}`)}</option>)}
+                  </Select>
+                )}
+              </FormField>
+              <FormField id="maxSubscriptions" label={t("maxSubscriptions")} help={t("maxSubscriptionsHelp")} errors={errors.maxSubscriptions}>
+                {(p) => <Input {...p} name="maxSubscriptions" type="number" min={1} dir="ltr" defaultValue={str(plan?.maxSubscriptions)} />}
+              </FormField>
+            </div>
             <fieldset className="grid gap-4 md:grid-cols-3">
               <legend className="mb-2 text-sm font-medium">{t("limits")} <span className="font-normal text-muted">— {t("limitsHelp")}</span></legend>
               {LIMITS.map((k) => (

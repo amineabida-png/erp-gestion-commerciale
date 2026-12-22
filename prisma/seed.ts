@@ -11,36 +11,24 @@ const url = process.env.DATABASE_URL_PLATFORM;
 if (!url) throw new Error("DATABASE_URL_PLATFORM manquant");
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }, { schema: dbSchemaFromEnv(process.env.DATABASE_SCHEMA) }) });
 
+// The owner's three offers (22/12/2026): unlimited, same modules, prices HT in MAD.
+const ALL_MODULES = ["crm", "catalog", "sales", "cash", "inventory", "purchases", "expenses", "accounting", "reports", "documents", "sales_team", "pos"];
+const UNLIMITED = { maxUsers: null, maxBranches: null, maxWarehouses: null };
 const PLANS = [
-  {
-    code: "STARTER",
-    name: { fr: "Starter", ar: "Starter", en: "Starter" },
-    limits: { maxUsers: 3, maxBranches: 1, maxWarehouses: 1 },
-    modules: ["crm", "catalog", "sales", "cash", "inventory"],
-    priceMonthlyMad: "0",
-  },
-  {
-    code: "PROFESSIONAL",
-    name: { fr: "Professional", ar: "Professional", en: "Professional" },
-    limits: { maxUsers: 15, maxBranches: 5, maxWarehouses: 5 },
-    modules: ["crm", "catalog", "sales", "cash", "inventory", "purchases", "expenses", "accounting", "reports", "documents", "sales_team"],
-    priceMonthlyMad: "0",
-  },
-  {
-    code: "ENTERPRISE",
-    name: { fr: "Enterprise", ar: "Enterprise", en: "Enterprise" },
-    limits: { maxUsers: null, maxBranches: null, maxWarehouses: null },
-    modules: ["crm", "catalog", "sales", "cash", "inventory", "purchases", "expenses", "accounting", "reports", "documents", "sales_team", "pos"],
-    priceMonthlyMad: "0",
-  },
+  { code: "MENSUELLE", name: { fr: "Mensuelle", ar: "شهري", en: "Monthly" }, limits: UNLIMITED, modules: ALL_MODULES, priceMad: "99", period: "MONTH" as const, maxSubscriptions: null },
+  { code: "ANNUELLE", name: { fr: "Annuelle", ar: "سنوي", en: "Yearly" }, limits: UNLIMITED, modules: ALL_MODULES, priceMad: "990", period: "YEAR" as const, maxSubscriptions: null },
+  { code: "A_VIE", name: { fr: "À vie", ar: "مدى الحياة", en: "Lifetime" }, limits: UNLIMITED, modules: ALL_MODULES, priceMad: "3990", period: "LIFETIME" as const, maxSubscriptions: 15 },
 ];
+/** Offers of the first version, kept (companies may still point to them) but no longer offered. */
+const RETIRED_PLANS = ["STARTER", "PROFESSIONAL", "ENTERPRISE"];
 
 async function main() {
   for (const p of PLANS) {
     // Existing plans are left untouched: prices/limits are managed by the Super Admin.
     await db.plan.upsert({ where: { code: p.code }, update: {}, create: p });
   }
-  console.log(`Plans : ${PLANS.map((p) => p.code).join(", ")}`);
+  await db.plan.updateMany({ where: { code: { in: RETIRED_PLANS } }, data: { active: false } });
+  console.log(`Plans : ${PLANS.map((p) => p.code).join(", ")} (retirées : ${RETIRED_PLANS.join(", ")})`);
 
   // Fiscal rules: inserted once, never overwritten (a validated rule must not be reset to UNVERIFIED).
   const date = (s: string) => new Date(`${s}T00:00:00Z`);

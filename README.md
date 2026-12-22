@@ -47,11 +47,15 @@ Pour générer un secret : `node -e "console.log(require('crypto').randomBytes(2
 - `/products` et `/products/categories` : catalogue des produits et services, catégories — module « Catalogue ».
 - `/sales/quotes`, `/sales/orders`, `/sales/deliveries`, `/sales/invoices`, `/sales/credit-notes` : devis, commandes,
   bons de livraison, factures et avoirs (brouillon, validation numérotée, transformations partielles) — module « Ventes ».
-- `/settings/subscription` : abonnement de l'entreprise (factures, paiements, déclaration d'un virement ou d'un chèque).
-- `/admin` : espace Super Admin — tableau de bord, entreprises, facturation, profil de la plateforme, abonnements,
-  référentiel fiscal, sessions support — réservé aux comptes de `platform_admin`.
+- `/settings/subscription` : formule de l'entreprise, échéance, bons pour à payer et instructions de paiement.
+- `/admin` : espace Super Admin — tableau de bord, entreprises (création de compte, activation et désactivation
+  manuelles), bons pour, coordonnées de paiement, formules, référentiel fiscal, sessions support — réservé aux comptes
+  de `platform_admin`.
 
-`npm run billing:run` émet les factures d'abonnement dues (même traitement que le bouton de `/admin/billing`).
+Formules (HT, toutes illimitées avec les mêmes modules) : Mensuelle 99 DH, Annuelle 990 DH, À vie 3 990 DH (15 places).
+Essai gratuit de 10 jours. Pas de facture d'abonnement pour le moment : le Super Admin émet un « bon pour » (raison
+« ERP GESTION COMMERCIALE MAROC », nom du client, montant) et valide le paiement reçu (virement, Wafacash, Cashplus ou
+autre), ce qui active le compte pour 1 mois, 1 an ou à vie.
 
 ## Tests
 

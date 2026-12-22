@@ -209,6 +209,21 @@ Contrôle d'écart Prisma (schéma ↔ migrations, sur erp_test) : « This is an
 - **Mineurs reportés** de la relecture finale : voir la liste dans le rapport de fin de phase 1.
 - Rien n'est poussé sur GitHub ni déployé sur Railway ; la base PostgreSQL existante n'a pas été consultée.
 
+### Offres et bons pour (22/12/2026)
+
+Décision du propriétaire : trois formules HT illimitées avec les mêmes modules (Mensuelle 99 DH, Annuelle 990 DH, À vie
+3 990 DH pour les 15 premiers clients), essai de 10 jours, **aucune facturation d'abonnement pour le moment**.
+
+- Facturation d'abonnement retirée du code (émission, paiements déclarés, avoirs, page `/admin/billing`, `billing:run`) ;
+  ses tables restent en base. Les coordonnées de la plateforme se réduisent aux instructions de paiement et au contact.
+- Bons pour (`payment_voucher`, numéro `BP-AAAA-NNNNN`, RLS : l'entreprise ne lit que les siens) : création, page
+  imprimable, validation (virement, Wafacash, Cashplus, autre) qui active le compte, annulation. Les places « à vie »
+  sont comptées à la validation, sous verrou (deux validations simultanées de la dernière place : une seule passe).
+- Création de compte par le Super Admin (lien d'activation), activation et désactivation manuelles tracées, alertes
+  « essai terminé » et « à renouveler », tableau de bord sur les bons (encaissé du mois, en attente, places vendues).
+- Formules : périodicité (mois, an, à vie) et nombre de places modifiables dans `/admin/plans`.
+- Vérifications : lint, typage, 303 tests sur 303, compilation, e2e 26 sur 26, écart Prisma vide.
+
 ### Reste à faire — prochains plans
 
 1. ~~Phase 2 — Super Admin~~ : faite (voir ci-dessus).

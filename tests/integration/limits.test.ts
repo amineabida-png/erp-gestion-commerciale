@@ -63,7 +63,7 @@ describe("limites du plan", () => {
     const t = await adminContext();
     await expect(withTenant(t.ctx, (tx) => assertWithinLimit(tx, t.tenantId, "maxBranches"))).resolves.toBeUndefined();
     const unlimited = await platformDb.plan.create({
-      data: { code: `UNL-${t.tenantId.slice(0, 6)}`, name: { fr: "U" }, limits: { maxUsers: null, maxBranches: null, maxWarehouses: null }, modules: [], priceMonthlyMad: "0" },
+      data: { code: `UNL-${t.tenantId.slice(0, 6)}`, name: { fr: "U" }, limits: { maxUsers: null, maxBranches: null, maxWarehouses: null }, modules: [], priceMad: "0" },
     });
     await platformDb.tenant.update({ where: { id: t.tenantId }, data: { planId: unlimited.id } });
     for (let i = 0; i < 3; i++) await platformDb.branch.create({ data: { tenantId: t.tenantId, code: `U${i}`, name: `U${i}` } });
@@ -87,7 +87,7 @@ describe("limites sous concurrence", () => {
     const { runAction } = await import("@/platform/actions/define-action");
     const { inviteMemberSpec } = await import("@/modules/users/members/specs");
     const { platformDb } = await import("@/platform/admin/db");
-    const { tenantId, ctx } = await adminContext(); // STARTER de test : 3 utilisateurs, 1 déjà présent
+    const { tenantId, ctx } = await adminContext(); // offre de test : 3 utilisateurs, 1 déjà présent
     const role = await platformDb.role.findFirstOrThrow({ where: { tenantId, key: "accountant" } });
     const invite = (i: number) => runAction(inviteMemberSpec, ctx, { email: `race-${i}-${tenantId.slice(0, 6)}@test.ma`, roleId: role.id, branchScope: "ALL", branchIds: [] });
     const results = await Promise.all([1, 2, 3, 4].map(invite));
