@@ -11,13 +11,13 @@ règles fiscales marocaines paramétrables et versionnées).
 
 ## Stack
 
-Next.js 16 (App Router) · TypeScript · PostgreSQL 17 (Row-Level Security) · Prisma 7 ·
+Next.js 16 (App Router) · TypeScript · PostgreSQL 18.7 (Row-Level Security) · Prisma 7 ·
 Better Auth · Zod · next-intl · Tailwind CSS 4 · Vitest · Playwright.
 
 ## Installation locale (Windows, macOS, Linux)
 
 Prérequis : Node.js ≥ 22 et npm ≥ 10. Docker et PostgreSQL ne sont **pas** nécessaires
-en local : `npm run db:start` lance un vrai PostgreSQL 17 (binaires `embedded-postgres`) dans `.pgdata/`.
+en local : `npm run db:start` lance un vrai PostgreSQL 18.7, même version que la production (binaires `embedded-postgres`) dans `.pgdata/`.
 
 ```bash
 npm install                     # installe aussi le client Prisma
@@ -43,7 +43,11 @@ Pour générer un secret : `node -e "console.log(require('crypto').randomBytes(2
 
 - `/signup`, `/login` : inscription d'une entreprise, connexion.
 - `/` et `/settings/*` : espace de l'entreprise (menus filtrés selon le rôle).
-- `/admin` : espace Super Admin (référentiel fiscal, sessions support) — réservé aux comptes de `platform_admin`.
+- `/settings/subscription` : abonnement de l'entreprise (factures, paiements, déclaration d'un virement ou d'un chèque).
+- `/admin` : espace Super Admin — tableau de bord, entreprises, facturation, profil de la plateforme, abonnements,
+  référentiel fiscal, sessions support — réservé aux comptes de `platform_admin`.
+
+`npm run billing:run` émet les factures d'abonnement dues (même traitement que le bouton de `/admin/billing`).
 
 ## Tests
 

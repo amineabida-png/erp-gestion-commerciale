@@ -17,6 +17,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "billing:run": "tsx scripts/billing-run.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
@@ -49,7 +50,7 @@
     "@types/react-dom": "^19",
     "dotenv": "^18.0.10",
     "dotenv-cli": "^11.1.0",
-    "embedded-postgres": "^17.12.0-beta.19",
+    "embedded-postgres": "18.7.0-beta.19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
@@ -58,7 +59,7 @@
     "vitest": "^5.1.2"
   },
   "allowScripts": {
-    "@embedded-postgres/windows-x64@17.12.0-beta.19": true,
+    "@embedded-postgres/windows-x64@18.7.0-beta.19": true,
     "@prisma/engines@7.10.1": true,
     "prisma@7.10.1": true,
     "esbuild@0.28.2": true,

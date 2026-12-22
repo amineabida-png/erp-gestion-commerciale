@@ -1,5 +1,60 @@
 # État d'avancement
 
+## Phase 2 — Espace Super Admin (branche `feat/phase-2-super-admin`, locale, non poussée)
+
+Plan : `docs/superpowers/plans/2026-12-21-phase-2-super-admin.md`. Rien n'est déployé ; la base Railway n'est pas touchée.
+
+### Fait
+
+- **PostgreSQL 18.7** en local (embedded-postgres, UTF-8, locale C) et en CI (`postgres:18.7`), même version que Railway.
+- **Profil de la plateforme** (`/admin/settings`) : raison sociale, ICE, IF, RC, adresse, banque et RIB (24 chiffres),
+  échéance des factures (15 jours) et délai de grâce (7 jours). Chaque modification est auditée.
+- **Abonnements** (`/admin/plans`) : prix HT mensuel, limites (utilisateurs, agences, entrepôts), modules ; un module
+  retiré d'une offre est désactivé chez les entreprises concernées, avec une ligne d'audit par entreprise.
+- **Entreprises** (`/admin/tenants`) : recherche, filtre par statut, fiche avec utilisation réelle, changement
+  d'abonnement (refusé avec la liste des dépassements si l'entreprise dépasse les nouvelles limites), prolongation de
+  l'essai (1 à 90 jours), suspension et réactivation avec motif obligatoire.
+- **Statut effectif** calculé à chaque requête : essai expiré ou facture échue depuis plus du délai de grâce → lecture
+  seule (consultation et export, jamais de suppression) ; bandeau explicatif avec lien vers la page Abonnement.
+- **Factures d'abonnement en MAD** : émission mensuelle (bouton « Émettre les factures dues » ou `npm run billing:run`),
+  numérotation sans trou `ABO-AAAA-00001`, TVA lue dans le référentiel fiscal (statut de validation recopié sur la
+  facture), copie figée de l'émetteur et du client, facture immuable en base (trigger), avoirs `AV-ABO-AAAA-00001`,
+  abonnement à 0 MAD sans facture, aucune facture en double (index unique par période).
+- **Paiements** par virement ou chèque : déclaration par le client (possible en lecture seule), validation ou refus
+  motivé par la plateforme, saisie directe d'un paiement reçu, paiements partiels ; la facture passe réglée quand les
+  paiements validés atteignent le TTC, la période payée est prolongée et l'entreprise redevient active. Emails au client.
+- **Page Abonnement** du client (`/settings/subscription`) : offre, utilisation, factures, paiements, coordonnées
+  bancaires ; facture imprimable (fr/ar/en, RTL). Permissions `settings.subscription.view/update` (administrateur,
+  directeur général, responsable financier ; consultation pour comptable et expert-comptable externe).
+- **Tableau de bord Super Admin** : revenu mensuel récurrent HT, facturé, encaissé, impayés échus, entreprises par
+  statut, utilisateurs actifs sur 30 jours, inscriptions des 12 derniers mois (barres + tableau des valeurs).
+
+### Vérification complète — sortie réelle du 2026-12-21
+
+```
+npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e   → code 0
+ Test Files  36 passed (36)
+      Tests  217 passed (217)
+✓ Compiled successfully
+  18 passed (e2e, dont billing.spec : essai expiré → facture → paiement déclaré → validé)
+```
+
+Contrôle d'écart Prisma (schéma ↔ migrations, sur erp_test) : « This is an empty migration ».
+(Sortie après la passe de corrections de la relecture indépendante : garde Super Admin sur chaque page, dépassements
+affichés lors d'un changement d'offre refusé, prolongation d'essai bloquée par une facture ouverte, validation refusée
+sur une facture déjà réglée, RLS liant la facture déclarée à l'entreprise, ordre des verrous.)
+
+### Points ouverts
+
+- **Taux de TVA** des factures d'abonnement : lu dans le référentiel fiscal, encore « non validé » ; la facture
+  l'indique tant qu'un expert-comptable ne l'a pas validé.
+- **PDF** des factures : page imprimable en phase 2, génération PDF en phase 3 (avec les documents commerciaux).
+- **Paiement en ligne (CMI)** : après signature d'un contrat marchand.
+- **Remboursement** d'une facture déjà payée : hors application en phase 2 (l'avoir n'est possible que sans paiement
+  validé).
+- **Limite « documents par mois »** : en phase 3, quand les documents existeront.
+- **Émission automatique** : `npm run billing:run` est prêt ; sa planification sur Railway (cron) se fera avec votre accord.
+
 ## Phase 1 — Socle (branche `feat/phase-1-socle`)
 
 Plan : `docs/superpowers/plans/2026-12-21-phase-1-socle.md` — 14 tâches, toutes réalisées.
@@ -8,7 +63,7 @@ Plan : `docs/superpowers/plans/2026-12-21-phase-1-socle.md` — 14 tâches, tout
 
 | Domaine | Contenu | Preuve |
 |---|---|---|
-| Base et isolation | PostgreSQL 17, 3 rôles (`erp_owner` migrations, `erp_app` soumis à la RLS, `erp_platform` Super Admin), RLS forcée sur toutes les tables à `tenant_id`, aucune ligne visible sans `app.tenant_id` ; identifiants étrangers relus via la RLS avant liaison | `tests/integration/rls.test.ts`, `settings-structure.test.ts` |
+| Base et isolation | PostgreSQL 18.7 (version de production depuis la phase 2), 3 rôles (`erp_owner` migrations, `erp_app` soumis à la RLS, `erp_platform` Super Admin), RLS forcée sur toutes les tables à `tenant_id`, aucune ligne visible sans `app.tenant_id` ; identifiants étrangers relus via la RLS avant liaison | `tests/integration/rls.test.ts`, `settings-structure.test.ts` |
 | Authentification | Inscription d'entreprise en une transaction (tenant, profil, 12 rôles, exercice, séquences, modules), connexion, déconnexion, mot de passe oublié (lien 1 h, sessions révoquées), limitation des tentatives (5 / 15 min), sélection d'entreprise | `signup`, `context`, `e2e/auth.spec.ts` |
 | Permissions | Catalogue ressource × action, 12 rôles par défaut (dont expert-comptable externe), rôles personnalisés, on ne peut accorder que ce qu'on possède, dernier admin protégé | `permissions`, `members`, `e2e/shell.spec.ts` |
 | Actions serveur | Chaîne unique : statut du tenant → permission → Zod → transaction RLS → module → traitement → audit | `define-action.test.ts` |
@@ -62,8 +117,7 @@ Contrôle d'écart Prisma (schéma ↔ migrations, sur erp_test) : « This is an
 
 ### Reste à faire — prochains plans
 
-1. **Phase 2 — Super Admin** : tenants, plans et limites, modules, statistiques réelles de la plateforme, factures
-   d'abonnement en MAD, paiements par virement ou chèque avec validation manuelle (CMI après contrat marchand).
+1. ~~Phase 2 — Super Admin~~ : faite (voir ci-dessus).
 2. **Phase 3 — Première chaîne commerciale** : clients, produits, devis → commande → BL → facture (totales ou partielles),
    avoirs, paiements multi-modes avec timbre sur espèces, caisse, mouvements de stock (CMUP), écritures comptables
    générées, PDF fr/ar, tableau de bord calculé sur les données réelles.

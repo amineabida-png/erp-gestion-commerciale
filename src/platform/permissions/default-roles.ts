@@ -20,7 +20,7 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
     name: { fr: "Directeur général", ar: "المدير العام", en: "General manager" },
     permissions: [
       ...allViews, "settings.company.update", "settings.branches.create", "settings.branches.update",
-      "settings.warehouses.create", "settings.warehouses.update", "audit.logs.export",
+      "settings.warehouses.create", "settings.warehouses.update", "audit.logs.export", "settings.subscription.update",
     ],
   },
   {
@@ -34,7 +34,7 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
     permissions: [
       "settings.company.view", "settings.fiscal_years.view", "settings.fiscal_years.create",
       "settings.fiscal_years.update", "settings.fiscal_years.validate", "settings.sequences.view",
-      "settings.taxes.view", "audit.logs.view",
+      "settings.taxes.view", "audit.logs.view", "settings.subscription.view", "settings.subscription.update",
     ],
   },
   {
@@ -65,7 +65,7 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
     name: { fr: "Comptable", ar: "محاسب", en: "Accountant" },
     permissions: [
       "settings.company.view", "settings.fiscal_years.view", "settings.sequences.view",
-      "settings.taxes.view", "audit.logs.view",
+      "settings.taxes.view", "audit.logs.view", "settings.subscription.view",
     ],
   },
   {
@@ -73,7 +73,7 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
     name: { fr: "Expert-comptable externe", ar: "محاسب خارجي", en: "External accountant" },
     permissions: [
       "settings.company.view", "settings.fiscal_years.view", "settings.taxes.view",
-      "audit.logs.view", "audit.logs.export",
+      "audit.logs.view", "audit.logs.export", "settings.subscription.view",
     ],
   },
   {

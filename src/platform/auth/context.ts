@@ -1,3 +1,4 @@
+import { loadTenantStatus, type StatusReason } from "@/platform/tenancy/status";
 import { withTenant, withUser } from "@/platform/db/tenant";
 import { appDb } from "@/platform/db/client";
 import type { TenantStatus } from "@/generated/prisma/enums";
@@ -16,6 +17,8 @@ export type RequestContext = {
   permissions: ReadonlySet<string>;
   branchScope: "ALL" | string[];
   tenantStatus: TenantStatus;
+  /** Why the tenant is read-only or suspended (null when the stored status applies as is). */
+  statusReason: StatusReason;
   locale: Locale;
   isSupportSession: boolean;
   ip: string | null;
@@ -56,7 +59,7 @@ export async function resolveContext(input: ResolveInput): Promise<RequestContex
       where: { tenantId_userId: { tenantId, userId: input.userId } },
       include: { role: { include: { permissions: true } }, branches: true },
     });
-    const tenant = await tx.tenant.findUnique({ where: { id: tenantId }, select: { status: true } });
+    const tenant = await loadTenantStatus(tx, tenantId);
     return { membership, tenant };
   });
 
@@ -71,6 +74,7 @@ export async function resolveContext(input: ResolveInput): Promise<RequestContex
     permissions: new Set(membership.role.permissions.map((p) => p.permission)),
     branchScope: membership.branchScope === "ALL" ? "ALL" : membership.branches.map((b) => b.branchId),
     tenantStatus: tenant.status,
+    statusReason: tenant.reason,
     locale: input.locale,
     isSupportSession: false,
     ip: input.ip,
@@ -87,7 +91,7 @@ async function resolveSupportContext(input: ResolveInput, tenantId: string, gran
   const found = await withTenant({ tenantId, userId: input.userId }, async (tx) => {
     const grant = await tx.supportGrant.findFirst({ where: { id: grantId, tenantId }, select: { id: true, revokedAt: true, expiresAt: true } });
     const admin = await tx.platformAdmin.findUnique({ where: { userId: input.userId }, select: { id: true } });
-    const tenant = await tx.tenant.findUnique({ where: { id: tenantId }, select: { status: true } });
+    const tenant = await loadTenantStatus(tx, tenantId);
     return { grant, admin, tenant };
   });
   const reason = !found.grant || found.grant.revokedAt ? "revoked" : found.grant.expiresAt <= new Date() ? "expired" : !found.admin ? "revoked" : null;
@@ -108,6 +112,7 @@ async function resolveSupportContext(input: ResolveInput, tenantId: string, gran
     permissions: SUPPORT_PERMISSIONS,
     branchScope: "ALL",
     tenantStatus: found.tenant.status,
+    statusReason: found.tenant.reason,
     locale: input.locale,
     isSupportSession: true,
     ip: input.ip,

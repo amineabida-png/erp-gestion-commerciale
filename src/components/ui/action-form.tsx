@@ -1,5 +1,6 @@
 "use client";
 
+import { decodeFieldMessage } from "@/platform/actions/field-message";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -40,7 +41,7 @@ export function ActionForm<O>({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string>();
   const [pending, setPending] = useState(false);
-  const t = (k: string) => (tr.has(k) ? tr(k) : tr("errors.generic"));
+  const t = (k: string, params?: Record<string, string | number>) => (tr.has(k) ? tr(k, params) : tr("errors.generic"));
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -59,7 +60,7 @@ export function ActionForm<O>({
       setPending(false);
     }
     if (!res.ok) {
-      const fe = Object.fromEntries(Object.entries(res.error.fieldErrors ?? {}).map(([k, v]) => [k, v?.map(t)]));
+      const fe = Object.fromEntries(Object.entries(res.error.fieldErrors ?? {}).map(([k, v]) => [k, v?.map((m) => { const d = decodeFieldMessage(m); return t(d.key, d.params); })]));
       setErrors(fe);
       if (!Object.keys(fe).length || res.error.code !== "VALIDATION") setFormError(t(res.error.messageKey));
       return;

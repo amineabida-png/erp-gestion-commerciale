@@ -1,4 +1,4 @@
-// Local development PostgreSQL 17 (real binaries via embedded-postgres).
+// Local development PostgreSQL 18.7 (same major/minor as production) (real binaries via embedded-postgres).
 // Usage: npm run db:start   (keeps running; Ctrl+C to stop)
 // Data lives in .pgdata/ (git-ignored). Never used for production.
 import 'dotenv/config';
@@ -16,6 +16,8 @@ const pg = new EmbeddedPostgres({
   password,
   port,
   persistent: true,
+  // Same as production: UTF8 cluster, locale-independent collation (Windows defaults to WIN1252).
+  initdbFlags: ['--encoding=UTF8', '--locale=C'],
   onLog: () => {},
 });
 

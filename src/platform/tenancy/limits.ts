@@ -23,6 +23,9 @@ export async function currentUsage(tx: Tx, tenantId: string, key: LimitKey): Pro
 
 /** Throws LIMIT_REACHED when adding one more item would exceed the plan (null = unlimited). */
 export async function assertWithinLimit(tx: Tx, tenantId: string, key: LimitKey): Promise<void> {
+  // Serialises additions per tenant (and with a plan change, which takes the same lock) until commit:
+  // two concurrent invitations cannot both pass the count.
+  await tx.$queryRaw`SELECT id FROM tenant WHERE id = ${tenantId}::uuid FOR UPDATE`;
   const plan = await getPlanForTenant(tx, tenantId);
   const max = plan.limits[key];
   if (max === null || max === undefined) return;

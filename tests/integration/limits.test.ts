@@ -80,3 +80,18 @@ describe("limites du plan", () => {
     await expect(withTenant(t.ctx, (tx) => assertWithinLimit(tx, t.tenantId, "maxUsers"))).rejects.toMatchObject({ code: "LIMIT_REACHED" });
   });
 });
+
+describe("limites sous concurrence", () => {
+  it("deux invitations simultanées ne dépassent pas la limite d'utilisateurs", async () => {
+    const { adminContext } = await import("../helpers/context");
+    const { runAction } = await import("@/platform/actions/define-action");
+    const { inviteMemberSpec } = await import("@/modules/users/members/specs");
+    const { platformDb } = await import("@/platform/admin/db");
+    const { tenantId, ctx } = await adminContext(); // STARTER de test : 3 utilisateurs, 1 déjà présent
+    const role = await platformDb.role.findFirstOrThrow({ where: { tenantId, key: "accountant" } });
+    const invite = (i: number) => runAction(inviteMemberSpec, ctx, { email: `race-${i}-${tenantId.slice(0, 6)}@test.ma`, roleId: role.id, branchScope: "ALL", branchIds: [] });
+    const results = await Promise.all([1, 2, 3, 4].map(invite));
+    expect(results.filter((r) => r.ok)).toHaveLength(2);
+    expect(await platformDb.membership.count({ where: { tenantId, status: { in: ["ACTIVE", "INVITED"] } } })).toBe(3);
+  });
+});

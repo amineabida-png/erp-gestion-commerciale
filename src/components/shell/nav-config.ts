@@ -3,7 +3,7 @@ import type { ModuleKey } from "@/platform/tenancy/modules";
 
 export type NavIcon =
   | "dashboard" | "company" | "branches" | "warehouses" | "fiscalYears" | "sequences"
-  | "modules" | "members" | "roles" | "audit" | "taxes" | "support";
+  | "modules" | "members" | "roles" | "audit" | "taxes" | "support" | "subscription";
 
 export type NavItem = {
   key: NavIcon;
@@ -28,6 +28,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "taxes", href: "/settings/taxes", section: "settings", permission: "settings.taxes.view" },
   { key: "audit", href: "/settings/audit", section: "settings", permission: "audit.logs.view" },
   { key: "support", href: "/settings/support", section: "settings", permission: "support.grants.view" },
+  { key: "subscription", href: "/settings/subscription", section: "settings", permission: "settings.subscription.view" },
 ];
 
 export type NavSection = { key: NavItem["section"]; items: NavItem[] };

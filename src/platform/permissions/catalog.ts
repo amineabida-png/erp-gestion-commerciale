@@ -11,6 +11,7 @@ const RESOURCES = {
   "settings.sequences": ["view", "update"],
   "settings.modules": ["view", "update"],
   "settings.taxes": ["view", "update"],
+  "settings.subscription": ["view", "update"],
   "users.members": ["view", "create", "update", "delete"],
   "users.roles": ["view", "create", "update", "delete"],
   "audit.logs": ["view", "export"],

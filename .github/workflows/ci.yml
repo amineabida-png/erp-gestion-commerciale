@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:17
+        image: postgres:18.7
         # Conteneur éphémère propre à la CI : ces mots de passe ne protègent aucune donnée.
         env:
           POSTGRES_PASSWORD: ci-superuser
