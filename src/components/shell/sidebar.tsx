@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   Building2, CalendarRange, ClipboardList, CreditCard, Hash, LayoutDashboard, LifeBuoy, MapPin, Percent, Puzzle, ShieldCheck, Users, Warehouse,
-  Contact,
+  Contact, Package, Tags,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -14,12 +14,17 @@ import type { NavIcon, NavSection } from "./nav-config";
 const ICONS: Record<NavIcon, LucideIcon> = {
   dashboard: LayoutDashboard, company: Building2, branches: MapPin, warehouses: Warehouse, fiscalYears: CalendarRange,
   sequences: Hash, modules: Puzzle, members: Users, roles: ShieldCheck, audit: ClipboardList, taxes: Percent, support: LifeBuoy, subscription: CreditCard,
-  customers: Contact,
+  customers: Contact, products: Package, categories: Tags,
 };
 
 export function SidebarNav({ sections, collapsed, onNavigate }: { sections: NavSection[]; collapsed?: boolean; onNavigate?: () => void }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
+  // The most specific matching entry wins: /products/categories highlights "Catégories", not "Produits".
+  const activeHref = sections
+    .flatMap((s) => s.items.map((i) => i.href))
+    .filter((h) => (h === "/" ? pathname === "/" : pathname === h || pathname.startsWith(`${h}/`)))
+    .sort((a, b) => b.length - a.length)[0];
   return (
     <nav aria-label={t("label")} className="flex flex-col gap-6 px-3 py-4">
       {sections.map((section) => (
@@ -30,7 +35,7 @@ export function SidebarNav({ sections, collapsed, onNavigate }: { sections: NavS
           <ul className="space-y-0.5">
             {section.items.map((item) => {
               const Icon = ICONS[item.key];
-              const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              const active = item.href === activeHref;
               return (
                 <li key={item.key}>
                   <Link
