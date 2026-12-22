@@ -49,7 +49,7 @@ beforeAll(async () => {
   rbt = (await platformDb.branch.create({ data: { tenantId: A.tenantId, code: "RBT", name: "Rabat" } })).id;
   const r = await runAction(createRoleSpec, A.ctx, {
     key: "ressources_humaines", name: { fr: "Ressources humaines", ar: "الموارد البشرية", en: "Human resources" },
-    permissions: ["settings.company.view", "settings.branches.view", "users.members.view", "users.members.create", "users.members.update", "users.members.delete", "users.roles.view"],
+    permissions: ["settings.company.view", "settings.branches.view", "catalog.products.view", "users.members.view", "users.members.create", "users.members.update", "users.members.delete", "users.roles.view"],
   });
   if (!r.ok) throw new Error(r.error.code);
   rhRole = r.data.id;

@@ -8,6 +8,11 @@ const newOwner = () => {
   return { email: `crm-${s}@test.ma`, password: "MotDePasse-Crm-2026", company: `Atlas Crm ${s}` };
 };
 
+// Signup is limited to 5 per hour and per IP: each test signs up from its own test address.
+test.beforeEach(async ({ page }) => {
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `100.64.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}` });
+});
+
 /** Fails when a raw translation key (e.g. "customers.title") is rendered instead of a text. */
 async function expectNoRawKeys(page: Page, namespaces: string[]) {
   const text = await page.locator("main").innerText();
