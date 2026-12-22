@@ -1,0 +1,114 @@
+import type { z } from "zod";
+import type { ActionSpec } from "@/platform/actions/define-action";
+import { ActionError } from "@/platform/actions/errors";
+import { recordAudit } from "@/platform/audit/audit";
+import type { Tx } from "@/platform/db/tenant";
+import { getApplicableVatRates } from "@/platform/fiscal/rates";
+import { nextNumber, SequenceNotFoundError } from "@/platform/sequences/sequences";
+import { idSchema } from "@/modules/settings/shared";
+import { salesPermission } from "./specs";
+import { SALES_DOC_CONFIG, SALES_DOC_TYPES, type SalesDocType } from "./types";
+
+const LEGAL_TYPES: readonly SalesDocType[] = ["INVOICE", "CREDIT_NOTE"];
+
+/** Hook for checks that depend on other documents (partial transformations, task 5). */
+export type ValidationHook = (tx: Tx, documentId: string) => Promise<void>;
+const hooks: ValidationHook[] = [];
+export function registerValidationHook(hook: ValidationHook) {
+  hooks.push(hook);
+}
+
+async function lockDocument(tx: Tx, type: SalesDocType, id: string) {
+  // Row lock first: two validations of the same draft queue here, the second then sees VALIDATED.
+  await tx.$queryRaw`SELECT id FROM sales_document WHERE id = ${id}::uuid FOR UPDATE`;
+  const d = await tx.salesDocument.findUnique({
+    where: { id },
+    include: { lines: { select: { vatCode: true, vatRate: true, vatExemptionReason: true } }, customer: true },
+  });
+  if (!d || d.type !== type) throw new ActionError("NOT_FOUND", "errors.notFound");
+  return d;
+}
+
+async function fiscalYearFor(tx: Tx, date: Date) {
+  const fy = await tx.fiscalYear.findFirst({ where: { startDate: { lte: date }, endDate: { gte: date } }, select: { id: true, status: true } });
+  if (!fy) throw new ActionError("CONFLICT", "errors.fiscal_year_missing");
+  if (fy.status !== "OPEN") throw new ActionError("CONFLICT", "errors.fiscal_year_closed");
+  return fy.id;
+}
+
+function makeWorkflow(type: SalesDocType) {
+  const config = SALES_DOC_CONFIG[type];
+
+  const validate: ActionSpec<z.infer<typeof idSchema>, { number: string }> = {
+    permission: salesPermission(type, "validate"),
+    module: "sales",
+    input: idSchema,
+    handler: async ({ ctx, input, tx }) => {
+      const d = await lockDocument(tx, type, input.id);
+      if (d.status !== "DRAFT") throw new ActionError("CONFLICT", "errors.already_validated");
+      if (d.lines.length === 0) throw new ActionError("CONFLICT", "errors.empty_document");
+      if (!d.customer.active) throw new ActionError("CONFLICT", "errors.customer_archived");
+
+      // Rates are re-checked on the document date: a rule withdrawn since the draft is never applied silently.
+      // A credit note keeps its invoice's rates (validated in its own checks).
+      if (type !== "CREDIT_NOTE") {
+        const inForce = new Map((await getApplicableVatRates(tx, d.date)).map((r) => [r.code, r.ratePercent]));
+        if (d.lines.some((l) => inForce.get(l.vatCode) !== l.vatRate.toFixed(2))) throw new ActionError("CONFLICT", "errors.vat_rate_not_applicable");
+      }
+
+      const profile = await tx.companyProfile.findUnique({ where: { tenantId: ctx.tenantId } });
+      if (LEGAL_TYPES.includes(type)) {
+        // CGI art. 145-III (1°, 2°, 4°, 6°) and 145-VIII.
+        if (!profile?.legalName || !profile.ice || !profile.ifNumber || !profile.tpNumber) throw new ActionError("CONFLICT", "errors.seller_profile_incomplete");
+        if (d.customer.kind === "COMPANY" && !d.customer.ice) throw new ActionError("CONFLICT", "errors.customer_ice_required");
+        if (d.lines.some((l) => l.vatRate.isZero() && !l.vatExemptionReason)) throw new ActionError("CONFLICT", "errors.exemption_reason_required");
+      }
+      for (const hook of hooks) await hook(tx, d.id);
+
+      const fiscalYearId = await fiscalYearFor(tx, d.date);
+      let number: string;
+      try {
+        number = await nextNumber(tx, { docType: config.sequence, fiscalYearId, branchId: null, date: d.date });
+      } catch (e) {
+        if (e instanceof SequenceNotFoundError) throw new ActionError("CONFLICT", "errors.sequence_missing");
+        throw e;
+      }
+      const c = d.customer;
+      const dueDate = type === "INVOICE" ? new Date(d.date.getTime() + c.paymentTermDays * 86_400_000) : null;
+      await tx.salesDocument.update({
+        where: { id: d.id },
+        data: {
+          status: "VALIDATED", number, validatedAt: new Date(), validatedById: ctx.membershipId, dueDate,
+          customerSnapshot: {
+            code: c.code, kind: c.kind, name: c.name, tradeName: c.tradeName, ice: c.ice, ifNumber: c.ifNumber, rcNumber: c.rcNumber, rcCity: c.rcCity,
+            billingAddress: c.billingAddress, billingCity: c.billingCity, deliveryAddress: c.deliveryAddress, deliveryCity: c.deliveryCity, paymentTermDays: c.paymentTermDays,
+          },
+          sellerSnapshot: profile ? {
+            legalName: profile.legalName, tradeName: profile.tradeName, legalForm: profile.legalForm, ice: profile.ice, ifNumber: profile.ifNumber,
+            rcNumber: profile.rcNumber, rcCity: profile.rcCity, tpNumber: profile.tpNumber, cnssNumber: profile.cnssNumber,
+            capitalMad: profile.capitalMad?.toFixed(2) ?? null, address: profile.address, city: profile.city, phone: profile.phone, email: profile.email,
+          } : undefined,
+        },
+      });
+      await recordAudit(tx, ctx, { action: "sales.document.validated", entity: "sales_document", entityId: d.id, after: { type, number } });
+      return { number };
+    },
+  };
+
+  const cancel: ActionSpec<z.infer<typeof idSchema>, { id: string }> | undefined = config.cancellable ? {
+    permission: salesPermission(type, "cancel"),
+    module: "sales",
+    input: idSchema,
+    handler: async ({ ctx, input, tx }) => {
+      const d = await lockDocument(tx, type, input.id);
+      if (d.status !== "VALIDATED") throw new ActionError("CONFLICT", "errors.document_not_validated");
+      await tx.salesDocument.update({ where: { id: d.id }, data: { status: "CANCELLED", cancelledAt: new Date() } });
+      await recordAudit(tx, ctx, { action: "sales.document.cancelled", entity: "sales_document", entityId: d.id, before: { number: d.number } });
+      return { id: d.id };
+    },
+  } : undefined;
+
+  return { validate, cancel };
+}
+
+export const salesWorkflow = Object.fromEntries(SALES_DOC_TYPES.map((t) => [t, makeWorkflow(t)])) as Record<SalesDocType, ReturnType<typeof makeWorkflow>>;
