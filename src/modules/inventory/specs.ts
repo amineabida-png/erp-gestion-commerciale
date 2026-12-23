@@ -73,8 +73,8 @@ export const recordStockEntrySpec: ActionSpec<EntryInput, { id: string }> = {
       productId: p.id, warehouseId, kind: input.kind, quantity: input.quantity, unitCost: input.kind === "RETURN_IN" ? undefined : input.unitCost,
       date: casablancaToday(), label: input.notes ?? labels[input.kind], reference: input.reference ?? null,
     });
-    await recordAudit(tx, ctx, { action: "inventory.entry", entity: "stock_move", entityId: m.id, after: { kind: input.kind, product: p.reference, quantity: input.quantity, unitCost: input.unitCost } });
-    return m;
+    await recordAudit(tx, ctx, { action: "inventory.entry", entity: "stock_move", entityId: m.id!, after: { kind: input.kind, product: p.reference, quantity: input.quantity, unitCost: input.unitCost } });
+    return { id: m.id! };
   },
 };
 
@@ -91,8 +91,8 @@ export const adjustStockSpec: ActionSpec<z.output<typeof adjustInput>, { id: str
     const m = await applyMove(tx, ctx, {
       productId: p.id, warehouseId, kind: diff.gt(0) ? "ADJUSTMENT_IN" : "ADJUSTMENT_OUT", quantity: diff.abs(), date: casablancaToday(), label: `Inventaire : ${input.reason}`,
     });
-    await recordAudit(tx, ctx, { action: "inventory.adjust", entity: "stock_move", entityId: m.id, after: { product: p.reference, counted: input.countedQuantity, difference: diff.toFixed(3) } });
-    return m;
+    await recordAudit(tx, ctx, { action: "inventory.adjust", entity: "stock_move", entityId: m.id!, after: { product: p.reference, counted: input.countedQuantity, difference: diff.toFixed(3) } });
+    return { id: m.id! };
   },
 };
 

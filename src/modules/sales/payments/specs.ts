@@ -27,7 +27,7 @@ export type InvoiceBalance = { id: string; number: string | null; date: Date; to
 export async function invoiceBalances(tx: Tx, invoiceIds: string[]): Promise<Map<string, InvoiceBalance>> {
   const out = new Map<string, InvoiceBalance>();
   if (invoiceIds.length === 0) return out;
-  const invoices = await tx.salesDocument.findMany({ where: { id: { in: invoiceIds }, type: "INVOICE", status: "VALIDATED" }, select: { id: true, number: true, date: true, totalTtc: true } });
+  const invoices = await tx.salesDocument.findMany({ where: { id: { in: invoiceIds }, type: "INVOICE", status: "VALIDATED" }, select: { id: true, number: true, date: true, totalTtc: true, posTicketId: true } });
   const credits = await tx.salesDocument.groupBy({ by: ["sourceDocumentId"], where: { type: "CREDIT_NOTE", status: "VALIDATED", sourceDocumentId: { in: invoiceIds } }, _sum: { totalTtc: true } });
   const allocs = await tx.paymentAllocation.groupBy({ by: ["invoiceId"], where: { invoiceId: { in: invoiceIds }, payment: { status: "VALIDATED" } }, _sum: { amount: true } });
   const credited = new Map(credits.map((c) => [c.sourceDocumentId!, new Decimal(c._sum.totalTtc?.toString() ?? 0)]));
@@ -35,7 +35,8 @@ export async function invoiceBalances(tx: Tx, invoiceIds: string[]): Promise<Map
   for (const i of invoices) {
     const total = new Decimal(i.totalTtc.toString());
     const c = credited.get(i.id) ?? new Decimal(0);
-    const p = paid.get(i.id) ?? new Decimal(0);
+    // An invoice drawn from a till ticket was paid at the counter by that ticket.
+    const p = i.posTicketId ? total : paid.get(i.id) ?? new Decimal(0);
     const remaining = total.minus(c).minus(p);
     const status = remaining.lte(0) ? "PAID" : p.gt(0) || c.gt(0) ? "PARTIAL" : "UNPAID";
     out.set(i.id, { id: i.id, number: i.number, date: i.date, totalTtc: money(total), credited: money(c), paid: money(p), remaining: money(remaining), status });

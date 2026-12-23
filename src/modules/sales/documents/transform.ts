@@ -28,6 +28,8 @@ function makeTransform(target: SalesDocType): ActionSpec<TransformInput, { id: s
       if (!source || !can(ctx.permissions, salesPermission(source.type, "view"))) throw new ActionError("NOT_FOUND", "errors.notFound");
       if (!TRANSFORMS[source.type].includes(target)) throw new ActionError("VALIDATION", "errors.transform_not_allowed");
       if (source.status !== "VALIDATED") throw new ActionError("CONFLICT", "errors.source_not_validated");
+      // An invoice drawn from a till ticket carries no sales entry of its own: the ticket is cancelled instead.
+      if (target === "CREDIT_NOTE" && source.posTicketId) throw new ActionError("CONFLICT", "errors.pos_invoice_no_credit_note");
       await assertCustomer(tx, source.customerId);
 
       const remaining = await remainingQuantities(tx, source.type, toSourceLines(source.lines), target);

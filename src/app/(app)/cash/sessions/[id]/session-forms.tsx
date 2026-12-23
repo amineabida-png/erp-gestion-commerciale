@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ActionForm } from "@/components/ui/action-form";
 import { FormField, Input, Select, Textarea } from "@/components/ui/form-field";
 import { addMovementAction, closeSessionAction } from "@/modules/cash/actions";
+import { knownDeviceId, pendingFor } from "@/components/pos/offline-store";
 
 export function AddMovement({ sessionId }: { sessionId: string }) {
   const t = useTranslations("cash");
@@ -35,9 +36,17 @@ export function CloseSession({ sessionId, expected }: { sessionId: string; expec
   const t = useTranslations("cash");
   const locale = useLocale() as Locale;
   const [open, setOpen] = useState(false);
+  // A session bound to a sales device is closed from it: this browser's device id goes with the request, and the
+  // tickets it still has to send must be sent first (they would be refused once the session is closed).
+  const [device, setDevice] = useState<{ id: string | null; pending: number }>({ id: null, pending: 0 });
+  const onOpenChange = (o: boolean) => {
+    setOpen(o);
+    if (o) void Promise.all([knownDeviceId(), pendingFor(sessionId)]).then(([id, n]) => setDevice({ id, pending: n }), () => undefined);
+  };
   return (
-    <Dialog open={open} onOpenChange={setOpen} title={t("closeSession")} description={t("closeHelp")} trigger={<Button>{t("closeSession")}</Button>}>
-      <ActionForm action={closeSessionAction} submitLabel={t("closeSession")} successMessage={t("sessionClosed")} onSuccess={() => setOpen(false)} transform={(o) => ({ ...o, sessionId })}>
+    <Dialog open={open} onOpenChange={onOpenChange} title={t("closeSession")} description={t("closeHelp")} trigger={<Button>{t("closeSession")}</Button>}>
+      {device.pending ? <p role="alert" className="rounded-md bg-danger-subtle px-3 py-2 text-sm text-danger">{t("closePending", { count: device.pending })}</p> : (
+      <ActionForm action={closeSessionAction} submitLabel={t("closeSession")} successMessage={t("sessionClosed")} onSuccess={() => setOpen(false)} transform={(o) => ({ ...o, sessionId, ...(device.id ? { deviceId: device.id } : {}) })}>
         {(errors) => (
           <>
             <p className="text-sm">{t("expectedIs", { amount: formatMoney(expected, locale) })}</p>
@@ -46,6 +55,7 @@ export function CloseSession({ sessionId, expected }: { sessionId: string; expec
           </>
         )}
       </ActionForm>
+      )}
     </Dialog>
   );
 }

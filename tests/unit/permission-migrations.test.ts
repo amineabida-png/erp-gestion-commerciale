@@ -49,4 +49,11 @@ describe("migrations de droits ↔ rôles par défaut", () => {
       expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
     }
   });
+  it("phase 4 : chaque rôle système reçoit exactement ses droits de point de vente", () => {
+    const grants = grantsOf("prisma/migrations/20261227100100_pos_permissions/migration.sql");
+    for (const role of DEFAULT_ROLES) {
+      const expected = resolveRolePermissions(role).filter((p) => p.startsWith("pos.")).sort();
+      expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
+    }
+  });
 });

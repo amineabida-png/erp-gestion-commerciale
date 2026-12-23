@@ -12,7 +12,7 @@ import { casablancaToday } from "@/platform/fiscal/rates";
 import { postCashMovement } from "@/modules/accounting/posting";
 
 /** Movements that bring cash in; every other kind takes cash out. */
-const INFLOWS: readonly CashMovementKind[] = ["PAYMENT_IN", "CASH_IN"];
+const INFLOWS: readonly CashMovementKind[] = ["PAYMENT_IN", "CASH_IN", "POS_SALE"];
 const money = (d: Decimal.Value) => new Decimal(d).toFixed(2);
 const memberId = (ctx: { membershipId: string }) => ctx.membershipId || null;
 
@@ -48,18 +48,23 @@ export const createRegisterSpec: ActionSpec<z.infer<typeof registerInput>, { id:
   },
 };
 
-const updateRegisterInput = z.object({ id: z.uuid(), name: z.string().trim().min(2, { message: "errors.required" }).max(80), active: z.coerce.boolean() });
+const checkbox = z.preprocess((v) => (v === undefined ? undefined : v === true || v === "true" || v === "on"), z.boolean().optional());
+const updateRegisterInput = z.object({ id: z.uuid(), name: z.string().trim().min(2, { message: "errors.required" }).max(80), active: z.coerce.boolean(), offlineAllowed: checkbox });
 export const updateRegisterSpec: ActionSpec<z.infer<typeof updateRegisterInput>, { id: string }> = {
   permission: "cash.registers.update", module: "cash", input: updateRegisterInput,
   audit: { action: "cash.register_update", entity: "cash_register" },
   handler: async ({ input, tx }) => {
     const r = await tx.cashRegister.findUnique({ where: { id: input.id } });
     if (!r) throw new ActionError("NOT_FOUND", "errors.notFound");
-    return tx.cashRegister.update({ where: { id: input.id }, data: { name: input.name, active: input.active }, select: { id: true } });
+    // An open session bound to a device may hold tickets not sent yet: the register stays offline-capable until it closes.
+    if (input.offlineAllowed === false && r.offlineAllowed && (await tx.cashSession.count({ where: { registerId: r.id, status: "OPEN", posDeviceId: { not: null } } }))) {
+      throw new ActionError("CONFLICT", "errors.pos_register_bound");
+    }
+    return tx.cashRegister.update({ where: { id: input.id }, data: { name: input.name, active: input.active, ...(input.offlineAllowed === undefined ? {} : { offlineAllowed: input.offlineAllowed }) }, select: { id: true } });
   },
 };
 
-export type RegisterRow = { id: string; code: string; name: string; active: boolean; openSession: { id: string; openedAt: Date; expectedAmount: string } | null };
+export type RegisterRow = { id: string; code: string; name: string; active: boolean; offlineAllowed: boolean; openSession: { id: string; openedAt: Date; expectedAmount: string; deviceBound: boolean } | null };
 export const listRegistersSpec: ActionSpec<Record<string, never>, RegisterRow[]> = {
   permission: "cash.registers.view", module: "cash", input: z.object({}) as unknown as z.ZodType<Record<string, never>>,
   handler: async ({ tx }) => {
@@ -67,7 +72,7 @@ export const listRegistersSpec: ActionSpec<Record<string, never>, RegisterRow[]>
     const rows: RegisterRow[] = [];
     for (const r of regs) {
       const s = r.sessions[0];
-      rows.push({ id: r.id, code: r.code, name: r.name, active: r.active, openSession: s ? { id: s.id, openedAt: s.openedAt, expectedAmount: money(await expectedCash(tx, s.id)) } : null });
+      rows.push({ id: r.id, code: r.code, name: r.name, active: r.active, offlineAllowed: r.offlineAllowed, openSession: s ? { id: s.id, openedAt: s.openedAt, expectedAmount: money(await expectedCash(tx, s.id)), deviceBound: Boolean(s.posDeviceId) } : null });
     }
     return rows;
   },
@@ -121,11 +126,13 @@ export const addMovementSpec: ActionSpec<z.infer<typeof movementInput>, { id: st
   },
 };
 
-const closeInput = z.object({ sessionId: z.uuid(), countedAmount: madAmountSchema(), notes: optionalText(500) });
+const closeInput = z.object({ sessionId: z.uuid(), countedAmount: madAmountSchema(), notes: optionalText(500), deviceId: z.preprocess((v) => (v === "" ? undefined : v), z.uuid().optional()) });
 export const closeSessionSpec: ActionSpec<z.infer<typeof closeInput>, { id: string; expectedAmount: string; difference: string }> = {
   permission: "cash.sessions.update", module: "cash", input: closeInput,
   handler: async ({ ctx, input, tx }) => {
-    await lockOpenSession(tx, input.sessionId);
+    const session = await lockOpenSession(tx, input.sessionId);
+    // A session bound to a sales device closes from that device, once its queue of offline tickets is sent.
+    if (session.posDeviceId && session.posDeviceId !== input.deviceId) throw new ActionError("CONFLICT", "errors.pos_close_from_device");
     const expected = await expectedCash(tx, input.sessionId);
     const difference = new Decimal(input.countedAmount).minus(expected);
     await tx.cashSession.update({
