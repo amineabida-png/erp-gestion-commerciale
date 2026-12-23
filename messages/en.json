@@ -215,7 +215,8 @@
     "pos_register_bound": "An open session is bound to a device: close it first.",
     "pos_close_from_device": "This session is closed from its sales device (or release the device).",
     "pos_empty_ticket": "The ticket is empty.",
-    "pos_vat_mismatch": "An item's VAT no longer matches the catalogue (rate changed since it was downloaded to the device): the ticket is refused."
+    "pos_vat_mismatch": "An item's VAT no longer matches the catalogue (rate changed since it was downloaded to the device): the ticket is refused.",
+    "bankName_required": "Enter the bank of the RIB."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -330,7 +331,13 @@
     "cashStamp_FUEL_RETAIL": "Retail fuel station — exempt",
     "cashStamp_TOBACCO_RETAIL": "Tobacco retailer — exempt",
     "saved": "Setting saved.",
-    "cashStampSave": "Save stamp setting"
+    "cashStampSave": "Save stamp setting",
+    "sectionBank": "Bank and till tickets",
+    "bankName": "Bank",
+    "rib": "RIB (24 digits)",
+    "ribHelp": "Printed at the bottom of quotes, orders and invoices for payment by transfer.",
+    "ticketFooter": "Till ticket closing message",
+    "ticketFooterHelp": "120 characters at most. Empty: “Thank you for your visit”, in the ticket's language."
   },
   "branches": {
     "title": "Branches",
@@ -1416,7 +1423,9 @@
     "amountWords_SALES_ORDER": "This order amounts to: {amount}, VAT included.",
     "amountWords_INVOICE": "This invoice amounts to: {amount}, VAT included.",
     "amountWords_CREDIT_NOTE": "This credit note amounts to: {amount}, VAT included.",
-    "amountWords_RECEIPT": "This receipt amounts to: {amount}."
+    "amountWords_RECEIPT": "This receipt amounts to: {amount}.",
+    "bankDetails": "Payment by transfer: {bank} — RIB {rib}",
+    "signCustomerAgreement": "Approved — customer's date, signature and stamp"
   },
   "pos": {
     "title": "Point of sale",

@@ -1,5 +1,15 @@
 # État d'avancement
 
+## Documents : RIB, signatures, message du ticket (23/12/2026)
+
+- Paramètres → Entreprise : banque et RIB (24 chiffres : banque, localité, compte, clé ; espaces retirés), message de
+  fin du ticket de caisse (120 caractères ; vide → « Merci de votre visite » traduit). Figés dans l'instantané vendeur à
+  la validation, comme les identifiants fiscaux.
+- RIB imprimé sur le devis, le bon de commande et la facture ; zone « Bon pour accord » du client sur le devis, zone
+  « Signature et cachet du vendeur » sur tous les documents A4.
+- Migration `20261228100000_rib_message_ticket` (3 colonnes facultatives sur `company_profile`, aucune donnée modifiée) :
+  à appliquer en production après accord du propriétaire.
+
 ## Documents imprimés : montant en lettres et impression (23/12/2026)
 
 - Montant TTC en toutes lettres sur le devis, le bon de commande, la facture et l'avoir, et montant reçu sur le reçu,

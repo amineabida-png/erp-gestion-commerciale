@@ -85,7 +85,7 @@ export function TicketReceipt({ ticket: t, locale, tr }: { ticket: ReceiptData; 
       </dl>
       <hr className="my-2 border-dashed border-black" />
       <p className="text-center">{tr("registerLine", { code: t.registerCode })}{t.offline ? ` · ${tr("offlineMade")}` : ""}</p>
-      <p className="text-center">{tr("thanks")}</p>
+      <p className="text-center" dir="auto">{s?.ticketFooter || tr("thanks")}</p>
     </div>
   );
 }

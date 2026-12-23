@@ -14,7 +14,7 @@ import { LEGAL_FORMS } from "@/modules/settings/company/legal-forms";
 const LOGO_MAX_BYTES = 1024 * 1024; // same cap as the server (company/specs.ts)
 
 type Profile = Record<
-  "legalName" | "tradeName" | "legalForm" | "ice" | "ifNumber" | "rcNumber" | "rcCity" | "tpNumber" | "cnssNumber" | "capitalMad" | "address" | "city" | "phone" | "email" | "website",
+  "legalName" | "tradeName" | "legalForm" | "ice" | "ifNumber" | "rcNumber" | "rcCity" | "tpNumber" | "cnssNumber" | "capitalMad" | "address" | "city" | "phone" | "email" | "website" | "bankName" | "rib" | "ticketFooter",
   string
 >;
 
@@ -58,6 +58,12 @@ export function CompanyForm({ profile, canEdit }: { profile: Profile; canEdit: b
         {field(errors, "phone", { type: "tel", dir: "ltr" })}
         {field(errors, "email", { type: "email", dir: "ltr" })}
         {field(errors, "website", { type: "url", dir: "ltr" })}
+      </fieldset>
+      <fieldset className="grid gap-4 md:grid-cols-2">
+        <legend className="mb-2 text-sm font-semibold text-muted">{t("sectionBank")}</legend>
+        {field(errors, "bankName")}
+        {field(errors, "rib", { help: t("ribHelp"), dir: "ltr" })}
+        <div className="md:col-span-2">{field(errors, "ticketFooter", { help: t("ticketFooterHelp") })}</div>
       </fieldset>
     </>
   );

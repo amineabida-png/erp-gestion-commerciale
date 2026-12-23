@@ -16,6 +16,7 @@ export default async function CompanyPage() {
     legalName: p.legalName, tradeName: p.tradeName ?? "", legalForm: p.legalForm ?? "", ice: p.ice, ifNumber: p.ifNumber ?? "",
     rcNumber: p.rcNumber ?? "", rcCity: p.rcCity ?? "", tpNumber: p.tpNumber ?? "", cnssNumber: p.cnssNumber ?? "",
     capitalMad: p.capitalMad?.toFixed(2) ?? "", address: p.address ?? "", city: p.city, phone: p.phone ?? "", email: p.email ?? "", website: p.website ?? "",
+    bankName: p.bankName ?? "", rib: p.rib ?? "", ticketFooter: p.ticketFooter ?? "",
   };
   return (
     <>

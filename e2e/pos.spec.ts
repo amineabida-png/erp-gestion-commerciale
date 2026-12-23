@@ -16,6 +16,7 @@ async function setup(page: Page, opts: { offline?: boolean } = {}) {
   await page.goto("/settings/company");
   await page.getByLabel("Identifiant fiscal (IF)").fill("12345678");
   await page.getByLabel("Taxe professionnelle (TP)").fill("25789654");
+  await page.getByLabel("Message de fin du ticket de caisse").fill("À bientôt au Bazar Atlas");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByText("Enregistré").first()).toBeVisible();
   await page.goto("/customers/new");
@@ -95,6 +96,7 @@ test("vente au comptoir en ligne : scan, espèces, rendu, ticket, facture, annul
   await expect(receipt).toContainText(`TK-C1-${YEAR}-000001`);
   await expect(receipt).toContainText("Droit de timbre");
   await expect(receipt).toContainText("12345678"); // IF du vendeur
+  await expect(receipt).toContainText("À bientôt au Bazar Atlas");
   await receipt.getByRole("button", { name: "Nouvelle vente" }).click();
 
   // Deuxième vente par carte, puis facture sur demande du client.

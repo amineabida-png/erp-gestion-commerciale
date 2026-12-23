@@ -120,7 +120,7 @@
     "source_ref_required": "Indiquez la référence du texte (ex. CGI 2026, art. 99).",
     "source_url_required": "Indiquez l'adresse https de la source officielle.",
     "verified_by_required": "Indiquez le nom du validateur.",
-    "rib_format": "Le RIB doit comporter 24 chiffres.",
+    "rib_format": "Le RIB doit compter 24 chiffres.",
     "due_days_range": "Entre 1 et 90 jours.",
     "grace_days_range": "Entre 0 et 60 jours.",
     "email_format": "Adresse email invalide.",
@@ -215,7 +215,8 @@
     "pos_register_bound": "Une session ouverte est liée à un poste : clôturez-la d'abord.",
     "pos_close_from_device": "Cette session se clôture depuis son poste de vente (ou libérez le poste).",
     "pos_empty_ticket": "Le ticket est vide.",
-    "pos_vat_mismatch": "La TVA d'un article ne correspond plus au catalogue (taux modifié depuis le téléchargement sur le poste) : le ticket est refusé."
+    "pos_vat_mismatch": "La TVA d'un article ne correspond plus au catalogue (taux modifié depuis le téléchargement sur le poste) : le ticket est refusé.",
+    "bankName_required": "Indiquez le nom de la banque du RIB."
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -330,7 +331,13 @@
     "cashStamp_FUEL_RETAIL": "Station de vente de carburant au détail — exonérée",
     "cashStamp_TOBACCO_RETAIL": "Débitant de tabac — exonérée",
     "saved": "Réglage enregistré.",
-    "cashStampSave": "Enregistrer le réglage du timbre"
+    "cashStampSave": "Enregistrer le réglage du timbre",
+    "sectionBank": "Banque et tickets de caisse",
+    "bankName": "Banque",
+    "rib": "RIB (24 chiffres)",
+    "ribHelp": "Imprimé en bas des devis, bons de commande et factures pour le paiement par virement.",
+    "ticketFooter": "Message de fin du ticket de caisse",
+    "ticketFooterHelp": "120 caractères au plus. Vide : « Merci de votre visite », dans la langue du ticket."
   },
   "branches": {
     "title": "Agences",
@@ -1416,7 +1423,9 @@
     "amountWords_SALES_ORDER": "Arrêté le présent bon de commande à la somme de : {amount} TTC.",
     "amountWords_INVOICE": "Arrêtée la présente facture à la somme de : {amount} TTC.",
     "amountWords_CREDIT_NOTE": "Arrêté le présent avoir à la somme de : {amount} TTC.",
-    "amountWords_RECEIPT": "Arrêté le présent reçu à la somme de : {amount}."
+    "amountWords_RECEIPT": "Arrêté le présent reçu à la somme de : {amount}.",
+    "bankDetails": "Règlement par virement : {bank} — RIB {rib}",
+    "signCustomerAgreement": "Bon pour accord — date, signature et cachet du client"
   },
   "pos": {
     "title": "Point de vente",
