@@ -1017,5 +1017,11 @@ INSERT INTO ledger_account (code, label) VALUES
   ('75962', '{"fr": "R,N,C sur provisions pour dépréciation de l''actif immobilisé"}'),
   ('75963', '{"fr": "R,N,C sur provisions pour dépréciation de l''actif circulant"}'),
   ('7597', '{"fr": "Transferts de charges non courantes"}'),
-  ('7598', '{"fr": "Reprises non courantes des exercices antérieurs."}')
+  ('7598', '{"fr": "Reprises non courantes des exercices antérieurs."}'),
+  -- Postes regroupés dans le CGNC (« 24/25 », « 294/295 », « 613/614 ») : un libellé par code.
+  ('241', '{"fr": "Prêts immobilisés"}'),
+  ('294', '{"fr": "Provisions pour dépréciation des immobilisations financières"}'),
+  ('295', '{"fr": "Provisions pour dépréciation des immobilisations financières"}'),
+  ('613', '{"fr": "Autres charges externes"}'),
+  ('614', '{"fr": "Autres charges externes"}')
 ON CONFLICT (code) DO NOTHING;

@@ -52,7 +52,9 @@ async function vatRulesFromPreviousYear() {
   const effectiveFrom = new Date(`${PY}-01-01T00:00:00Z`);
   for (const r of FISCAL_SEED.vat) {
     if (new Date(`${r.effectiveFrom}T00:00:00Z`) <= effectiveFrom) continue;
-    await platformDb.taxRule.upsert({ where: { code_effectiveFrom: { code: r.code, effectiveFrom } }, update: {}, create: { ...r, effectiveFrom } });
+    // Copie limitée à l'année précédente : elle ne doit pas doubler les taux en vigueur aujourd'hui (autres tests).
+    const effectiveTo = new Date(`${PY}-12-31T00:00:00Z`);
+    await platformDb.taxRule.upsert({ where: { code_effectiveFrom: { code: r.code, effectiveFrom } }, update: { effectiveTo }, create: { ...r, effectiveFrom, effectiveTo } });
   }
 }
 

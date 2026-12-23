@@ -26,7 +26,8 @@ export default async function StatementsPage({ searchParams }: { searchParams: P
   const bs = await loadForPage(getBalanceSheetSpec, { fiscalYearId: fy.id }, ctx);
   const cpc = await loadForPage(getIncomeStatementSpec, { fiscalYearId: fy.id }, ctx);
   const m = (v: string | undefined) => (v && Number(v) ? formatMoney(v, locale) : "");
-  const lab = (l: Record<string, string> | null, code: string) => (l ? l[locale] ?? l.fr : code === "24/25" ? t("rubric_24_25") : code);
+  // Poste absent de la liste des comptes : seul son code est affiché (déjà en tête de ligne).
+  const lab = (l: Record<string, string> | null, code: string) => (l ? l[locale] ?? l.fr : code === "24/25" ? t("rubric_24_25") : "");
   const hasPrev = !!bs.previous;
 
   const side = (title: string, masses: BsMass[], kind: "actif" | "passif", total: string, prevTotal?: string) => (
@@ -47,14 +48,14 @@ export default async function StatementsPage({ searchParams }: { searchParams: P
               {ms.lines.filter((l) => Number(l.brut) || Number(l.amort) || (hasPrev && Number(bs.previous![kind][l.code]))).map((l) => (
                 <Fragment key={l.code}>
                   <Tr key={`${kind}-${l.code}`}>
-                    <Td className="font-medium"><span className="font-mono me-2" dir="ltr">{l.code}</span>{lab(l.label, l.code)}</Td>
+                    <Td className="font-medium"><span className="font-mono" dir="ltr">{l.code}</span>{" "}{lab(l.label, l.code)}</Td>
                     {kind === "actif" ? <><Td className="text-end tabular-nums" dir="ltr">{m(l.brut)}</Td><Td className="text-end tabular-nums" dir="ltr">{m(l.amort)}</Td></> : null}
                     <Td className="text-end font-medium tabular-nums" dir="ltr">{m(l.net)}</Td>
                     {hasPrev ? <Td className="text-end tabular-nums" dir="ltr">{m(bs.previous![kind][l.code])}</Td> : null}
                   </Tr>
                   {l.postes.map((p) => (
                     <Tr key={`${kind}-${l.code}-${p.code}`}>
-                      <Td className="ps-8 text-sm text-muted"><span className="font-mono me-2" dir="ltr">{p.code}</span>{lab(p.label, p.code)}</Td>
+                      <Td className="ps-8 text-sm text-muted"><span className="font-mono" dir="ltr">{p.code}</span>{" "}{lab(p.label, p.code)}</Td>
                       {kind === "actif" ? <><Td className="text-end text-sm tabular-nums" dir="ltr">{m(p.brut)}</Td><Td className="text-end text-sm tabular-nums" dir="ltr">{m(p.amort)}</Td></> : null}
                       <Td className="text-end text-sm tabular-nums" dir="ltr">{m(p.net)}</Td>
                       {hasPrev ? <Td className="text-end text-sm tabular-nums" dir="ltr">{m(bs.previous![kind][`${l.code}:${p.code}`])}</Td> : null}
@@ -119,7 +120,7 @@ export default async function StatementsPage({ searchParams }: { searchParams: P
                 {r.postes.map((p) => (
                   <Tr key={`${r.key}-${p.code}`}>
                     <Td />
-                    <Td className="ps-8 text-sm text-muted"><span className="font-mono me-2" dir="ltr">{p.code}</span>{lab(p.label, p.code)}</Td>
+                    <Td className="ps-8 text-sm text-muted"><span className="font-mono" dir="ltr">{p.code}</span>{" "}{lab(p.label, p.code)}</Td>
                     <Td className="text-end text-sm tabular-nums" dir="ltr">{m(p.amount)}</Td>
                     {cpc.previousCode ? <Td className="text-end text-sm tabular-nums" dir="ltr">{m(p.previous ?? undefined)}</Td> : null}
                   </Tr>

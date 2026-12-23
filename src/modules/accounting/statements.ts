@@ -115,7 +115,7 @@ export const getBalanceSheetSpec: ActionSpec<z.infer<typeof fyInput>, BalanceShe
     const { fy, prev } = await fiscalYearAndPrevious(tx, input.fiscalYearId);
     const bal = await balancesOf(tx, fy.id);
     const prevBal = prev ? await balancesOf(tx, prev.id) : null;
-    const codes = new Set<string>(["119"]);
+    const codes = new Set<string>(["119", ...[...ACTIF_MASSES, ...PASSIF_MASSES].flatMap((m) => m.rubrics)]);
     for (const b of [bal, prevBal]) for (const c of b?.keys() ?? []) { codes.add(c.slice(0, 2)); codes.add(c.slice(0, 3)); codes.add(`${c[0]}${c[2] ?? ""}${c[3] ?? ""}`); }
     const lab = await labels(tx, [...codes]);
     const cur = sheet(bal, lab);
