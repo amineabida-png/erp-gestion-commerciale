@@ -470,7 +470,8 @@
       "cash_registers": "الصناديق",
       "cash_sessions": "جلسات الصندوق",
       "inventory_stock": "المخزون",
-      "accounting_entries": "القيود المحاسبية"
+      "accounting_entries": "القيود المحاسبية",
+      "pos_tickets": "تذاكر الصندوق"
     },
     "actions": {
       "view": "اطلاع",
@@ -479,7 +480,8 @@
       "delete": "حذف",
       "validate": "مصادقة",
       "export": "تصدير",
-      "cancel": "إلغاء"
+      "cancel": "إلغاء",
+      "invoice": "فوترة"
     }
   },
   "audit": {

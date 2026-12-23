@@ -470,7 +470,8 @@
       "cash_registers": "Cash registers",
       "cash_sessions": "Cash sessions",
       "inventory_stock": "Stock",
-      "accounting_entries": "Journal entries"
+      "accounting_entries": "Journal entries",
+      "pos_tickets": "Till tickets"
     },
     "actions": {
       "view": "View",
@@ -479,7 +480,8 @@
       "delete": "Delete",
       "validate": "Validate",
       "export": "Export",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "invoice": "Invoice"
     }
   },
   "audit": {

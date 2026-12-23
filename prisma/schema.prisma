@@ -168,6 +168,10 @@ model Tenant {
   cashMovements      CashMovement[]
   stockLevels        StockLevel[]
   stockMoves         StockMove[]
+  posTicketSequences PosTicketSequence[]
+  posTickets         PosTicket[]
+  posTicketLines     PosTicketLine[]
+  posTicketVatTotals PosTicketVatTotal[]
   journalEntries     JournalEntry[]
   journalLines       JournalLine[]
 
@@ -757,6 +761,8 @@ model SalesDocument {
   sourceDocumentId String?                 @map("source_document_id") @db.Uuid
   /// Mode de paiement prévu (CGI art. 145-III-7°)
   paymentMode      String?                 @map("payment_mode")
+  /// Facture tirée d'un ticket de caisse : réglée par le ticket, sans écriture de vente
+  posTicketId      String?                 @unique @map("pos_ticket_id") @db.Uuid
   notes            String?
   totalHt          Decimal                 @default(0) @map("total_ht") @db.Decimal(14, 2)
   totalVat         Decimal                 @default(0) @map("total_vat") @db.Decimal(14, 2)
@@ -777,6 +783,7 @@ model SalesDocument {
   vatTotals        SalesDocumentVatTotal[]
 
   paymentAllocations PaymentAllocation[]
+  posTicket          PosTicket?          @relation(fields: [posTicketId], references: [id])
 
   @@index([tenantId, type, status])
   @@index([tenantId, customerId])
@@ -940,17 +947,21 @@ model PaymentAllocation {
 }
 
 model CashRegister {
-  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId  String        @map("tenant_id") @db.Uuid
-  code      String
-  name      String
-  branchId  String?       @map("branch_id") @db.Uuid
-  active    Boolean       @default(true)
-  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
-  tenant    Tenant        @relation(fields: [tenantId], references: [id])
-  branch    Branch?       @relation(fields: [branchId], references: [id])
-  sessions  CashSession[]
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String              @map("tenant_id") @db.Uuid
+  code               String
+  name               String
+  branchId           String?             @map("branch_id") @db.Uuid
+  active             Boolean             @default(true)
+  /// Point de vente : la caisse peut vendre sans internet (poste lié, numérotation locale)
+  offlineAllowed     Boolean             @default(false) @map("offline_allowed")
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant             Tenant              @relation(fields: [tenantId], references: [id])
+  branch             Branch?             @relation(fields: [branchId], references: [id])
+  sessions           CashSession[]
+  posTickets         PosTicket[]
+  posTicketSequences PosTicketSequence[]
 
   @@unique([tenantId, code])
   @@map("cash_register")
@@ -976,12 +987,15 @@ model CashSession {
   countedAmount  Decimal?          @map("counted_amount") @db.Decimal(14, 2)
   difference     Decimal?          @db.Decimal(14, 2)
   closingNotes   String?           @map("closing_notes")
+  /// Poste de vente lié à la session (caisse hors connexion autorisée)
+  posDeviceId    String?           @map("pos_device_id") @db.Uuid
   tenant         Tenant            @relation(fields: [tenantId], references: [id])
   register       CashRegister      @relation(fields: [registerId], references: [id])
   openedBy       Membership?       @relation("CashSessionOpenedBy", fields: [openedById], references: [id])
   closedBy       Membership?       @relation("CashSessionClosedBy", fields: [closedById], references: [id])
   movements      CashMovement[]
   payments       Payment[]
+  posTickets     PosTicket[]
 
   @@index([tenantId, registerId])
   @@map("cash_session")
@@ -993,6 +1007,8 @@ enum CashMovementKind {
   CASH_IN
   BANK_DEPOSIT
   EXPENSE
+  POS_SALE
+  POS_REFUND
 }
 
 /// Mouvement de caisse (montant toujours positif ; le sens vient du type). Jamais modifié ni supprimé.
@@ -1005,6 +1021,7 @@ model CashMovement {
   label       String
   reference   String?
   paymentId   String?          @map("payment_id") @db.Uuid
+  posTicketId String?          @map("pos_ticket_id") @db.Uuid
   createdById String?          @map("created_by_id") @db.Uuid
   createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   tenant      Tenant           @relation(fields: [tenantId], references: [id])
@@ -1026,6 +1043,8 @@ enum StockMoveKind {
   DELIVERY_OUT
   DELIVERY_CANCEL
   RETURN_IN
+  POS_SALE
+  POS_CANCEL
 }
 
 /// Quantité, coût moyen pondéré et valeur d'un produit dans un entrepôt ; tenu à jour avec chaque mouvement.
@@ -1060,6 +1079,7 @@ model StockMove {
   unitCostAfter   Decimal       @map("unit_cost_after") @db.Decimal(14, 4)
   valueAfter      Decimal       @map("value_after") @db.Decimal(14, 2)
   salesDocumentId String?       @map("sales_document_id") @db.Uuid
+  posTicketId     String?       @map("pos_ticket_id") @db.Uuid
   reference       String?
   label           String
   createdById     String?       @map("created_by_id") @db.Uuid
@@ -1126,4 +1146,114 @@ model JournalLine {
 
   @@index([tenantId, accountCode])
   @@map("journal_line")
+}
+
+// ── Phase 4 : point de vente (CGI art. 145-III dernier alinéa : le ticket de caisse tient lieu de facture) ──
+
+/// Série des tickets d'une caisse pour un exercice : TK-{CODE}-{AAAA}-{NNNNNN}, continue.
+model PosTicketSequence {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String       @map("tenant_id") @db.Uuid
+  registerId   String       @map("register_id") @db.Uuid
+  fiscalYearId String       @map("fiscal_year_id") @db.Uuid
+  nextValue    Int          @default(1) @map("next_value")
+  tenant       Tenant       @relation(fields: [tenantId], references: [id])
+  register     CashRegister @relation(fields: [registerId], references: [id])
+
+  @@unique([registerId, fiscalYearId])
+  @@map("pos_ticket_sequence")
+}
+
+enum PosTicketStatus {
+  VALIDATED
+  CANCELLED
+}
+
+/// Ticket de caisse anonyme. L'identifiant est fourni par l'appelant (rejeu d'un envoi sans doublon).
+/// Immuable ; seul le passage à « annulé » est permis (déclencheur en base).
+model PosTicket {
+  id              String              @id @db.Uuid
+  tenantId        String              @map("tenant_id") @db.Uuid
+  registerId      String              @map("register_id") @db.Uuid
+  sessionId       String              @map("session_id") @db.Uuid
+  fiscalYearId    String              @map("fiscal_year_id") @db.Uuid
+  number          String
+  seq             Int
+  soldAt          DateTime            @map("sold_at") @db.Timestamptz(6)
+  status          PosTicketStatus     @default(VALIDATED)
+  totalHt         Decimal             @map("total_ht") @db.Decimal(14, 2)
+  totalVat        Decimal             @map("total_vat") @db.Decimal(14, 2)
+  totalTtc        Decimal             @map("total_ttc") @db.Decimal(14, 2)
+  cashAmount      Decimal             @map("cash_amount") @db.Decimal(14, 2)
+  cardAmount      Decimal             @map("card_amount") @db.Decimal(14, 2)
+  /// Droit de timbre sur la part en espèces (CGI art. 252-I-B), payé en plus
+  stampAmount     Decimal             @default(0) @map("stamp_amount") @db.Decimal(14, 2)
+  stampRate       Decimal?            @map("stamp_rate") @db.Decimal(5, 2)
+  stampRuleStatus String?             @map("stamp_rule_status")
+  cashReceived    Decimal             @map("cash_received") @db.Decimal(14, 2)
+  changeGiven     Decimal             @map("change_given") @db.Decimal(14, 2)
+  cardReference   String?             @map("card_reference")
+  /// Vendu hors connexion puis envoyé par le poste
+  offline         Boolean             @default(false)
+  deviceId        String?             @map("device_id") @db.Uuid
+  /// Identité du vendeur figée (CGI art. 145-III-b)
+  sellerSnapshot  Json                @map("seller_snapshot")
+  cancelReason    String?             @map("cancel_reason")
+  cancelledAt     DateTime?           @map("cancelled_at") @db.Timestamptz(6)
+  cancelledById   String?             @map("cancelled_by_id") @db.Uuid
+  createdById     String?             @map("created_by_id") @db.Uuid
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant          Tenant              @relation(fields: [tenantId], references: [id])
+  register        CashRegister        @relation(fields: [registerId], references: [id])
+  session         CashSession         @relation(fields: [sessionId], references: [id])
+  lines           PosTicketLine[]
+  vatTotals       PosTicketVatTotal[]
+  invoice         SalesDocument?
+
+  @@unique([tenantId, number])
+  @@index([tenantId, soldAt])
+  @@index([sessionId])
+  @@map("pos_ticket")
+}
+
+model PosTicketLine {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId             String    @map("tenant_id") @db.Uuid
+  ticketId             String    @map("ticket_id") @db.Uuid
+  position             Int
+  productId            String    @map("product_id") @db.Uuid
+  reference            String
+  description          String
+  unit                 String
+  quantity             Decimal   @db.Decimal(14, 3)
+  unitPriceHt          Decimal   @map("unit_price_ht") @db.Decimal(14, 2)
+  discountPercent      Decimal   @default(0) @map("discount_percent") @db.Decimal(5, 2)
+  vatCode              String    @map("vat_code")
+  vatRate              Decimal   @map("vat_rate") @db.Decimal(5, 2)
+  vatExemptionReason   String?   @map("vat_exemption_reason")
+  lineHt               Decimal   @map("line_ht") @db.Decimal(14, 2)
+  /// Quantité vendue au-delà du stock (vente gardée, à régulariser)
+  stockShortage        Decimal   @default(0) @map("stock_shortage") @db.Decimal(14, 3)
+  shortageResolvedAt   DateTime? @map("shortage_resolved_at") @db.Timestamptz(6)
+  shortageResolvedById String?   @map("shortage_resolved_by_id") @db.Uuid
+  tenant               Tenant    @relation(fields: [tenantId], references: [id])
+  ticket               PosTicket @relation(fields: [ticketId], references: [id])
+
+  @@unique([ticketId, position])
+  @@map("pos_ticket_line")
+}
+
+model PosTicketVatTotal {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  ticketId  String    @map("ticket_id") @db.Uuid
+  vatCode   String    @map("vat_code")
+  vatRate   Decimal   @map("vat_rate") @db.Decimal(5, 2)
+  baseHt    Decimal   @map("base_ht") @db.Decimal(14, 2)
+  vatAmount Decimal   @map("vat_amount") @db.Decimal(14, 2)
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  ticket    PosTicket @relation(fields: [ticketId], references: [id])
+
+  @@unique([ticketId, vatCode])
+  @@map("pos_ticket_vat_total")
 }

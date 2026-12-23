@@ -470,7 +470,8 @@
       "cash_registers": "Caisses",
       "cash_sessions": "Sessions de caisse",
       "inventory_stock": "Stock",
-      "accounting_entries": "Écritures comptables"
+      "accounting_entries": "Écritures comptables",
+      "pos_tickets": "Tickets de caisse"
     },
     "actions": {
       "view": "Consulter",
@@ -479,7 +480,8 @@
       "delete": "Supprimer",
       "validate": "Valider",
       "export": "Exporter",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "invoice": "Facturer"
     }
   },
   "audit": {

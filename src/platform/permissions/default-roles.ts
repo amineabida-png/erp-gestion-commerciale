@@ -20,7 +20,7 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
     name: { fr: "Directeur général", ar: "المدير العام", en: "General manager" },
     permissions: [
       ...allViews, "settings.company.update", "settings.branches.create", "settings.branches.update",
-      "settings.warehouses.create", "settings.warehouses.update", "audit.logs.export", "settings.subscription.update", "crm.customers.create", "crm.customers.update", "catalog.products.create", "catalog.products.update", "catalog.categories.create", "catalog.categories.update", "sales.quotes.create", "sales.quotes.update", "sales.quotes.validate", "sales.quotes.cancel", "sales.orders.create", "sales.orders.update", "sales.orders.validate", "sales.orders.cancel", "sales.deliveries.create", "sales.deliveries.update", "sales.deliveries.validate", "sales.deliveries.cancel", "sales.invoices.create", "sales.invoices.update", "sales.invoices.validate", "sales.credit_notes.create", "sales.credit_notes.update", "sales.credit_notes.validate", "sales.payments.create", "sales.payments.cancel", "cash.registers.create", "cash.registers.update", "cash.sessions.create", "cash.sessions.update", "inventory.stock.create", "inventory.stock.update", "accounting.entries.export"],
+      "settings.warehouses.create", "settings.warehouses.update", "audit.logs.export", "settings.subscription.update", "crm.customers.create", "crm.customers.update", "catalog.products.create", "catalog.products.update", "catalog.categories.create", "catalog.categories.update", "sales.quotes.create", "sales.quotes.update", "sales.quotes.validate", "sales.quotes.cancel", "sales.orders.create", "sales.orders.update", "sales.orders.validate", "sales.orders.cancel", "sales.deliveries.create", "sales.deliveries.update", "sales.deliveries.validate", "sales.deliveries.cancel", "sales.invoices.create", "sales.invoices.update", "sales.invoices.validate", "sales.credit_notes.create", "sales.credit_notes.update", "sales.credit_notes.validate", "sales.payments.create", "sales.payments.cancel", "cash.registers.create", "cash.registers.update", "cash.sessions.create", "cash.sessions.update", "inventory.stock.create", "inventory.stock.update", "accounting.entries.export", "pos.tickets.view", "pos.tickets.create", "pos.tickets.cancel", "pos.tickets.invoice"],
   },
   {
     key: "sales_director",
@@ -33,7 +33,7 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
     permissions: [
       "settings.company.view", "settings.fiscal_years.view", "settings.fiscal_years.create",
       "settings.fiscal_years.update", "settings.fiscal_years.validate", "settings.sequences.view",
-      "settings.taxes.view", "audit.logs.view", "settings.subscription.view", "settings.subscription.update", "crm.customers.view", "crm.customers.update", "catalog.products.view", "catalog.costs.view", "sales.quotes.view", "sales.orders.view", "sales.deliveries.view", "sales.invoices.view", "sales.invoices.create", "sales.invoices.update", "sales.invoices.validate", "sales.credit_notes.view", "sales.credit_notes.create", "sales.credit_notes.update", "sales.credit_notes.validate", "sales.payments.view", "sales.payments.create", "sales.payments.cancel", "cash.registers.view", "cash.registers.create", "cash.registers.update", "cash.sessions.view", "cash.sessions.create", "cash.sessions.update", "inventory.stock.view", "accounting.entries.view", "accounting.entries.export"],
+      "settings.taxes.view", "audit.logs.view", "settings.subscription.view", "settings.subscription.update", "crm.customers.view", "crm.customers.update", "catalog.products.view", "catalog.costs.view", "sales.quotes.view", "sales.orders.view", "sales.deliveries.view", "sales.invoices.view", "sales.invoices.create", "sales.invoices.update", "sales.invoices.validate", "sales.credit_notes.view", "sales.credit_notes.create", "sales.credit_notes.update", "sales.credit_notes.validate", "sales.payments.view", "sales.payments.create", "sales.payments.cancel", "cash.registers.view", "cash.registers.create", "cash.registers.update", "cash.sessions.view", "cash.sessions.create", "cash.sessions.update", "inventory.stock.view", "accounting.entries.view", "accounting.entries.export", "pos.tickets.view", "pos.tickets.create", "pos.tickets.cancel", "pos.tickets.invoice"],
   },
   {
     key: "purchasing_manager",
@@ -55,28 +55,28 @@ export const DEFAULT_ROLES: readonly DefaultRole[] = [
   {
     key: "cashier",
     name: { fr: "Caissier", ar: "أمين الصندوق", en: "Cashier" },
-    permissions: ["settings.company.view", "settings.branches.view", "crm.customers.view", "catalog.products.view", "sales.invoices.view", "sales.payments.view", "sales.payments.create", "cash.registers.view", "cash.sessions.view", "cash.sessions.create", "cash.sessions.update"],
+    permissions: ["settings.company.view", "settings.branches.view", "crm.customers.view", "catalog.products.view", "sales.invoices.view", "sales.payments.view", "sales.payments.create", "cash.registers.view", "cash.sessions.view", "cash.sessions.create", "cash.sessions.update", "pos.tickets.view", "pos.tickets.create"],
   },
   {
     key: "accountant",
     name: { fr: "Comptable", ar: "محاسب", en: "Accountant" },
     permissions: [
       "settings.company.view", "settings.fiscal_years.view", "settings.sequences.view",
-      "settings.taxes.view", "audit.logs.view", "settings.subscription.view", "crm.customers.view", "catalog.products.view", "catalog.costs.view", "sales.quotes.view", "sales.orders.view", "sales.deliveries.view", "sales.invoices.view", "sales.invoices.create", "sales.invoices.update", "sales.invoices.validate", "sales.credit_notes.view", "sales.credit_notes.create", "sales.credit_notes.update", "sales.credit_notes.validate", "sales.payments.view", "sales.payments.create", "cash.registers.view", "cash.sessions.view", "inventory.stock.view", "accounting.entries.view", "accounting.entries.export"],
+      "settings.taxes.view", "audit.logs.view", "settings.subscription.view", "crm.customers.view", "catalog.products.view", "catalog.costs.view", "sales.quotes.view", "sales.orders.view", "sales.deliveries.view", "sales.invoices.view", "sales.invoices.create", "sales.invoices.update", "sales.invoices.validate", "sales.credit_notes.view", "sales.credit_notes.create", "sales.credit_notes.update", "sales.credit_notes.validate", "sales.payments.view", "sales.payments.create", "cash.registers.view", "cash.sessions.view", "inventory.stock.view", "accounting.entries.view", "accounting.entries.export", "pos.tickets.view"],
   },
   {
     key: "external_accountant",
     name: { fr: "Expert-comptable externe", ar: "محاسب خارجي", en: "External accountant" },
     permissions: [
       "settings.company.view", "settings.fiscal_years.view", "settings.taxes.view",
-      "audit.logs.view", "audit.logs.export", "settings.subscription.view", "crm.customers.view", "catalog.products.view", "catalog.costs.view", "sales.invoices.view", "sales.credit_notes.view", "sales.payments.view", "cash.registers.view", "cash.sessions.view", "inventory.stock.view", "accounting.entries.view", "accounting.entries.export"],
+      "audit.logs.view", "audit.logs.export", "settings.subscription.view", "crm.customers.view", "catalog.products.view", "catalog.costs.view", "sales.invoices.view", "sales.credit_notes.view", "sales.payments.view", "cash.registers.view", "cash.sessions.view", "inventory.stock.view", "accounting.entries.view", "accounting.entries.export", "pos.tickets.view"],
   },
   {
     key: "manager",
     name: { fr: "Gestionnaire", ar: "مسير", en: "Manager" },
     permissions: [
       "settings.company.view", "settings.branches.view", "settings.branches.update",
-      "settings.warehouses.view", "settings.warehouses.update", "users.members.view", "crm.customers.view", "crm.customers.update", "catalog.products.view", "catalog.products.update", "catalog.categories.view", "sales.quotes.view", "sales.orders.view", "sales.deliveries.view", "sales.invoices.view", "sales.credit_notes.view", "sales.deliveries.create", "sales.deliveries.update", "sales.deliveries.validate", "sales.payments.view", "cash.registers.view", "cash.sessions.view", "inventory.stock.view", "inventory.stock.create"],
+      "settings.warehouses.view", "settings.warehouses.update", "users.members.view", "crm.customers.view", "crm.customers.update", "catalog.products.view", "catalog.products.update", "catalog.categories.view", "sales.quotes.view", "sales.orders.view", "sales.deliveries.view", "sales.invoices.view", "sales.credit_notes.view", "sales.deliveries.create", "sales.deliveries.update", "sales.deliveries.validate", "sales.payments.view", "cash.registers.view", "cash.sessions.view", "inventory.stock.view", "inventory.stock.create", "pos.tickets.view", "pos.tickets.create"],
   },
   {
     key: "basic_user",
