@@ -12,7 +12,7 @@ export const SALES_DOC_CONFIG = {
   CREDIT_NOTE: { resource: "sales.credit_notes", slug: "credit-notes", sequence: "CREDIT_NOTE", cancellable: false },
 } as const satisfies Record<SalesDocType, { resource: string; slug: string; sequence: DocType; cancellable: boolean }>;
 
-export const PAYMENT_MODES = ["ESPECES", "CHEQUE", "EFFET", "VIREMENT", "CARTE"] as const;
+export const PAYMENT_MODES = ["ESPECES", "CHEQUE", "EFFET", "VIREMENT", "CARTE", "ESPECES_CARTE"] as const;
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 
 export function salesTypeFromSlug(slug: string): SalesDocType | null {

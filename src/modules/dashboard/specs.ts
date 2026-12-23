@@ -34,8 +34,14 @@ export const getDashboardSpec: ActionSpec<Record<string, never>, Dashboard> = {
         SELECT date_trunc('month', date)::date AS month,
                sum(CASE WHEN type = 'INVOICE' THEN total_ht ELSE -total_ht END) AS ht,
                sum(CASE WHEN date >= ${yearStart}::date THEN (CASE WHEN type = 'INVOICE' THEN total_ht ELSE -total_ht END) ELSE 0 END) AS ytd
-        FROM sales_document
-        WHERE status = 'VALIDATED' AND type IN ('INVOICE', 'CREDIT_NOTE') AND date >= ${from}::date AND date <= ${today}::date
+        FROM (
+          SELECT date, type::text AS type, total_ht FROM sales_document
+          WHERE status = 'VALIDATED' AND type IN ('INVOICE', 'CREDIT_NOTE') AND pos_ticket_id IS NULL
+          UNION ALL
+          -- Till tickets are sales (an invoice drawn from a ticket is not counted a second time).
+          SELECT (sold_at AT TIME ZONE 'Africa/Casablanca')::date, 'INVOICE', total_ht FROM pos_ticket WHERE status = 'VALIDATED'
+        ) s
+        WHERE date >= ${from}::date AND date <= ${today}::date
         GROUP BY 1`;
       const byKey = new Map(rows.map((r) => [ym(r.month), r]));
       const byMonth = Array.from({ length: 12 }, (_, i) => {
@@ -57,7 +63,7 @@ export const getDashboardSpec: ActionSpec<Record<string, never>, Dashboard> = {
           FROM sales_document d
           LEFT JOIN (SELECT source_document_id, sum(total_ttc) s FROM sales_document WHERE type = 'CREDIT_NOTE' AND status = 'VALIDATED' GROUP BY 1) c ON c.source_document_id = d.id
           LEFT JOIN (SELECT pa.invoice_id, sum(pa.amount) s FROM payment_allocation pa JOIN payment p ON p.id = pa.payment_id WHERE p.status = 'VALIDATED' GROUP BY 1) a ON a.invoice_id = d.id
-          WHERE d.type = 'INVOICE' AND d.status = 'VALIDATED'
+          WHERE d.type = 'INVOICE' AND d.status = 'VALIDATED' AND d.pos_ticket_id IS NULL
         )
         SELECT sum(remaining) FILTER (WHERE remaining > 0) AS total,
                count(*) FILTER (WHERE remaining > 0 AND due_date < ${today}::date) AS overdue_count,

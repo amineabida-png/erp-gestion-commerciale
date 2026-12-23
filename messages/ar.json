@@ -1006,6 +1006,7 @@
     "payment_EFFET": "كمبيالة",
     "payment_VIREMENT": "تحويل بنكي",
     "payment_CARTE": "بطاقة بنكية",
+    "payment_ESPECES_CARTE": "نقدًا وبالبطاقة",
     "lines": "سطور الوثيقة",
     "product": "المنتج",
     "freeText": "نص حر",

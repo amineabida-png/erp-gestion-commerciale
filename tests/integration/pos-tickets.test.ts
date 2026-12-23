@@ -1,35 +1,16 @@
-import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import Decimal from "decimal.js";
 import { runAction } from "@/platform/actions/define-action";
 import { platformDb } from "@/platform/admin/db";
-import { createProductSpec } from "@/modules/catalog/products/specs";
-import { createWarehouseSpec } from "@/modules/settings/warehouses/specs";
-import { recordStockEntrySpec, setStockWarehouseSpec } from "@/modules/inventory/specs";
-import { closeSessionSpec, createRegisterSpec, getSessionSpec, openSessionSpec } from "@/modules/cash/specs";
+import { closeSessionSpec, getSessionSpec } from "@/modules/cash/specs";
 import { archiveProductSpec } from "@/modules/catalog/products/specs";
-import { createTicketSpec } from "@/modules/pos/specs";
+import { cancelTicketSpec, createTicketSpec, getTicketSpec, invoiceTicketSpec, listStockShortagesSpec, listTicketsSpec, resolveShortageSpec } from "@/modules/pos/specs";
+import { getInvoiceBalanceSpec } from "@/modules/sales/payments/specs";
+import { salesTransform } from "@/modules/sales/documents/transform";
+import { createCustomerSpec } from "@/modules/crm/customers/specs";
 import { memberContext } from "../helpers/context";
-import { code, dataOf, msg, salesCompany } from "../helpers/sales";
-
-type Company = Awaited<ReturnType<typeof posCompany>>;
-
-/** A company selling at the counter: tracked warehouse, a 100 DH HT product (VAT 20 %) with 10 in stock at 60, an open session. */
-async function posCompany(registerCode = "C1") {
-  const A = await salesCompany();
-  const wh = dataOf(await runAction(createWarehouseSpec, A.ctx, { code: "MAG", name: "Magasin" })).id;
-  dataOf(await runAction(setStockWarehouseSpec, A.ctx, { warehouseId: wh }));
-  const product = dataOf(await runAction(createProductSpec, A.ctx, { kind: "STOCK", reference: "STY-01", name: "Stylo bleu", barcode: "6111000000017", unit: "UNIT", vatCode: "VAT_20", salePriceHt: "100" })).id;
-  dataOf(await runAction(recordStockEntrySpec, A.ctx, { kind: "OPENING", productId: product, quantity: "10", unitCost: "60" }));
-  const registerId = dataOf(await runAction(createRegisterSpec, A.ctx, { code: registerCode, name: "Comptoir" })).id;
-  const sessionId = dataOf(await runAction(openSessionSpec, A.ctx, { registerId, openingAmount: "100" })).id;
-  return { ...A, warehouse: wh, posProduct: product, registerId, sessionId };
-}
-
-const sale = (C: Company, over: Record<string, unknown> = {}) => ({
-  id: randomUUID(), sessionId: C.sessionId, lines: [{ productId: C.posProduct, quantity: "2", discountPercent: "0" }],
-  cashAmount: "240.00", cardAmount: "0", cashReceived: "300", ...over,
-});
+import { code, dataOf, msg } from "../helpers/sales";
+import { posCompany, sale, type Company } from "../helpers/pos";
 
 let A: Company;
 beforeAll(async () => { A = await posCompany(); });
@@ -105,5 +86,66 @@ describe("ticket de caisse : enregistrement", () => {
     expect(code(await runAction(createTicketSpec, cashier.ctx, sale(A)))).toBe("OK");
     const rep = await memberContext(A.tenantId, "sales_rep");
     expect(code(await runAction(createTicketSpec, rep.ctx, sale(A)))).toBe("FORBIDDEN");
+  });
+});
+
+describe("ticket de caisse : annulation, facture, manques", () => {
+  it("annulation : remboursement, retour en stock à la valeur de sortie, contre-passation", async () => {
+    const C = await posCompany("A1");
+    const lv0 = await platformDb.stockLevel.findFirstOrThrow({ where: { tenantId: C.tenantId, productId: C.posProduct } });
+    const cash0 = dataOf(await runAction(getSessionSpec, C.ctx, { id: C.sessionId })).expectedAmount;
+    const t = dataOf(await runAction(createTicketSpec, C.ctx, sale(C)));
+    dataOf(await runAction(cancelTicketSpec, C.ctx, { id: t.id, reason: "Client a changé d'avis" }));
+    expect(dataOf(await runAction(getSessionSpec, C.ctx, { id: C.sessionId })).expectedAmount).toBe(cash0);
+    const lv = await platformDb.stockLevel.findFirstOrThrow({ where: { tenantId: C.tenantId, productId: C.posProduct } });
+    expect([lv.quantity.toFixed(3), lv.value.toFixed(2)]).toEqual([lv0.quantity.toFixed(3), lv0.value.toFixed(2)]);
+    const lines = await platformDb.journalLine.findMany({ where: { entry: { tenantId: C.tenantId, sourceId: t.id } } });
+    expect(new Set(lines.map((l) => l.entryId)).size).toBe(2);
+    const byAccount = new Map<string, Decimal>();
+    for (const l of lines) byAccount.set(l.accountCode, (byAccount.get(l.accountCode) ?? new Decimal(0)).plus(l.debit.toString()).minus(l.credit.toString()));
+    expect([...byAccount.values()].every((v) => v.isZero())).toBe(true);
+    const detail = dataOf(await runAction(getTicketSpec, C.ctx, { id: t.id }));
+    expect(detail).toMatchObject({ status: "CANCELLED", cancelReason: "Client a changé d'avis" });
+  });
+
+  it("annulation refusée sans motif, deux fois, ou après facturation ; caissier sans droit d'annuler", async () => {
+    const t = dataOf(await runAction(createTicketSpec, A.ctx, sale(A)));
+    expect(code(await runAction(cancelTicketSpec, A.ctx, { id: t.id, reason: "" }))).toBe("VALIDATION");
+    const cashier = await memberContext(A.tenantId, "cashier");
+    expect(code(await runAction(cancelTicketSpec, cashier.ctx, { id: t.id, reason: "Erreur" }))).toBe("FORBIDDEN");
+    dataOf(await runAction(cancelTicketSpec, A.ctx, { id: t.id, reason: "Erreur de caisse" }));
+    expect(msg(await runAction(cancelTicketSpec, A.ctx, { id: t.id, reason: "Encore" }))).toBe("errors.pos_already_cancelled");
+    expect(msg(await runAction(invoiceTicketSpec, A.ctx, { id: t.id, customerId: A.customer }))).toBe("errors.pos_ticket_cancelled");
+    const t2 = dataOf(await runAction(createTicketSpec, A.ctx, sale(A)));
+    dataOf(await runAction(invoiceTicketSpec, A.ctx, { id: t2.id, customerId: A.customer }));
+    expect(msg(await runAction(cancelTicketSpec, A.ctx, { id: t2.id, reason: "Erreur" }))).toBe("errors.pos_ticket_invoiced");
+  });
+
+  it("facture depuis un ticket : FA validée, mêmes totaux, réglée, sans écriture VT, avoir refusé", async () => {
+    const company = dataOf(await runAction(createCustomerSpec, A.ctx, { kind: "COMPANY", name: "Atlas SARL", ice: "001525487000088", billingAddress: "5 bd Zerktouni", billingCity: "Casablanca" })).id;
+    const t = dataOf(await runAction(createTicketSpec, A.ctx, sale(A, { cashAmount: "40.00", cardAmount: "200.00", cashReceived: "40.10" })));
+    const inv = dataOf(await runAction(invoiceTicketSpec, A.ctx, { id: t.id, customerId: company }));
+    expect(inv.number).toMatch(/^FA-\d{4}-\d{5}$/);
+    const d = await platformDb.salesDocument.findUniqueOrThrow({ where: { id: inv.invoiceId }, include: { lines: true, vatTotals: true } });
+    expect(d).toMatchObject({ type: "INVOICE", status: "VALIDATED", posTicketId: t.id, paymentMode: "ESPECES_CARTE" });
+    expect([d.totalHt.toFixed(2), d.totalVat.toFixed(2), d.totalTtc.toFixed(2)]).toEqual(["200.00", "40.00", "240.00"]);
+    expect((d.customerSnapshot as { ice: string }).ice).toBe("001525487000088");
+    expect(await platformDb.journalEntry.count({ where: { sourceId: inv.invoiceId } })).toBe(0);
+    expect(dataOf(await runAction(getInvoiceBalanceSpec, A.ctx, { id: inv.invoiceId }))).toMatchObject({ remaining: "0.00", status: "PAID" });
+    expect(msg(await runAction(invoiceTicketSpec, A.ctx, { id: t.id, customerId: company }))).toBe("errors.pos_already_invoiced");
+    expect(msg(await runAction(salesTransform.CREDIT_NOTE, A.ctx, { sourceId: inv.invoiceId }))).toBe("errors.pos_invoice_no_credit_note");
+    const list = dataOf(await runAction(listTicketsSpec, A.ctx, { page: 1 }));
+    expect(list.rows.find((r) => r.id === t.id)).toMatchObject({ invoiceNumber: inv.number });
+  });
+
+  it("manques : listés puis marqués régularisés", async () => {
+    const C = await posCompany("M1");
+    const t = dataOf(await runAction(createTicketSpec, C.ctx, sale(C, { lines: [{ productId: C.posProduct, quantity: "11", discountPercent: "0" }], cashAmount: "1320.00", cashReceived: "1400" })));
+    const rows = dataOf(await runAction(listStockShortagesSpec, C.ctx, {}));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ ticketNumber: t.number, reference: "STY-01", shortage: "1.000" });
+    dataOf(await runAction(resolveShortageSpec, C.ctx, { lineId: rows[0].lineId }));
+    expect(dataOf(await runAction(listStockShortagesSpec, C.ctx, {}))).toEqual([]);
+    expect(msg(await runAction(resolveShortageSpec, C.ctx, { lineId: rows[0].lineId }))).toBe("errors.notFound");
   });
 });

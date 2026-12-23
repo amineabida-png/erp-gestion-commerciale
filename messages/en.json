@@ -1006,6 +1006,7 @@
     "payment_EFFET": "Bill of exchange (LCN)",
     "payment_VIREMENT": "Bank transfer",
     "payment_CARTE": "Card",
+    "payment_ESPECES_CARTE": "Cash and card",
     "lines": "Document lines",
     "product": "Product",
     "freeText": "Free text",

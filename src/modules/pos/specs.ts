@@ -2,6 +2,16 @@ import { z } from "zod";
 import type { ActionSpec } from "@/platform/actions/define-action";
 import { madAmountSchema } from "@/lib/money";
 import { percentSchema, quantitySchema } from "@/modules/sales/documents/schemas";
+import Decimal from "decimal.js";
+import { ActionError } from "@/platform/actions/errors";
+import { recordAudit } from "@/platform/audit/audit";
+import { casablancaToday } from "@/platform/fiscal/rates";
+import { nextNumber, SequenceNotFoundError } from "@/platform/sequences/sequences";
+import { expectedCash, lockOpenSession } from "@/modules/cash/specs";
+import { applyMove } from "@/modules/inventory/stock";
+import { postPosTicketCancel } from "@/modules/accounting/posting";
+import { assertCustomer } from "@/modules/sales/documents/specs";
+import { sellerSnapshot, type SellerSnapshot } from "@/modules/sales/documents/seller";
 import { recordTicket } from "./record";
 
 const optionalRef = z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), z.string().trim().max(60).optional());
@@ -23,4 +33,168 @@ export const createTicketSpec: ActionSpec<TicketInput, { id: string; number: str
   permission: "pos.tickets.create", module: "cash", input: ticketInput as unknown as z.ZodType<TicketInput>,
   audit: { action: "pos.ticket_create", entity: "pos_ticket" },
   handler: ({ ctx, input, tx }) => recordTicket(tx, ctx, { ...input, soldAt: new Date() }),
+};
+
+// ── Annulation ──
+const cancelInput = z.object({ id: z.uuid(), reason: z.string().trim().min(3, { message: "errors.reason_required" }).max(200) });
+/**
+ * Cancels a ticket (online only): the cash part and its stamp go back out of the register's open session, the stock
+ * comes back at the value it left with, the entry is reversed on the day of the cancellation.
+ */
+export const cancelTicketSpec: ActionSpec<z.infer<typeof cancelInput>, { id: string }> = {
+  permission: "pos.tickets.cancel", module: "cash", input: cancelInput,
+  handler: async ({ ctx, input, tx }) => {
+    await tx.$queryRaw`SELECT id FROM pos_ticket WHERE id = ${input.id}::uuid FOR UPDATE`;
+    const t = await tx.posTicket.findUnique({ where: { id: input.id }, include: { invoice: { select: { id: true } } } });
+    if (!t) throw new ActionError("NOT_FOUND", "errors.notFound");
+    if (t.status === "CANCELLED") throw new ActionError("CONFLICT", "errors.pos_already_cancelled");
+    if (t.invoice) throw new ActionError("CONFLICT", "errors.pos_ticket_invoiced");
+    const refund = new Decimal(t.cashAmount.toString()).plus(t.stampAmount.toString());
+    if (refund.gt(0)) {
+      const open = await tx.cashSession.findFirst({ where: { registerId: t.registerId, status: "OPEN" }, select: { id: true } });
+      if (!open) throw new ActionError("CONFLICT", "errors.pos_no_open_session");
+      await lockOpenSession(tx, open.id);
+      if ((await expectedCash(tx, open.id)).lessThan(refund)) throw new ActionError("CONFLICT", "errors.cash_insufficient");
+      await tx.cashMovement.create({ data: { tenantId: ctx.tenantId, sessionId: open.id, kind: "POS_REFUND", amount: refund.toFixed(2), label: `Annulation ticket ${t.number}`, posTicketId: t.id, createdById: ctx.membershipId || null } });
+    }
+    const today = casablancaToday();
+    const outs = await tx.stockMove.findMany({ where: { posTicketId: t.id, kind: "POS_SALE" }, orderBy: { productId: "asc" } });
+    for (const o of outs) {
+      await applyMove(tx, ctx, { productId: o.productId, warehouseId: o.warehouseId, kind: "POS_CANCEL", quantity: o.quantity.toString(), value: o.value.toString(), date: today, label: `Annulation ticket ${t.number}`, posTicketId: t.id });
+    }
+    await tx.posTicket.update({ where: { id: t.id }, data: { status: "CANCELLED", cancelReason: input.reason, cancelledAt: new Date(), cancelledById: ctx.membershipId || null } });
+    await postPosTicketCancel(tx, ctx.tenantId, t.id, today);
+    await recordAudit(tx, ctx, { action: "pos.ticket_cancel", entity: "pos_ticket", entityId: t.id, after: { number: t.number, reason: input.reason } });
+    return { id: t.id };
+  },
+};
+
+// ── Facture sur demande ──
+const invoiceInput = z.object({ id: z.uuid(), customerId: z.uuid({ message: "errors.required" }) });
+const paymentModeOf = (cash: Decimal, card: Decimal) => (cash.gt(0) && card.gt(0) ? "ESPECES_CARTE" : card.gt(0) ? "CARTE" : "ESPECES");
+
+/**
+ * Invoice requested by the customer for a ticket: validated FA invoice with the ticket's lines and totals, paid by the
+ * ticket (no balance due) and without a sales entry of its own (the ticket's entry already booked the sale).
+ */
+export const invoiceTicketSpec: ActionSpec<z.infer<typeof invoiceInput>, { invoiceId: string; number: string }> = {
+  permission: "pos.tickets.invoice", module: "cash", input: invoiceInput,
+  handler: async ({ ctx, input, tx }) => {
+    await tx.$queryRaw`SELECT id FROM pos_ticket WHERE id = ${input.id}::uuid FOR UPDATE`;
+    const t = await tx.posTicket.findUnique({ where: { id: input.id }, include: { lines: { orderBy: { position: "asc" } }, vatTotals: true, invoice: { select: { id: true } } } });
+    if (!t) throw new ActionError("NOT_FOUND", "errors.notFound");
+    if (t.status === "CANCELLED") throw new ActionError("CONFLICT", "errors.pos_ticket_cancelled");
+    if (t.invoice) throw new ActionError("CONFLICT", "errors.pos_already_invoiced");
+    await assertCustomer(tx, input.customerId);
+    const c = await tx.customer.findUniqueOrThrow({ where: { id: input.customerId } });
+    if (c.kind === "COMPANY" && !c.ice) throw new ActionError("CONFLICT", "errors.customer_ice_required");
+    const seller = await sellerSnapshot(tx, ctx.tenantId);
+    if (!seller?.legalName || !seller.ice || !seller.ifNumber || !seller.tpNumber) throw new ActionError("CONFLICT", "errors.seller_profile_incomplete");
+    const date = casablancaToday(t.soldAt);
+    const d = await tx.salesDocument.create({
+      data: {
+        tenantId: ctx.tenantId, type: "INVOICE", status: "DRAFT", customerId: c.id, date, dueDate: date,
+        paymentMode: paymentModeOf(new Decimal(t.cashAmount.toString()), new Decimal(t.cardAmount.toString())),
+        notes: `Ticket de caisse ${t.number}`, totalHt: t.totalHt, totalVat: t.totalVat, totalTtc: t.totalTtc, createdById: ctx.membershipId || null,
+      },
+      select: { id: true },
+    });
+    await tx.salesDocumentLine.createMany({
+      data: t.lines.map((l) => ({
+        tenantId: ctx.tenantId, documentId: d.id, position: l.position, productId: l.productId, description: l.description, unit: l.unit, quantity: l.quantity,
+        unitPriceHt: l.unitPriceHt, discountPercent: l.discountPercent, vatCode: l.vatCode, vatRate: l.vatRate, vatExemptionReason: l.vatExemptionReason, lineHt: l.lineHt,
+      })),
+    });
+    await tx.salesDocumentVatTotal.createMany({ data: t.vatTotals.map((v) => ({ tenantId: ctx.tenantId, documentId: d.id, vatCode: v.vatCode, vatRate: v.vatRate, baseHt: v.baseHt, vatAmount: v.vatAmount })) });
+    let number: string;
+    try {
+      number = await nextNumber(tx, { docType: "INVOICE", fiscalYearId: t.fiscalYearId, branchId: null, date });
+    } catch (e) {
+      if (e instanceof SequenceNotFoundError) throw new ActionError("CONFLICT", "errors.sequence_missing");
+      throw e;
+    }
+    await tx.salesDocument.update({
+      where: { id: d.id },
+      data: {
+        status: "VALIDATED", number, validatedAt: new Date(), validatedById: ctx.membershipId || null, posTicketId: t.id, sellerSnapshot: seller,
+        customerSnapshot: {
+          code: c.code, kind: c.kind, name: c.name, tradeName: c.tradeName, ice: c.ice, ifNumber: c.ifNumber, rcNumber: c.rcNumber, rcCity: c.rcCity,
+          billingAddress: c.billingAddress, billingCity: c.billingCity, deliveryAddress: c.deliveryAddress, deliveryCity: c.deliveryCity, paymentTermDays: c.paymentTermDays,
+        },
+      },
+    });
+    await recordAudit(tx, ctx, { action: "pos.ticket_invoice", entity: "pos_ticket", entityId: t.id, after: { ticket: t.number, invoice: number } });
+    return { invoiceId: d.id, number };
+  },
+};
+
+// ── Consultation ──
+const money = (v: { toString(): string }) => new Decimal(v.toString()).toFixed(2);
+export const TICKETS_PAGE_SIZE = 25;
+const optUuid = z.preprocess((v) => (v === "" ? undefined : v), z.uuid().optional());
+const optDate = z.preprocess((v) => (v === "" ? undefined : v), z.iso.date().optional());
+const listInput = z.object({ registerId: optUuid, from: optDate, to: optDate, page: z.coerce.number().int().min(1).default(1) });
+export type TicketRow = { id: string; number: string; soldAt: Date; registerCode: string; totalTtc: string; cashAmount: string; cardAmount: string; status: "VALIDATED" | "CANCELLED"; offline: boolean; invoiceNumber: string | null };
+
+export const listTicketsSpec: ActionSpec<z.output<typeof listInput>, { total: number; pageSize: number; rows: TicketRow[] }> = {
+  permission: "pos.tickets.view", module: "cash", input: listInput as unknown as z.ZodType<z.output<typeof listInput>>,
+  handler: async ({ input, tx }) => {
+    // Calendar days in Casablanca (UTC+1 all year since 2018, except during Ramadan: a 1-hour margin is harmless here).
+    const where = {
+      ...(input.registerId ? { registerId: input.registerId } : {}),
+      ...(input.from || input.to ? { soldAt: { ...(input.from ? { gte: new Date(`${input.from}T00:00:00+01:00`) } : {}), ...(input.to ? { lt: new Date(new Date(`${input.to}T00:00:00+01:00`).getTime() + 86_400_000) } : {}) } } : {}),
+    };
+    const total = await tx.posTicket.count({ where });
+    const rows = await tx.posTicket.findMany({ where, orderBy: [{ soldAt: "desc" }, { seq: "desc" }], skip: (input.page - 1) * TICKETS_PAGE_SIZE, take: TICKETS_PAGE_SIZE, include: { register: { select: { code: true } }, invoice: { select: { number: true } } } });
+    return {
+      total, pageSize: TICKETS_PAGE_SIZE,
+      rows: rows.map((t) => ({ id: t.id, number: t.number, soldAt: t.soldAt, registerCode: t.register.code, totalTtc: money(t.totalTtc), cashAmount: money(t.cashAmount), cardAmount: money(t.cardAmount), status: t.status, offline: t.offline, invoiceNumber: t.invoice?.number ?? null })),
+    };
+  },
+};
+
+export type TicketDetail = {
+  id: string; number: string; soldAt: Date; status: "VALIDATED" | "CANCELLED"; offline: boolean;
+  register: { id: string; code: string; name: string }; sessionId: string; seller: SellerSnapshot | null;
+  lines: { id: string; reference: string; description: string; unit: string; quantity: string; unitPriceHt: string; discountPercent: string; vatRate: string; lineHt: string; stockShortage: string }[];
+  vat: { vatCode: string; vatRate: string; baseHt: string; vatAmount: string }[];
+  totalHt: string; totalVat: string; totalTtc: string; cashAmount: string; cardAmount: string; stampAmount: string; stampRuleStatus: string | null; cashReceived: string; changeGiven: string; cardReference: string | null;
+  cancelReason: string | null; cancelledAt: Date | null; invoice: { id: string; number: string | null } | null;
+};
+export const getTicketSpec: ActionSpec<{ id: string }, TicketDetail> = {
+  permission: "pos.tickets.view", module: "cash", input: z.object({ id: z.uuid() }),
+  handler: async ({ input, tx }) => {
+    const t = await tx.posTicket.findUnique({ where: { id: input.id }, include: { register: true, lines: { orderBy: { position: "asc" } }, vatTotals: { orderBy: { vatRate: "desc" } }, invoice: { select: { id: true, number: true } } } });
+    if (!t) throw new ActionError("NOT_FOUND", "errors.notFound");
+    return {
+      id: t.id, number: t.number, soldAt: t.soldAt, status: t.status, offline: t.offline, register: { id: t.register.id, code: t.register.code, name: t.register.name }, sessionId: t.sessionId,
+      seller: (t.sellerSnapshot && typeof t.sellerSnapshot === "object" && "legalName" in t.sellerSnapshot ? t.sellerSnapshot : null) as SellerSnapshot | null,
+      lines: t.lines.map((l) => ({ id: l.id, reference: l.reference, description: l.description, unit: l.unit, quantity: l.quantity.toFixed(3), unitPriceHt: money(l.unitPriceHt), discountPercent: l.discountPercent.toFixed(2), vatRate: l.vatRate.toFixed(2), lineHt: money(l.lineHt), stockShortage: l.stockShortage.toFixed(3) })),
+      vat: t.vatTotals.map((v) => ({ vatCode: v.vatCode, vatRate: v.vatRate.toFixed(2), baseHt: money(v.baseHt), vatAmount: money(v.vatAmount) })),
+      totalHt: money(t.totalHt), totalVat: money(t.totalVat), totalTtc: money(t.totalTtc), cashAmount: money(t.cashAmount), cardAmount: money(t.cardAmount), stampAmount: money(t.stampAmount),
+      stampRuleStatus: t.stampRuleStatus, cashReceived: money(t.cashReceived), changeGiven: money(t.changeGiven), cardReference: t.cardReference,
+      cancelReason: t.cancelReason, cancelledAt: t.cancelledAt, invoice: t.invoice,
+    };
+  },
+};
+
+// ── Manques de stock (ventes au-delà du stock enregistré) ──
+export type ShortageRow = { lineId: string; ticketId: string; ticketNumber: string; soldAt: Date; reference: string; description: string; shortage: string };
+export const listStockShortagesSpec: ActionSpec<Record<string, never>, ShortageRow[]> = {
+  permission: "inventory.stock.view", module: "inventory", input: z.object({}) as unknown as z.ZodType<Record<string, never>>,
+  handler: async ({ tx }) => {
+    const rows = await tx.posTicketLine.findMany({ where: { stockShortage: { gt: 0 }, shortageResolvedAt: null, ticket: { status: "VALIDATED" } }, include: { ticket: { select: { number: true, soldAt: true } } }, orderBy: [{ ticket: { soldAt: "asc" } }, { position: "asc" }], take: 500 });
+    return rows.map((l) => ({ lineId: l.id, ticketId: l.ticketId, ticketNumber: l.ticket.number, soldAt: l.ticket.soldAt, reference: l.reference, description: l.description, shortage: l.stockShortage.toFixed(3) }));
+  },
+};
+
+export const resolveShortageSpec: ActionSpec<{ lineId: string }, { id: string }> = {
+  permission: "inventory.stock.update", module: "inventory", input: z.object({ lineId: z.uuid() }),
+  handler: async ({ ctx, input, tx }) => {
+    const l = await tx.posTicketLine.findUnique({ where: { id: input.lineId } });
+    if (!l || l.shortageResolvedAt || l.stockShortage.lte(0)) throw new ActionError("NOT_FOUND", "errors.notFound");
+    await tx.posTicketLine.update({ where: { id: l.id }, data: { shortageResolvedAt: new Date(), shortageResolvedById: ctx.membershipId || null } });
+    await recordAudit(tx, ctx, { action: "pos.shortage_resolve", entity: "pos_ticket_line", entityId: l.id, after: { reference: l.reference, shortage: l.stockShortage.toFixed(3) } });
+    return { id: l.id };
+  },
 };

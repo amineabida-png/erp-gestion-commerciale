@@ -68,3 +68,17 @@ describe("tableau de bord calculé sur les données réelles", () => {
     expect([d.sales, d.receivables, d.stock]).toEqual([null, null, null]);
   });
 });
+
+describe("tableau de bord et point de vente", () => {
+  it("les tickets comptent dans le CA, une facture tirée d'un ticket une seule fois", async () => {
+    const { posCompany, sale } = await import("../helpers/pos");
+    const { createTicketSpec, invoiceTicketSpec } = await import("@/modules/pos/specs");
+    const C = await posCompany("D1");
+    dataOf(await runAction(createTicketSpec, C.ctx, sale(C))); // 200 HT
+    const t = dataOf(await runAction(createTicketSpec, C.ctx, sale(C, { lines: [{ productId: C.posProduct, quantity: "1", discountPercent: "0" }], cashAmount: "120.00", cashReceived: "120.30" }))); // 100 HT
+    dataOf(await runAction(invoiceTicketSpec, C.ctx, { id: t.id, customerId: C.customer }));
+    const d = dataOf(await runAction(getDashboardSpec, C.ctx, {}));
+    expect(d.sales).toMatchObject({ monthHt: "300.00", yearHt: "300.00" });
+    expect(d.receivables).toMatchObject({ total: "0.00", overdueCount: 0 });
+  });
+});

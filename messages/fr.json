@@ -1006,6 +1006,7 @@
     "payment_EFFET": "Effet de commerce (LCN)",
     "payment_VIREMENT": "Virement",
     "payment_CARTE": "Carte bancaire",
+    "payment_ESPECES_CARTE": "Espèces et carte",
     "lines": "Lignes du document",
     "product": "Produit",
     "freeText": "Texte libre",
