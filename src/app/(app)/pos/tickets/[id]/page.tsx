@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { loadForPage, pageContext } from "@/platform/actions/page";
 import { formatDateTime, formatMoney } from "@/platform/i18n/format";
 import type { Locale } from "@/platform/i18n/config";
-import { getTicketSpec, listInvoiceCustomersSpec } from "@/modules/pos/specs";
+import { getTicketSpec, invoiceCustomersSpec } from "@/modules/pos/specs";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
@@ -20,7 +20,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
   const m = (v: string) => formatMoney(v, locale);
   const open = d.status === "VALIDATED";
   const canInvoice = open && !d.invoice && ctx.permissions.has("pos.tickets.invoice");
-  const customers = canInvoice ? await loadForPage(listInvoiceCustomersSpec, {}, ctx) : [];
+  const customers = canInvoice ? await loadForPage(invoiceCustomersSpec, {}, ctx) : [];
   return (
     <>
       <PageHeader

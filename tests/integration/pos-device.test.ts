@@ -4,7 +4,7 @@ import { runAction } from "@/platform/actions/define-action";
 import { platformDb } from "@/platform/admin/db";
 import { closeSessionSpec, updateRegisterSpec } from "@/modules/cash/specs";
 import { updateProductSpec } from "@/modules/catalog/products/specs";
-import { getPosBootstrapSpec, releaseDeviceSpec, syncTicketSpec } from "@/modules/pos/specs";
+import { bootstrapPosSpec, releaseDeviceSpec, syncTicketSpec } from "@/modules/pos/specs";
 import { code, dataOf, msg } from "../helpers/sales";
 import { posCompany, type Company } from "../helpers/pos";
 
@@ -27,16 +27,16 @@ beforeAll(async () => {
 
 describe("poste de vente hors connexion", () => {
   it("liaison : premier poste lié, second refusé, libération auditée puis second accepté", async () => {
-    const b1 = dataOf(await runAction(getPosBootstrapSpec, A.ctx, { registerId: A.registerId, deviceId: dev1 }));
+    const b1 = dataOf(await runAction(bootstrapPosSpec, A.ctx, { registerId: A.registerId, deviceId: dev1 }));
     expect(b1).toMatchObject({ register: { code: "H1", offlineAllowed: true }, session: { id: A.sessionId }, nextSeq: 1, stamp: { ratePercent: "0.25" } });
     expect(b1.products.find((p) => p.id === A.posProduct)).toMatchObject({ barcode: "6111000000017", salePriceHt: "100.00", vatRate: "20.00", priceTtc: "120.00" });
-    expect(msg(await runAction(getPosBootstrapSpec, A.ctx, { registerId: A.registerId, deviceId: dev2 }))).toBe("errors.pos_device_mismatch");
+    expect(msg(await runAction(bootstrapPosSpec, A.ctx, { registerId: A.registerId, deviceId: dev2 }))).toBe("errors.pos_device_mismatch");
     dataOf(await runAction(releaseDeviceSpec, A.ctx, { sessionId: A.sessionId }));
     expect(await platformDb.auditLog.count({ where: { tenantId: A.tenantId, action: "pos.device_release" } })).toBe(1);
-    dataOf(await runAction(getPosBootstrapSpec, A.ctx, { registerId: A.registerId, deviceId: dev2 }));
+    dataOf(await runAction(bootstrapPosSpec, A.ctx, { registerId: A.registerId, deviceId: dev2 }));
     // Back to the first device for the next tests.
     dataOf(await runAction(releaseDeviceSpec, A.ctx, { sessionId: A.sessionId }));
-    dataOf(await runAction(getPosBootstrapSpec, A.ctx, { registerId: A.registerId, deviceId: dev1 }));
+    dataOf(await runAction(bootstrapPosSpec, A.ctx, { registerId: A.registerId, deviceId: dev1 }));
   });
 
   it("série du poste : seq 1 puis 2 acceptés ; seq 4 refusé (attendu 3) ; même id rejoué → replayed", async () => {
@@ -69,10 +69,18 @@ describe("poste de vente hors connexion", () => {
     expect(msg(await runAction(syncTicketSpec, A.ctx, deviceTicket(A, dev1, 4, { soldAt: new Date(Date.now() + 3_600_000).toISOString() })))).toBe("errors.pos_sold_at_invalid");
   });
 
+  it("TVA envoyée par le poste : taux ou code différent du produit et des taux en vigueur refusé", async () => {
+    const line = { productId: A.posProduct, quantity: "1", discountPercent: "0", unitPriceHt: "100.00" };
+    const zero = deviceTicket(A, dev1, 4, { lines: [{ ...line, vatCode: "VAT_20", vatRate: "0" }], cashAmount: "100.00", cashReceived: "100.25" });
+    expect(msg(await runAction(syncTicketSpec, A.ctx, zero))).toBe("errors.pos_vat_mismatch");
+    const other = deviceTicket(A, dev1, 4, { lines: [{ ...line, vatCode: "VAT_10", vatRate: "10.00" }], cashAmount: "110.00", cashReceived: "110.28" });
+    expect(msg(await runAction(syncTicketSpec, A.ctx, other))).toBe("errors.pos_vat_mismatch");
+  });
+
   it("caisse en ligne : envoi d'un poste refusé ; passage en ligne refusé tant qu'un poste est lié", async () => {
     const C = await posCompany("L1");
     expect(msg(await runAction(syncTicketSpec, C.ctx, deviceTicket(C, dev1, 1)))).toBe("errors.pos_offline_not_allowed");
-    expect(dataOf(await runAction(getPosBootstrapSpec, C.ctx, { registerId: C.registerId, deviceId: dev1 })).nextSeq).toBeNull();
+    expect(dataOf(await runAction(bootstrapPosSpec, C.ctx, { registerId: C.registerId, deviceId: dev1 })).nextSeq).toBeNull();
     expect(msg(await runAction(updateRegisterSpec, A.ctx, { id: A.registerId, name: "Comptoir", active: true, offlineAllowed: false }))).toBe("errors.pos_register_bound");
   });
 

@@ -218,7 +218,7 @@ const bootstrapInput = z.object({ registerId: z.uuid({ message: "errors.required
  * active catalogue with prices and VAT in force, the cash stamp and the seller identity. For an offline-capable register
  * the open session is bound to the first device that loads it; another device is refused until a manager releases it.
  */
-export const getPosBootstrapSpec: ActionSpec<z.infer<typeof bootstrapInput>, PosBootstrap> = {
+export const bootstrapPosSpec: ActionSpec<z.infer<typeof bootstrapInput>, PosBootstrap> = {
   permission: "pos.tickets.create", module: "cash", input: bootstrapInput,
   handler: async ({ ctx, input, tx }) => {
     const r = await tx.cashRegister.findUnique({ where: { id: input.registerId } });
@@ -296,7 +296,7 @@ export const releaseDeviceSpec: ActionSpec<{ sessionId: string }, { id: string }
 
 export type PosRegister = { id: string; code: string; name: string; offlineAllowed: boolean; sessionId: string | null };
 /** Registers the member can sell from (active ones; those without an open session are shown as closed). */
-export const listPosRegistersSpec: ActionSpec<Record<string, never>, PosRegister[]> = {
+export const posRegistersSpec: ActionSpec<Record<string, never>, PosRegister[]> = {
   permission: "pos.tickets.create", module: "cash", input: z.object({}) as unknown as z.ZodType<Record<string, never>>,
   handler: async ({ tx }) => {
     const regs = await tx.cashRegister.findMany({ where: { active: true }, orderBy: { code: "asc" }, include: { sessions: { where: { status: "OPEN" }, take: 1, select: { id: true } } } });
@@ -305,7 +305,7 @@ export const listPosRegistersSpec: ActionSpec<Record<string, never>, PosRegister
 };
 
 /** Active customers a ticket can be invoiced to. */
-export const listInvoiceCustomersSpec: ActionSpec<Record<string, never>, { id: string; code: string; name: string }[]> = {
+export const invoiceCustomersSpec: ActionSpec<Record<string, never>, { id: string; code: string; name: string }[]> = {
   permission: "pos.tickets.invoice", module: "cash", input: z.object({}) as unknown as z.ZodType<Record<string, never>>,
   handler: ({ tx }) => tx.customer.findMany({ where: { active: true }, select: { id: true, code: true, name: true }, orderBy: { name: "asc" }, take: 2000 }),
 };

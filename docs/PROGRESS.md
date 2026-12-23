@@ -1,5 +1,39 @@
 # État d'avancement
 
+## Phase 4 — Point de vente (branche `feat/phase-4-point-de-vente`, 23/12/2026, locale, non poussée)
+
+Plan : `docs/superpowers/plans/2026-12-23-phase-4-point-de-vente.md` ; conception :
+`docs/superpowers/specs/2026-12-23-point-de-vente-design.md`. Textes relus (CGI 2026 art. 145-III et IX, 211, 252-I-B,
+193) : voir `docs/conformite/registre-reglementaire.md`.
+
+### Fait
+
+- Écran de vente plein écran `/pos`, tactile : scan du code-barres (douchette = clavier) ou recherche, panier avec
+  quantités et remises, espèces (montant reçu, rendu, timbre 0,25 %), carte ou paiement mixte.
+- Ticket 80 mm en français, arabe (RTL) ou anglais, avec les mentions de l'art. 145-III ; réimpression
+  `/print/pos/{id}?lang=` ; numéro `TK-{caisse}-{exercice}-{6 chiffres}` sans trou.
+- Ticket enregistré en une transaction : stock (sortie au coût moyen, vente au-delà du stock signalée), caisse,
+  écriture CA ; jamais modifié ni supprimé (déclencheurs en base).
+- `/pos/tickets` : liste filtrée (caisse, dates), détail, annulation motivée (espèces rendues, stock remis,
+  contre-passation), facture sur demande pour un client nommé (numéro de facture, réglée par le ticket).
+- Tableau de bord : le CA inclut les tickets (sans compter deux fois une facture tirée d'un ticket).
+- Choix **par caisse** (« Autoriser la vente hors connexion » dans `/cash`) :
+  - caisse en ligne : sans réseau, la vente est bloquée avec un message ;
+  - caisse hors connexion : le poste garde le catalogue (IndexedDB) et la page (service worker, application
+    installable), numérote ses tickets, les envoie dans l'ordre au retour du réseau ; la session se lie au premier poste,
+    se clôture depuis ce poste (tickets envoyés d'abord) ; un responsable peut « Libérer le poste » perdu ou en panne.
+- Droits : `pos.tickets` (voir, créer, annuler, facturer) ajoutés aux rôles par défaut (caissier : voir et créer).
+
+### Points ouverts
+
+- **Art. 145-IX** (système informatique de facturation, critères techniques de l'administration) : texte d'application
+  non trouvé ; à vérifier avant d'annoncer une conformité.
+- Choix comptables du point de vente à valider par un expert-comptable (voir le registre).
+- Deux migrations à appliquer en production (`20261227100000_point_de_vente`, `20261227100100_pos_permissions`) : rien
+  n'est poussé ni déployé sans l'accord du propriétaire.
+- La page de vente mise en cache sur un poste hors connexion y reste après déconnexion (servie seulement sans réseau) :
+  un poste de caisse ne doit pas être partagé entre entreprises.
+
 ## Phase 3 — Lots C, D et E (branche `feat/phase-3c-encaissements`, 22/12/2026)
 
 Plan : `docs/superpowers/plans/2026-12-23-phase-3cde-encaissements-stock-pdf.md`.
@@ -249,4 +283,4 @@ Décision du propriétaire : trois formules HT illimitées avec les mêmes modul
 2. **Phase 3 — Première chaîne commerciale** : clients, produits, devis → commande → BL → facture (totales ou partielles),
    avoirs, paiements multi-modes avec timbre sur espèces, caisse, mouvements de stock (CMUP), écritures comptables
    générées, PDF fr/ar, tableau de bord calculé sur les données réelles.
-3. Phase dédiée au point de vente, puis achats, stocks avancés, dépenses, comptabilité complète, commerciaux, rapports.
+3. ~~Phase dédiée au point de vente~~ : faite (phase 4). Puis achats, stocks avancés, dépenses, comptabilité complète, commerciaux, rapports.

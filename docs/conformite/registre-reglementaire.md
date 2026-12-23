@@ -121,3 +121,30 @@ identité, ICE, IF, RC (et ville), TP et CNSS du vendeur figés à la validation
 et date ; désignation, quantité, prix unitaire HT, remise et taux de TVA par ligne ; total HT, TVA par taux, total TTC ;
 mode de paiement et échéance ; motif d'exonération éventuel. Un brouillon porte la mention « sans valeur » et aucun
 numéro. Les chiffres restent en chiffres latins dans la version arabe, comme sur les documents commerciaux marocains.
+
+## Point de vente (phase 4, lu le 23/12/2026)
+
+Source : Code général des impôts 2026 publié par la DGI (même copie que la lecture du 22/12/2026), articles relus le
+23/12/2026.
+
+| Règle | Texte officiel | Application |
+|---|---|---|
+| Ticket au lieu d'une facture | Art. 145-III, dernier alinéa : « Lorsqu'il s'agit de vente de produits ou de marchandises par les entreprises à des particuliers, le ticket de caisse peut tenir lieu de facture. » | Vente au comptoir sans client nommé ; facture sur demande à partir du ticket (une seule, réglée par le ticket, sans avoir possible, le ticket n'est plus annulable ensuite) |
+| Mentions minimales du ticket | Art. 145-III : « a) la date de l'opération ; b) l'identification du vendeur ou du prestataire de services ; c) la désignation du produit ou du service ; d) la quantité et le prix de vente avec mention, le cas échéant, de la taxe sur la valeur ajoutée. » | Ticket 80 mm : date et heure, raison sociale, adresse, ICE, IF, TP (et RC) figés à la vente, désignation, quantité, prix, remise, taux de TVA par ligne, total HT, TVA par taux, total TTC, paiement, numéro `TK-{caisse}-{exercice}-{6 chiffres}` sans trou par caisse et par exercice |
+| Système informatique de facturation | Art. 145-IX : système « qui répond aux critères techniques déterminés par l'administration » ; « modalités d'application [...] fixées par voie réglementaire selon les activités de chaque secteur » | **Point ouvert** : aucun texte d'application trouvé dans la copie lue ; à vérifier avant d'annoncer une conformité. En attendant : tickets jamais modifiés ni supprimés (déclencheurs), annulation tracée avec motif, numérotation continue |
+| Conservation | Art. 211 : conserver « pendant dix (10) ans [...] les doubles des factures de vente ou des tickets de caisse » | Tickets, lignes et TVA gardés en base sans suppression ; réimpression possible à tout moment (`/print/pos/{id}`) |
+| Timbre sur ticket payé en espèces | Art. 252-I-B : taux de 0,25 % sur « les quittances pures et simples ou acquits donnés au pied des factures et mémoires, tickets de caisse, tels que définis à l'article 145-III ci-dessus, [...] réglés en espèce » | Timbre calculé sur la part payée en espèces (règle du référentiel, exonération de l'entreprise respectée), ajouté au montant dû, encaissé en caisse et porté en 4457 |
+| Plafond des paiements en espèces | Art. 193 : vise les transactions entre professionnels | Non appliqué aux tickets (ventes à des particuliers) ; reste appliqué aux encaissements de factures |
+
+Écritures (journal CA, une écriture par ticket) : 5161 au débit (espèces + timbre), 5141 au débit (carte) ; 7111
+(produits stockés) ou 7124 (services) au crédit (HT), 4455 (TVA) et 4457 (timbre) au crédit. Annulation : contre-passation
+datée du jour, espèces rendues depuis la caisse ouverte, stock remis à la valeur de sortie.
+
+Choix de l'éditeur, **à valider par un expert-comptable** :
+
+- carte bancaire passée directement en 5141 le jour de la vente (pas de compte d'attente pour la remise en banque) ;
+- vente au-delà du stock acceptée (le client est déjà servi), manque signalé dans « Stock » pour régularisation ;
+- facture tirée d'un ticket sans écriture de vente (l'écriture du ticket suffit) et sans avoir possible ;
+- mode hors connexion par caisse : tickets numérotés par le poste dans la suite de la caisse, envoyés dans l'ordre, refusés
+  par le serveur en cas de trou ; heure de vente du poste acceptée de « ouverture de la session − 1 minute » à
+  « maintenant + 5 minutes ».

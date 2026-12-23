@@ -14,3 +14,12 @@ export function posJson<T>(res: ActionResult<T>): NextResponse {
 }
 
 export const unauthenticated = () => NextResponse.json({ code: "UNAUTHENTICATED", message: "errors.unauthenticated" }, { status: 401, headers: { "cache-control": "no-store" } });
+
+/** Header the sales screen puts on its calls. A link or a form from another site cannot add it (CORS preflight). */
+export const POS_CLIENT_HEADER = "x-pos-client";
+
+/** 403 for a call that does not come from the sales screen (the bootstrap binds the device: no plain cross-site GET). */
+export function rejectForeign(req: Request): NextResponse | null {
+  if (req.headers.get(POS_CLIENT_HEADER) === "1") return null;
+  return NextResponse.json({ code: "FORBIDDEN", message: "errors.forbidden" }, { status: 403, headers: { "cache-control": "no-store" } });
+}

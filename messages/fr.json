@@ -214,7 +214,8 @@
     "pos_sold_at_invalid": "Date de vente invalide (vérifiez l'horloge du poste).",
     "pos_register_bound": "Une session ouverte est liée à un poste : clôturez-la d'abord.",
     "pos_close_from_device": "Cette session se clôture depuis son poste de vente (ou libérez le poste).",
-    "pos_empty_ticket": "Le ticket est vide."
+    "pos_empty_ticket": "Le ticket est vide.",
+    "pos_vat_mismatch": "La TVA d'un article ne correspond plus au catalogue (taux modifié depuis le téléchargement sur le poste) : le ticket est refusé."
   },
   "dashboard": {
     "title": "Tableau de bord",

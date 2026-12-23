@@ -214,7 +214,8 @@
     "pos_sold_at_invalid": "Invalid sale date (check the device's clock).",
     "pos_register_bound": "An open session is bound to a device: close it first.",
     "pos_close_from_device": "This session is closed from its sales device (or release the device).",
-    "pos_empty_ticket": "The ticket is empty."
+    "pos_empty_ticket": "The ticket is empty.",
+    "pos_vat_mismatch": "An item's VAT no longer matches the catalogue (rate changed since it was downloaded to the device): the ticket is refused."
   },
   "dashboard": {
     "title": "Dashboard",

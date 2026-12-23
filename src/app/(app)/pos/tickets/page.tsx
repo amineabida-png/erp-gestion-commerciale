@@ -4,7 +4,7 @@ import { Receipt, ScanBarcode } from "lucide-react";
 import { loadForPage, pageContext } from "@/platform/actions/page";
 import { formatDateTime, formatMoney } from "@/platform/i18n/format";
 import type { Locale } from "@/platform/i18n/config";
-import { listPosRegistersSpec, listTicketsSpec } from "@/modules/pos/specs";
+import { posRegistersSpec, listTicketsSpec } from "@/modules/pos/specs";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
@@ -22,7 +22,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
   const tc = await getTranslations("common");
   const locale = (await getLocale()) as Locale;
   const canSell = ctx.permissions.has("pos.tickets.create");
-  const registers = canSell ? await loadForPage(listPosRegistersSpec, {}, ctx) : [];
+  const registers = canSell ? await loadForPage(posRegistersSpec, {}, ctx) : [];
   const registerId = registers.find((r) => r.id === sp.registerId)?.id;
   const from = isoDay(sp.from);
   const to = isoDay(sp.to);

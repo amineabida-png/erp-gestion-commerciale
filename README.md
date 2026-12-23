@@ -49,6 +49,9 @@ Pour générer un secret : `node -e "console.log(require('crypto').randomBytes(2
   bons de livraison, factures et avoirs (brouillon, validation numérotée, transformations partielles) — module « Ventes ».
 - `/sales/payments` : encaissements (espèces avec timbre, chèque, effet, virement, carte ; partiels ; reçus) — `/cash` :
   caisses et sessions (ouverture, mouvements, clôture avec écart) — module « Caisse ».
+- `/pos` : point de vente plein écran (scan, espèces avec rendu et timbre, carte, ticket 80 mm) ; chaque caisse est
+  en ligne ou autorisée hors connexion (application installable, tickets envoyés au retour du réseau) — `/pos/tickets` :
+  tickets de caisse (annulation motivée, facture sur demande) — module « Caisse ».
 - `/inventory` et `/inventory/moves` : stock au coût moyen pondéré, entrées, ajustements, sorties au BL — module « Stock ».
 - `/accounting` et `/accounting/balance` : journal des écritures générées, balance, export CSV — module « Comptabilité ».
 - `/print/...?lang=fr|ar|en` : feuille A4 d'un document ou d'un reçu, à imprimer ou à enregistrer en PDF.

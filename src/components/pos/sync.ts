@@ -21,7 +21,7 @@ async function send(fetcher: Fetcher): Promise<FlushResult> {
     if (t.state === "blocked") return { sent, failed: { id: t.id, code: t.error?.code ?? "errors.generic" } };
     let res: Response;
     try {
-      res = await fetcher("/api/pos/tickets", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(t.body), credentials: "same-origin" });
+      res = await fetcher("/api/pos/tickets", { method: "POST", headers: { "content-type": "application/json", "x-pos-client": "1" }, body: JSON.stringify(t.body), credentials: "same-origin" });
     } catch {
       return { sent, failed: { id: t.id, code: "NETWORK" } };
     }

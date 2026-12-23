@@ -84,7 +84,13 @@ export async function recordTicket(tx: Tx, ctx: Ctx, input: RecordTicketInput): 
   const lines = input.lines.map((l) => {
     const p = byId.get(l.productId);
     if (!p || (!p.active && !input.device)) throw new ActionError("CONFLICT", "errors.pos_product_unavailable");
-    if ("unitPriceHt" in l && input.device) return { ...l, product: p };
+    if ("unitPriceHt" in l && input.device) {
+      // Price as shown on the device (a cashier may already discount), but never a VAT other than the product's code
+      // at the rate in force on the sale day: the VAT collected must stay the declared one.
+      const inForce = rates.get(p.vatCode);
+      if (l.vatCode !== p.vatCode || inForce === undefined || !new Decimal(l.vatRate).eq(inForce)) throw new ActionError("CONFLICT", "errors.pos_vat_mismatch");
+      return { ...l, vatRate: inForce, product: p };
+    }
     const vatRate = rates.get(p.vatCode);
     if (vatRate === undefined) throw new ActionError("CONFLICT", "errors.vat_code_invalid");
     return { ...l, unitPriceHt: p.salePriceHt.toFixed(2), vatCode: p.vatCode, vatRate, product: p };

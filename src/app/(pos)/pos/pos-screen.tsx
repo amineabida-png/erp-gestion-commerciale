@@ -36,7 +36,7 @@ type BootResult = { ok: true; boot: PosBootstrap; cached: boolean } | { ok: fals
  */
 async function fetchBoot(id: string): Promise<BootResult> {
   const device = await deviceId().catch(() => crypto.randomUUID());
-  const res = await fetch(`/api/pos/bootstrap?registerId=${id}&deviceId=${device}`, { cache: "no-store" }).catch(() => null);
+  const res = await fetch(`/api/pos/bootstrap?registerId=${id}&deviceId=${device}`, { cache: "no-store", headers: { "x-pos-client": "1" } }).catch(() => null);
   const body = res ? await res.json().catch(() => null) : null;
   if (!res || !body) {
     const kept = await loadCatalog(id).catch(() => null);
