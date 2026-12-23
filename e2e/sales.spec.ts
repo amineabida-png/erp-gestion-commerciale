@@ -43,7 +43,7 @@ test("ventes : devis → commande → livraison partielle → facture → avoir"
   await setup(page);
 
   // Devis de deux lignes (20 % et 10 %), totaux en direct
-  await page.getByRole("link", { name: "Devis" }).click();
+  await page.getByRole("link", { name: "Devis", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Devis" })).toBeVisible();
   await page.getByRole("link", { name: "Nouveau devis" }).click();
   await page.getByLabel("Client").selectOption({ label: "Chantier Anfa (CLI-000001)" });
@@ -140,7 +140,7 @@ test("ventes : devis → commande → livraison partielle → facture → avoir"
   await expectNoRawKeys(page);
 
   // Liste des factures
-  await page.getByRole("link", { name: "Factures" }).click();
+  await page.getByRole("link", { name: "Factures", exact: true }).click();
   await expect(page.getByRole("link", { name: /FA-\d{4}-00001/ })).toBeVisible();
 });
 

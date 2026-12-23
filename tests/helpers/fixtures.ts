@@ -41,12 +41,12 @@ export async function createUserFixture(email = `u-${randomUUID().slice(0, 8)}@t
 export async function ensureStarterPlan() {
   return platformDb.plan.upsert({
     where: { code: "MENSUELLE" },
-    update: { modules: ["crm", "catalog", "sales", "cash", "inventory", "accounting"] },
+    update: { modules: ["crm", "catalog", "sales", "cash", "inventory", "accounting", "purchases", "expenses"] },
     create: {
       code: "MENSUELLE",
       name: { fr: "Mensuelle", ar: "شهري", en: "Monthly" },
       limits: { maxUsers: 3, maxBranches: 1, maxWarehouses: 1 },
-      modules: ["crm", "catalog", "sales", "cash", "inventory", "accounting"],
+      modules: ["crm", "catalog", "sales", "cash", "inventory", "accounting", "purchases", "expenses"],
       priceMad: "0",
     },
   });

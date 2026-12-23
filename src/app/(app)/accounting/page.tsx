@@ -12,7 +12,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass } from "@/components/ui/button";
 import { isoOrUndefined, PeriodFilter } from "./period-filter";
 
-const SOURCE_LINK: Record<string, string> = { INVOICE: "/sales/invoices/", CREDIT_NOTE: "/sales/credit-notes/", PAYMENT: "/sales/payments/", PAYMENT_CANCEL: "/sales/payments/" };
+const SOURCE_LINK: Record<string, string> = {
+  INVOICE: "/sales/invoices/", CREDIT_NOTE: "/sales/credit-notes/", PAYMENT: "/sales/payments/", PAYMENT_CANCEL: "/sales/payments/",
+  PURCHASE_INVOICE: "/purchases/invoices/", PURCHASE_CREDIT_NOTE: "/purchases/credit-notes/", SUPPLIER_PAYMENT: "/purchases/payments/", SUPPLIER_PAYMENT_CANCEL: "/purchases/payments/",
+  EXPENSE: "/expenses/", EXPENSE_CANCEL: "/expenses/",
+};
 
 export default async function JournalPage({ searchParams }: { searchParams: Promise<{ journal?: string; from?: string; to?: string; page?: string }> }) {
   const sp = await searchParams;

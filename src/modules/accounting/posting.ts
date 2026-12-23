@@ -11,7 +11,7 @@ import { casablancaToday } from "@/platform/fiscal/rates";
 //   7124 Ventes de services produits au Maroc · 3497 / 4497 comptes d'attente (débiteurs / créditeurs).
 // Stock moves generate no entry: periodic inventory, the stock variation (6114) is booked at closing.
 
-export type EntryLine = { account: string; label: string; debit?: Decimal.Value; credit?: Decimal.Value; customerId?: string | null };
+export type EntryLine = { account: string; label: string; debit?: Decimal.Value; credit?: Decimal.Value; customerId?: string | null; supplierId?: string | null };
 
 const money = (v: Decimal.Value | undefined) => new Decimal(v ?? 0).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
 
@@ -45,7 +45,7 @@ export async function postEntry(tx: Tx, e: { tenantId: string; journal: JournalC
   await tx.journalLine.createMany({
     data: lines.map((l, i) => ({
       tenantId: e.tenantId, entryId: entry.id, position: i + 1, accountCode: l.account, label: l.label.slice(0, 200),
-      debit: l.debit.toFixed(2), credit: l.credit.toFixed(2), customerId: l.customerId ?? null,
+      debit: l.debit.toFixed(2), credit: l.credit.toFixed(2), customerId: l.customerId ?? null, supplierId: l.supplierId ?? null,
     })),
   });
   return { id: entry.id, number };
@@ -157,4 +157,75 @@ export async function postPosTicketCancel(tx: Tx, tenantId: string, ticketId: st
   const lines = (await ticketLines(tx, ticketId, label)).map((l) => ({ ...l, debit: l.credit, credit: l.debit }));
   lines.sort((a, b) => Number(new Decimal(b.debit ?? 0).gt(0)) - Number(new Decimal(a.debit ?? 0).gt(0)));
   return postEntry(tx, { tenantId, journal: "CA", date, label, sourceType: "POS_TICKET_CANCEL", sourceId: ticketId, lines });
+}
+
+// ── Achats et dépenses (vague A) ──
+// CGNC accounts (plan comptable marocain, checked 23/12/2026): 6111 Achats de marchandises · 6126 Achats de travaux,
+// études et prestations de service · 34552 Etat - TVA récupérable sur charges · 4411 Fournisseurs ·
+// 4415 Fournisseurs - effets à payer. Builder's choices, to be validated by the accountant (registre réglementaire).
+
+const reverse = (lines: EntryLine[]) => {
+  const out = lines.map((l) => ({ ...l, debit: l.credit, credit: l.debit }));
+  out.sort((a, b) => Number(new Decimal(b.debit ?? 0).gt(0)) - Number(new Decimal(a.debit ?? 0).gt(0)));
+  return out;
+};
+
+/** Supplier invoice (HA): purchases HT by kind (stocked goods 6111, services and free lines 6126), VAT 34552, supplier 4411. Credit note: reversed. */
+export async function postPurchaseDocument(tx: Tx, tenantId: string, documentId: string) {
+  const d = await tx.purchaseDocument.findUniqueOrThrow({
+    where: { id: documentId },
+    include: { lines: { include: { product: { select: { kind: true } } } }, vatTotals: true, supplier: { select: { name: true } } },
+  });
+  if (d.type !== "INVOICE" && d.type !== "CREDIT_NOTE") return null;
+  const byAccount = new Map<string, Decimal>();
+  for (const l of d.lines) {
+    const account = l.product?.kind === "STOCK" ? "6111" : "6126";
+    byAccount.set(account, (byAccount.get(account) ?? new Decimal(0)).plus(l.lineHt.toString()));
+  }
+  const vat = d.vatTotals.reduce((a, v) => a.plus(v.vatAmount.toString()), new Decimal(0));
+  const label = `${d.type === "INVOICE" ? "Facture fournisseur" : "Avoir fournisseur"} ${d.number} (${d.supplierReference ?? ""}) — ${d.supplier.name}`;
+  const lines: EntryLine[] = [
+    ...[...byAccount.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([account, amount]) => ({ account, label, debit: amount })),
+    { account: "34552", label, debit: vat },
+    { account: "4411", label, credit: d.totalTtc.toString(), supplierId: d.supplierId },
+  ];
+  return postEntry(tx, {
+    tenantId, journal: "HA", date: d.date, label, sourceType: d.type === "INVOICE" ? "PURCHASE_INVOICE" : "PURCHASE_CREDIT_NOTE", sourceId: d.id,
+    lines: d.type === "INVOICE" ? lines : reverse(lines),
+  });
+}
+
+const SUPPLIER_PAYMENT_ACCOUNT: Record<PaymentMethod, string> = { ESPECES: "5161", CHEQUE: "5141", EFFET: "4415", VIREMENT: "5141", CARTE: "5141" };
+
+/**
+ * Supplier payment: supplier 4411 at the debit; cash 5161, bank 5141 (transfer, card, cheque issued: debited from the
+ * bank account) or bills payable 4415 (bill of exchange, settled at maturity) at the credit.
+ */
+export async function postSupplierPayment(tx: Tx, tenantId: string, paymentId: string, cancelDate?: Date) {
+  const p = await tx.supplierPayment.findUniqueOrThrow({ where: { id: paymentId }, include: { supplier: { select: { name: true } } } });
+  const label = `${cancelDate ? "Annulation paiement" : "Paiement"} ${p.number} — ${p.supplier.name}`;
+  const lines: EntryLine[] = [
+    { account: "4411", label, debit: p.amount.toString(), supplierId: p.supplierId },
+    { account: SUPPLIER_PAYMENT_ACCOUNT[p.method], label, credit: p.amount.toString() },
+  ];
+  return postEntry(tx, {
+    tenantId, journal: p.method === "ESPECES" ? "CA" : "BQ", date: cancelDate ?? p.date, label,
+    sourceType: cancelDate ? "SUPPLIER_PAYMENT_CANCEL" : "SUPPLIER_PAYMENT", sourceId: p.id, lines: cancelDate ? reverse(lines) : lines,
+  });
+}
+
+/** Expense paid on the spot: charge account HT (TTC when the VAT is not recoverable), VAT 34552, cash 5161 or bank 5141. */
+export async function postExpense(tx: Tx, tenantId: string, expenseId: string, cancelDate?: Date) {
+  const x = await tx.expense.findUniqueOrThrow({ where: { id: expenseId } });
+  const label = `${cancelDate ? "Annulation dépense" : "Dépense"} ${x.number} — ${x.label}`;
+  const recoverable = x.vatRecoverable && !x.vatAmount.isZero();
+  const lines: EntryLine[] = [
+    { account: x.accountCode, label, debit: recoverable ? x.amountHt.toString() : x.totalTtc.toString(), supplierId: x.supplierId },
+    { account: "34552", label, debit: recoverable ? x.vatAmount.toString() : 0 },
+    { account: x.method === "ESPECES" ? "5161" : "5141", label, credit: x.totalTtc.toString() },
+  ];
+  return postEntry(tx, {
+    tenantId, journal: x.method === "ESPECES" ? "CA" : "BQ", date: cancelDate ?? x.date, label,
+    sourceType: cancelDate ? "EXPENSE_CANCEL" : "EXPENSE", sourceId: x.id, lines: cancelDate ? reverse(lines) : lines,
+  });
 }

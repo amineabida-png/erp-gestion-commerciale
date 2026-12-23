@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { ActionSpec } from "@/platform/actions/define-action";
 import { ActionError } from "@/platform/actions/errors";
 import { recordAudit } from "@/platform/audit/audit";
-import { cnssSchema, iceSchema, ifSchema, phoneMaSchema, tpSchema, normalizeDigits } from "@/lib/morocco/identifiers";
+import { cnssSchema, iceSchema, ifSchema, phoneMaSchema, ribSchema, tpSchema, normalizeDigits } from "@/lib/morocco/identifiers";
 import { saveTenantFile, sniffImageType } from "@/platform/files/storage";
 
 import { LEGAL_FORMS } from "./legal-forms";
@@ -30,8 +30,7 @@ export const companyProfileSchema = z
     email: optional(z.email({ message: "errors.email" })),
     website: optional(z.url({ protocol: /^https?$/, message: "errors.url" })),
     bankName: optional(z.string().trim().min(2).max(100)),
-    // Moroccan RIB: 24 digits (bank, city, account, key); spaces and dashes typed by the user are dropped.
-    rib: optional(z.string().transform((v) => v.replace(/[\s-]/g, "")).pipe(z.string().regex(/^\d{24}$/, { message: "errors.rib_format" }))),
+    rib: optional(ribSchema),
     ticketFooter: optional(z.string().trim().max(120)),
   })
   .refine((p) => !p.rcNumber || !!p.rcCity, { path: ["rcCity"], message: "errors.rcCity_required" })

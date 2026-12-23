@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { loadForPage, pageContext } from "@/platform/actions/page";
 import { formatDateTime, formatMoney } from "@/platform/i18n/format";
 import type { Locale } from "@/platform/i18n/config";
-import { getSessionSpec } from "@/modules/cash/specs";
+import { getSessionSpec, INFLOWS } from "@/modules/cash/specs";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
@@ -11,7 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { PrintButton } from "@/components/ui/print-button";
 import { AddMovement, CloseSession } from "./session-forms";
 
-const OUT = ["PAYMENT_CANCEL", "BANK_DEPOSIT", "EXPENSE"];
+// Same direction as the expected-cash computation: anything not an inflow leaves the till.
+const isOut = (kind: (typeof INFLOWS)[number]) => !INFLOWS.includes(kind);
 
 export default async function SessionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -58,9 +59,9 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
                 <Tr key={m.id}>
                   <Td className="whitespace-nowrap">{formatDateTime(m.createdAt, locale)}</Td>
                   <Td>{t(`kind_${m.kind}`)}</Td>
-                  <Td>{m.paymentId ? <Link href={`/sales/payments/${m.paymentId}`} className="text-accent hover:underline">{m.label}</Link> : m.label}{m.reference ? <span className="text-muted" dir="ltr"> · {m.reference}</span> : null}</Td>
-                  <Td className="text-end tabular-nums" dir="ltr">{OUT.includes(m.kind) ? "" : formatMoney(m.amount, locale)}</Td>
-                  <Td className="text-end tabular-nums" dir="ltr">{OUT.includes(m.kind) ? formatMoney(m.amount, locale) : ""}</Td>
+                  <Td>{m.paymentId || m.supplierPaymentId || m.expenseId ? <Link href={m.paymentId ? `/sales/payments/${m.paymentId}` : m.supplierPaymentId ? `/purchases/payments/${m.supplierPaymentId}` : `/expenses/${m.expenseId}`} className="text-accent hover:underline">{m.label}</Link> : m.label}{m.reference ? <span className="text-muted" dir="ltr"> · {m.reference}</span> : null}</Td>
+                  <Td className="text-end tabular-nums" dir="ltr">{isOut(m.kind) ? "" : formatMoney(m.amount, locale)}</Td>
+                  <Td className="text-end tabular-nums" dir="ltr">{isOut(m.kind) ? formatMoney(m.amount, locale) : ""}</Td>
                 </Tr>
               ))}
             </tbody>

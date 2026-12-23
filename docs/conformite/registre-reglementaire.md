@@ -149,3 +149,50 @@ Choix de l'éditeur, **à valider par un expert-comptable** :
 - mode hors connexion par caisse : tickets numérotés par le poste dans la suite de la caisse, envoyés dans l'ordre, refusés
   par le serveur en cas de trou ; heure de vente du poste acceptée de « ouverture de la session − 1 minute » à
   « maintenant + 5 minutes ».
+
+## Achats et dépenses (vague A, lu le 23/12/2026)
+
+Source des comptes : plan comptable général marocain (CGNC), liste des comptes publiée par Upsilon Consulting (PDF de 32
+pages), texte extrait et relu le 23/12/2026. Libellés vérifiés mot pour mot :
+
+| Compte | Libellé CGNC | Utilisation |
+|---|---|---|
+| 6111 | Achats de marchandises | Facture fournisseur : lignes de produits stockés (HT) |
+| 6125 | Achats non stockés de matières et fournitures | Dépenses : eau et électricité, carburant, fournitures de bureau, autres |
+| 6126 | Achats de travaux, études et prestations de service | Facture fournisseur : prestations et lignes libres ; dépense « prestations » |
+| 6131 | Locations et charges locatives | Dépense « loyer » |
+| 6133 | Entretien et réparations | Dépense « entretien » |
+| 6134 | Primes d'assurances | Dépense « assurances » |
+| 6136 | Rémunérations d'intermédiaires et honoraires | Dépense « honoraires » |
+| 6142 | Transports | Dépense « transport » |
+| 6143 | Déplacements, missions et réceptions | Dépense « déplacements » |
+| 6144 | Publicité, publications et relations publiques | Dépense « publicité » |
+| 6145 | Frais postaux et frais de télécommunications (sous-comptes 61451, 61455) | Dépense « téléphone, internet et poste » |
+| 6147 | Services bancaires | Dépense « frais bancaires » |
+| 6167 | Impôts, taxes et droits assimilés | Dépense « impôts et taxes » |
+| 34552 | Etat - TVA récupérable sur charges | TVA des factures fournisseurs et des dépenses (si récupérable) |
+| 4411 | Fournisseurs | Facture (crédit), avoir et paiement (débit), avec le fournisseur sur la ligne |
+| 4415 | Fournisseurs - effets à payer | Paiement par effet |
+
+Écritures :
+
+- facture fournisseur (journal HA) : 6111 et/ou 6126 au débit (HT), 34552 au débit (TVA), 4411 au crédit (TTC) ;
+  avoir fournisseur : l'inverse ;
+- paiement fournisseur : 4411 au débit ; au crédit 5161 (espèces, journal CA), 5141 (virement, chèque émis, carte,
+  journal BQ) ou 4415 (effet, journal BQ) ; annulation : contre-passation datée du jour ;
+- dépense payée : compte de charge au débit (HT, ou TTC si la TVA n'est pas récupérable), 34552 au débit (TVA
+  récupérable), 5161 ou 5141 au crédit ; annulation : contre-passation datée du jour, espèces rendues à la caisse.
+
+| Règle | Texte | Application |
+|---|---|---|
+| Paiements en espèces aux fournisseurs | CGI 2026 art. 11-II et 106-II (voir la ligne « Mode de paiement espèces » ci-dessus, mêmes sources et même réserve) : au-delà de 5 000 DH par jour et par fournisseur payés en espèces, charge non déductible et TVA non récupérable | **Implémenté (vague A)** : paiements fournisseurs et dépenses en espèces du même jour au même fournisseur additionnés ; au-delà de 5 000 DH, enregistrement refusé tant que l'utilisateur ne confirme pas ; la confirmation est gardée sur le paiement ou la dépense et dans le journal d'audit. Le plafond mensuel de 50 000 DH n'est pas contrôlé |
+| Échéance des factures fournisseurs | Délai convenu avec le fournisseur | Date de la facture + délai de paiement de la fiche fournisseur. Le plafond légal des délais de paiement (loi 69-21) n'est **pas** appliqué : prévu à la vague D, seulement après confirmation du propriétaire |
+
+Choix de l'éditeur, **à valider par un expert-comptable** :
+
+- chèque émis passé directement en 5141 (pas de compte d'attente jusqu'à l'encaissement par le fournisseur) ;
+- réception valorisée au coût d'achat HT après remise ; le prix d'achat de la fiche produit devient le dernier coût reçu ;
+- pas d'écriture à la réception (pas de compte de factures non parvenues) : la charge est constatée à la facture ;
+- numéro de la facture du fournisseur obligatoire et unique par fournisseur (sans tenir compte des majuscules), pour
+  éviter de saisir deux fois la même facture ;
+- facture et avoir fournisseurs validés jamais annulés (une erreur se corrige par un avoir), comme pour les ventes.

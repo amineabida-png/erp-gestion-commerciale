@@ -38,7 +38,7 @@ export default async function MovesPage({ searchParams }: { searchParams: Promis
                   <Td className="whitespace-nowrap">{formatDateTime(m.createdAt, locale)}</Td>
                   <Td><span dir="ltr" className="font-mono text-sm">{m.reference}</span> <span className="text-muted">{m.name}</span></Td>
                   <Td>{t(`kind_${m.kind}`)}</Td>
-                  <Td>{m.salesDocumentId ? <Link href={`/sales/deliveries/${m.salesDocumentId}`} className="text-accent hover:underline">{m.label}</Link> : m.label}{m.moveReference ? <span className="text-muted" dir="ltr"> · {m.moveReference}</span> : null}</Td>
+                  <Td>{m.salesDocumentId || m.purchaseDocumentId ? <Link href={m.salesDocumentId ? `/sales/deliveries/${m.salesDocumentId}` : `/purchases/receipts/${m.purchaseDocumentId}`} className="text-accent hover:underline">{m.label}</Link> : m.label}{m.moveReference ? <span className="text-muted" dir="ltr"> · {m.moveReference}</span> : null}</Td>
                   <Td className="text-end tabular-nums" dir="ltr">{m.entry ? Number(m.quantity) : ""}</Td>
                   <Td className="text-end tabular-nums" dir="ltr">{m.entry ? "" : Number(m.quantity)}</Td>
                   {costs ? <Td className="text-end tabular-nums" dir="ltr">{formatMoney(m.value!, locale)}</Td> : null}

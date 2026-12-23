@@ -120,7 +120,7 @@ export const listStockSpec: ActionSpec<Record<string, never>, StockRow[]> = {
 
 export const MOVES_PAGE_SIZE = 50;
 const movesInput = z.object({ productId: z.preprocess((v) => (v === "" ? undefined : v), z.uuid().optional()), page: z.coerce.number().int().min(1).default(1) });
-export type MoveRow = { id: string; date: Date; createdAt: Date; kind: StockMoveKind; entry: boolean; reference: string; name: string; quantity: string; unitCost: string | null; value: string | null; quantityAfter: string; label: string; moveReference: string | null; salesDocumentId: string | null };
+export type MoveRow = { id: string; date: Date; createdAt: Date; kind: StockMoveKind; entry: boolean; reference: string; name: string; quantity: string; unitCost: string | null; value: string | null; quantityAfter: string; label: string; moveReference: string | null; salesDocumentId: string | null; purchaseDocumentId: string | null };
 export const listMovesSpec: ActionSpec<z.infer<typeof movesInput>, { total: number; pageSize: number; rows: MoveRow[] }> = {
   permission: "inventory.stock.view", module: "inventory", input: movesInput,
   handler: async ({ ctx, input, tx }) => {
@@ -135,7 +135,7 @@ export const listMovesSpec: ActionSpec<z.infer<typeof movesInput>, { total: numb
       rows: moves.map((m) => ({
         id: m.id, date: m.date, createdAt: m.createdAt, kind: m.kind, entry: ENTRY_KINDS.includes(m.kind), reference: byId.get(m.productId)?.reference ?? "", name: byId.get(m.productId)?.name ?? "",
         quantity: m.quantity.toFixed(3), unitCost: costs ? m.unitCost.toFixed(4) : null, value: costs ? m.value.toFixed(2) : null,
-        quantityAfter: m.quantityAfter.toFixed(3), label: m.label, moveReference: m.reference, salesDocumentId: m.salesDocumentId,
+        quantityAfter: m.quantityAfter.toFixed(3), label: m.label, moveReference: m.reference, salesDocumentId: m.salesDocumentId, purchaseDocumentId: m.purchaseDocumentId,
       })),
     };
   },

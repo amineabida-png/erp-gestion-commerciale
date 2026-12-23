@@ -38,6 +38,17 @@ const RESOURCES = {
   "accounting.entries": ["view", "export"],
   // Point de vente (phase 4, module « caisse ») : create = vendre ; cancel = annuler avec motif ; invoice = facture sur demande.
   "pos.tickets": ["view", "create", "cancel", "invoice"],
+  // Achats (vague A) : demande de prix, commande et réception annulables une fois validées ; facture et avoir
+  // fournisseur jamais (corrigés par un avoir). Paiements fournisseurs annulés avec un motif, jamais supprimés.
+  "purchases.suppliers": ["view", "create", "update", "delete"],
+  "purchases.requests": ["view", "create", "update", "validate", "cancel"],
+  "purchases.orders": ["view", "create", "update", "validate", "cancel"],
+  "purchases.receipts": ["view", "create", "update", "validate", "cancel"],
+  "purchases.invoices": ["view", "create", "update", "validate"],
+  "purchases.credit_notes": ["view", "create", "update", "validate"],
+  "purchases.payments": ["view", "create", "cancel"],
+  // Dépenses payées sur le champ, avec justificatif ; annulées avec un motif.
+  "expenses.expenses": ["view", "create", "cancel"],
 } as const satisfies Record<string, readonly Action[]>;
 
 type Resources = typeof RESOURCES;

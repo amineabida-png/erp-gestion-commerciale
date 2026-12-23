@@ -15,6 +15,7 @@ export type MoveInput = {
   productId: string; warehouseId: string; kind: StockMoveKind; quantity: Decimal.Value; date: Date; label: string;
   /** Entries: unit cost given (opening, receipt) or the entry value (cancelled delivery); default: current average cost. */
   unitCost?: Decimal.Value; value?: Decimal.Value; salesDocumentId?: string | null; posTicketId?: string | null; reference?: string | null;
+  purchaseDocumentId?: string | null;
   /** Exit only: take out what is left instead of refusing (till sale: the goods are already in the customer's hands). */
   clampToStock?: boolean;
 };
@@ -62,7 +63,7 @@ export async function applyMove(tx: Tx, ctx: Ctx, m: MoveInput): Promise<{ id: s
       tenantId: ctx.tenantId, productId: m.productId, warehouseId: m.warehouseId, date: m.date, kind: m.kind,
       quantity: q.toFixed(3), unitCost: unitCost.toFixed(4), value: value.toFixed(2),
       quantityAfter: qty.toFixed(3), unitCostAfter: cost.toFixed(4), valueAfter: total.toFixed(2),
-      salesDocumentId: m.salesDocumentId ?? null, posTicketId: m.posTicketId ?? null, reference: m.reference ?? null, label: m.label.slice(0, 200), createdById: ctx.membershipId || null,
+      salesDocumentId: m.salesDocumentId ?? null, posTicketId: m.posTicketId ?? null, purchaseDocumentId: m.purchaseDocumentId ?? null, reference: m.reference ?? null, label: m.label.slice(0, 200), createdById: ctx.membershipId || null,
     },
     select: { id: true },
   });
@@ -98,6 +99,37 @@ export async function stockBackForDelivery(tx: Tx, ctx: Ctx, documentId: string)
     await applyMove(tx, ctx, {
       productId: o.productId, warehouseId: o.warehouseId, kind: "DELIVERY_CANCEL", quantity: o.quantity.toString(), value: o.value.toString(),
       date: o.date, label: `Annulation ${o.label}`, salesDocumentId: documentId,
+    });
+  }
+}
+
+/**
+ * Validated goods receipt: each stocked product enters the tracked warehouse at its purchase cost (line amounts HT after
+ * discount), which updates the weighted average cost; the product's purchase price becomes this last cost.
+ */
+export async function stockInForReceipt(tx: Tx, ctx: Ctx, documentId: string) {
+  const warehouseId = await trackedWarehouse(tx, ctx.tenantId);
+  if (!warehouseId) return;
+  const d = await tx.purchaseDocument.findUniqueOrThrow({ where: { id: documentId }, include: { lines: { include: { product: { select: { kind: true } } } } } });
+  const byProduct = new Map<string, { qty: Decimal; value: Decimal }>();
+  for (const l of d.lines) {
+    if (!l.productId || l.product?.kind !== "STOCK") continue;
+    const e = byProduct.get(l.productId) ?? { qty: new Decimal(0), value: new Decimal(0) };
+    byProduct.set(l.productId, { qty: e.qty.plus(l.quantity.toString()), value: e.value.plus(l.lineHt.toString()) });
+  }
+  for (const [productId, { qty, value }] of [...byProduct.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    await applyMove(tx, ctx, { productId, warehouseId, kind: "RECEIPT", quantity: qty, value, date: d.date, label: `BR ${d.number}`, purchaseDocumentId: d.id });
+    await tx.product.update({ where: { id: productId }, data: { purchasePriceHt: value.dividedBy(qty).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2) } });
+  }
+}
+
+/** Cancelled goods receipt: the received quantities leave again at the current average cost (refused if already sold). */
+export async function stockBackForReceipt(tx: Tx, ctx: Ctx, documentId: string) {
+  const ins = await tx.stockMove.findMany({ where: { purchaseDocumentId: documentId, kind: "RECEIPT" }, orderBy: { productId: "asc" } });
+  for (const m of ins) {
+    await applyMove(tx, ctx, {
+      productId: m.productId, warehouseId: m.warehouseId, kind: "RECEIPT_CANCEL", quantity: m.quantity.toString(), date: m.date,
+      label: `Annulation ${m.label}`, purchaseDocumentId: documentId,
     });
   }
 }

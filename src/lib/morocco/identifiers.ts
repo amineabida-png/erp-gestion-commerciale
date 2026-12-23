@@ -40,3 +40,6 @@ export const phoneMaSchema = z
   .transform((s) => normalizeDigits(s).replace(/[()]/g, ""))
   .transform((s) => s.replace(/^00212/, "+212").replace(/^0(?=\d{9}$)/, "+212"))
   .pipe(z.string().regex(/^\+212\d{9}$/, { message: "errors.phone_format" }));
+
+/** Moroccan RIB: 24 digits (bank, city, account, key); spaces and dashes typed by the user are dropped. */
+export const ribSchema = z.string().transform((v) => v.replace(/[\s-]/g, "")).pipe(z.string().regex(/^\d{24}$/, { message: "errors.rib_format" }));

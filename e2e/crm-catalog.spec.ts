@@ -96,7 +96,7 @@ test("produits : catégorie, produit stocké, service, recherche, archivage", as
   await expect(page.getByRole("cell", { name: "Quincaillerie" })).toBeVisible();
 
   // Produit stocké
-  await page.getByRole("link", { name: "Produits" }).click();
+  await page.getByRole("link", { name: "Produits", exact: true }).click();
   await expect(page.getByText("Catalogue des produits stockés et des services")).toBeVisible();
   await page.getByRole("link", { name: "Nouveau produit" }).click();
   await page.getByLabel("Type", { exact: true }).selectOption("STOCK");

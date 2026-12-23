@@ -161,19 +161,26 @@ model Tenant {
   salesDocumentLines     SalesDocumentLine[]
   salesDocumentVatTotals SalesDocumentVatTotal[]
 
-  payments           Payment[]
-  paymentAllocations PaymentAllocation[]
-  cashRegisters      CashRegister[]
-  cashSessions       CashSession[]
-  cashMovements      CashMovement[]
-  stockLevels        StockLevel[]
-  stockMoves         StockMove[]
-  posTicketSequences PosTicketSequence[]
-  posTickets         PosTicket[]
-  posTicketLines     PosTicketLine[]
-  posTicketVatTotals PosTicketVatTotal[]
-  journalEntries     JournalEntry[]
-  journalLines       JournalLine[]
+  payments              Payment[]
+  paymentAllocations    PaymentAllocation[]
+  cashRegisters         CashRegister[]
+  cashSessions          CashSession[]
+  cashMovements         CashMovement[]
+  stockLevels           StockLevel[]
+  stockMoves            StockMove[]
+  posTicketSequences    PosTicketSequence[]
+  posTickets            PosTicket[]
+  posTicketLines        PosTicketLine[]
+  posTicketVatTotals    PosTicketVatTotal[]
+  journalEntries        JournalEntry[]
+  journalLines          JournalLine[]
+  suppliers             Supplier[]
+  purchaseDocuments     PurchaseDocument[]
+  purchaseDocumentLines PurchaseDocumentLine[]
+  purchaseVatTotals     PurchaseDocumentVatTotal[]
+  supplierPayments      SupplierPayment[]
+  supplierAllocations   SupplierPaymentAllocation[]
+  expenses              Expense[]
 
   @@map("tenant")
 }
@@ -332,32 +339,32 @@ model RolePermission {
 }
 
 model CompanyProfile {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId    String   @unique @map("tenant_id") @db.Uuid
-  legalName   String   @map("legal_name")
-  tradeName   String?  @map("trade_name")
-  legalForm   String?  @map("legal_form")
-  ice         String
-  ifNumber    String?  @map("if_number")
-  rcNumber    String?  @map("rc_number")
-  rcCity      String?  @map("rc_city")
-  tpNumber    String?  @map("tp_number")
-  cnssNumber  String?  @map("cnss_number")
-  capitalMad  Decimal? @map("capital_mad") @db.Decimal(18, 2)
-  address     String?
-  city        String
-  phone       String?
-  email       String?
-  website     String?
-  logoFileKey String?  @map("logo_file_key")
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @unique @map("tenant_id") @db.Uuid
+  legalName    String   @map("legal_name")
+  tradeName    String?  @map("trade_name")
+  legalForm    String?  @map("legal_form")
+  ice          String
+  ifNumber     String?  @map("if_number")
+  rcNumber     String?  @map("rc_number")
+  rcCity       String?  @map("rc_city")
+  tpNumber     String?  @map("tp_number")
+  cnssNumber   String?  @map("cnss_number")
+  capitalMad   Decimal? @map("capital_mad") @db.Decimal(18, 2)
+  address      String?
+  city         String
+  phone        String?
+  email        String?
+  website      String?
+  logoFileKey  String?  @map("logo_file_key")
   /// Bank details printed on quotes, orders and invoices (frozen with the seller identity at validation).
-  bankName     String? @map("bank_name")
+  bankName     String?  @map("bank_name")
   rib          String?
   /// Closing line of till tickets (null: the translated default).
-  ticketFooter String? @map("ticket_footer")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
-  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  ticketFooter String?  @map("ticket_footer")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
 
   @@map("company_profile")
 }
@@ -709,25 +716,26 @@ enum ProductKind {
 /// Produit ou service. vat_code renvoie à un code du référentiel fiscal (tax_rule.code), pas à un taux recopié.
 /// Code-barres unique par entreprise (index partiel en SQL).
 model Product {
-  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId        String              @map("tenant_id") @db.Uuid
+  id              String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String                 @map("tenant_id") @db.Uuid
   kind            ProductKind
   reference       String
   name            String
   description     String?
   barcode         String?
-  categoryId      String?             @map("category_id") @db.Uuid
+  categoryId      String?                @map("category_id") @db.Uuid
   brand           String?
   unit            String
-  vatCode         String              @map("vat_code")
-  salePriceHt     Decimal             @map("sale_price_ht") @db.Decimal(14, 2)
-  purchasePriceHt Decimal?            @map("purchase_price_ht") @db.Decimal(14, 2)
-  active          Boolean             @default(true)
-  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
-  tenant          Tenant              @relation(fields: [tenantId], references: [id])
-  category        ProductCategory?    @relation(fields: [categoryId], references: [id])
+  vatCode         String                 @map("vat_code")
+  salePriceHt     Decimal                @map("sale_price_ht") @db.Decimal(14, 2)
+  purchasePriceHt Decimal?               @map("purchase_price_ht") @db.Decimal(14, 2)
+  active          Boolean                @default(true)
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant          Tenant                 @relation(fields: [tenantId], references: [id])
+  category        ProductCategory?       @relation(fields: [categoryId], references: [id])
   salesLines      SalesDocumentLine[]
+  purchaseLines   PurchaseDocumentLine[]
 
   @@unique([tenantId, reference])
   @@map("product")
@@ -979,28 +987,30 @@ enum CashSessionStatus {
 
 /// Session de caisse : une seule ouverte par caisse (index partiel en SQL) ; immuable une fois clôturée.
 model CashSession {
-  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId       String            @map("tenant_id") @db.Uuid
-  registerId     String            @map("register_id") @db.Uuid
-  status         CashSessionStatus @default(OPEN)
-  openedAt       DateTime          @default(now()) @map("opened_at") @db.Timestamptz(6)
-  openedById     String?           @map("opened_by_id") @db.Uuid
-  openingAmount  Decimal           @map("opening_amount") @db.Decimal(14, 2)
-  closedAt       DateTime?         @map("closed_at") @db.Timestamptz(6)
-  closedById     String?           @map("closed_by_id") @db.Uuid
-  expectedAmount Decimal?          @map("expected_amount") @db.Decimal(14, 2)
-  countedAmount  Decimal?          @map("counted_amount") @db.Decimal(14, 2)
-  difference     Decimal?          @db.Decimal(14, 2)
-  closingNotes   String?           @map("closing_notes")
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String            @map("tenant_id") @db.Uuid
+  registerId       String            @map("register_id") @db.Uuid
+  status           CashSessionStatus @default(OPEN)
+  openedAt         DateTime          @default(now()) @map("opened_at") @db.Timestamptz(6)
+  openedById       String?           @map("opened_by_id") @db.Uuid
+  openingAmount    Decimal           @map("opening_amount") @db.Decimal(14, 2)
+  closedAt         DateTime?         @map("closed_at") @db.Timestamptz(6)
+  closedById       String?           @map("closed_by_id") @db.Uuid
+  expectedAmount   Decimal?          @map("expected_amount") @db.Decimal(14, 2)
+  countedAmount    Decimal?          @map("counted_amount") @db.Decimal(14, 2)
+  difference       Decimal?          @db.Decimal(14, 2)
+  closingNotes     String?           @map("closing_notes")
   /// Poste de vente lié à la session (caisse hors connexion autorisée)
-  posDeviceId    String?           @map("pos_device_id") @db.Uuid
-  tenant         Tenant            @relation(fields: [tenantId], references: [id])
-  register       CashRegister      @relation(fields: [registerId], references: [id])
-  openedBy       Membership?       @relation("CashSessionOpenedBy", fields: [openedById], references: [id])
-  closedBy       Membership?       @relation("CashSessionClosedBy", fields: [closedById], references: [id])
-  movements      CashMovement[]
-  payments       Payment[]
-  posTickets     PosTicket[]
+  posDeviceId      String?           @map("pos_device_id") @db.Uuid
+  tenant           Tenant            @relation(fields: [tenantId], references: [id])
+  register         CashRegister      @relation(fields: [registerId], references: [id])
+  openedBy         Membership?       @relation("CashSessionOpenedBy", fields: [openedById], references: [id])
+  closedBy         Membership?       @relation("CashSessionClosedBy", fields: [closedById], references: [id])
+  movements        CashMovement[]
+  payments         Payment[]
+  posTickets       PosTicket[]
+  supplierPayments SupplierPayment[]
+  expenses         Expense[]
 
   @@index([tenantId, registerId])
   @@map("cash_session")
@@ -1014,25 +1024,31 @@ enum CashMovementKind {
   EXPENSE
   POS_SALE
   POS_REFUND
+  SUPPLIER_PAYMENT
+  SUPPLIER_PAYMENT_CANCEL
+  EXPENSE_PAID
+  EXPENSE_CANCEL
 }
 
 /// Mouvement de caisse (montant toujours positif ; le sens vient du type). Jamais modifié ni supprimé.
 model CashMovement {
-  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId    String           @map("tenant_id") @db.Uuid
-  sessionId   String           @map("session_id") @db.Uuid
-  kind        CashMovementKind
-  amount      Decimal          @db.Decimal(14, 2)
-  label       String
-  reference   String?
-  paymentId   String?          @map("payment_id") @db.Uuid
-  posTicketId String?          @map("pos_ticket_id") @db.Uuid
-  createdById String?          @map("created_by_id") @db.Uuid
-  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  tenant      Tenant           @relation(fields: [tenantId], references: [id])
-  session     CashSession      @relation(fields: [sessionId], references: [id])
-  payment     Payment?         @relation(fields: [paymentId], references: [id])
-  createdBy   Membership?      @relation("CashMovementCreatedBy", fields: [createdById], references: [id])
+  id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String           @map("tenant_id") @db.Uuid
+  sessionId         String           @map("session_id") @db.Uuid
+  kind              CashMovementKind
+  amount            Decimal          @db.Decimal(14, 2)
+  label             String
+  reference         String?
+  paymentId         String?          @map("payment_id") @db.Uuid
+  posTicketId       String?          @map("pos_ticket_id") @db.Uuid
+  supplierPaymentId String?          @map("supplier_payment_id") @db.Uuid
+  expenseId         String?          @map("expense_id") @db.Uuid
+  createdById       String?          @map("created_by_id") @db.Uuid
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant            Tenant           @relation(fields: [tenantId], references: [id])
+  session           CashSession      @relation(fields: [sessionId], references: [id])
+  payment           Payment?         @relation(fields: [paymentId], references: [id])
+  createdBy         Membership?      @relation("CashMovementCreatedBy", fields: [createdById], references: [id])
 
   @@index([sessionId])
   @@map("cash_movement")
@@ -1043,6 +1059,7 @@ model CashMovement {
 enum StockMoveKind {
   OPENING
   RECEIPT
+  RECEIPT_CANCEL
   ADJUSTMENT_IN
   ADJUSTMENT_OUT
   DELIVERY_OUT
@@ -1071,28 +1088,30 @@ model StockLevel {
 
 /// Mouvement de stock (jamais modifié ni supprimé) ; quantité et valeur positives, le sens vient du type.
 model StockMove {
-  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId        String        @map("tenant_id") @db.Uuid
-  productId       String        @map("product_id") @db.Uuid
-  warehouseId     String        @map("warehouse_id") @db.Uuid
-  date            DateTime      @db.Date
-  kind            StockMoveKind
-  quantity        Decimal       @db.Decimal(14, 3)
-  unitCost        Decimal       @map("unit_cost") @db.Decimal(14, 4)
-  value           Decimal       @db.Decimal(14, 2)
-  quantityAfter   Decimal       @map("quantity_after") @db.Decimal(14, 3)
-  unitCostAfter   Decimal       @map("unit_cost_after") @db.Decimal(14, 4)
-  valueAfter      Decimal       @map("value_after") @db.Decimal(14, 2)
-  salesDocumentId String?       @map("sales_document_id") @db.Uuid
-  posTicketId     String?       @map("pos_ticket_id") @db.Uuid
-  reference       String?
-  label           String
-  createdById     String?       @map("created_by_id") @db.Uuid
-  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  tenant          Tenant        @relation(fields: [tenantId], references: [id])
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String        @map("tenant_id") @db.Uuid
+  productId          String        @map("product_id") @db.Uuid
+  warehouseId        String        @map("warehouse_id") @db.Uuid
+  date               DateTime      @db.Date
+  kind               StockMoveKind
+  quantity           Decimal       @db.Decimal(14, 3)
+  unitCost           Decimal       @map("unit_cost") @db.Decimal(14, 4)
+  value              Decimal       @db.Decimal(14, 2)
+  quantityAfter      Decimal       @map("quantity_after") @db.Decimal(14, 3)
+  unitCostAfter      Decimal       @map("unit_cost_after") @db.Decimal(14, 4)
+  valueAfter         Decimal       @map("value_after") @db.Decimal(14, 2)
+  salesDocumentId    String?       @map("sales_document_id") @db.Uuid
+  posTicketId        String?       @map("pos_ticket_id") @db.Uuid
+  purchaseDocumentId String?       @map("purchase_document_id") @db.Uuid
+  reference          String?
+  label              String
+  createdById        String?       @map("created_by_id") @db.Uuid
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant        @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId, productId, warehouseId, createdAt])
   @@index([tenantId, salesDocumentId])
+  @@index([tenantId, purchaseDocumentId])
   @@map("stock_move")
 }
 
@@ -1109,6 +1128,7 @@ model LedgerAccount {
 
 enum JournalCode {
   VT
+  HA
   CA
   BQ
   OD
@@ -1145,6 +1165,7 @@ model JournalLine {
   debit       Decimal       @default(0) @db.Decimal(14, 2)
   credit      Decimal       @default(0) @db.Decimal(14, 2)
   customerId  String?       @map("customer_id") @db.Uuid
+  supplierId  String?       @map("supplier_id") @db.Uuid
   tenant      Tenant        @relation(fields: [tenantId], references: [id])
   entry       JournalEntry  @relation(fields: [entryId], references: [id])
   account     LedgerAccount @relation(fields: [accountCode], references: [code])
@@ -1261,4 +1282,216 @@ model PosTicketVatTotal {
 
   @@unique([ticketId, vatCode])
   @@map("pos_ticket_vat_total")
+}
+
+// ── Vague A : achats et dépenses ──
+
+/// Fournisseur (identifiants marocains facultatifs ; RIB pour les virements).
+model Supplier {
+  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String             @map("tenant_id") @db.Uuid
+  code            String
+  name            String
+  tradeName       String?            @map("trade_name")
+  ice             String?
+  ifNumber        String?            @map("if_number")
+  rcNumber        String?            @map("rc_number")
+  rcCity          String?            @map("rc_city")
+  phone           String?
+  email           String?
+  address         String?
+  city            String?
+  contactName     String?            @map("contact_name")
+  bankName        String?            @map("bank_name")
+  rib             String?
+  paymentTermDays Int                @default(0) @map("payment_term_days")
+  notes           String?
+  active          Boolean            @default(true)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant          Tenant             @relation(fields: [tenantId], references: [id])
+  documents       PurchaseDocument[]
+  payments        SupplierPayment[]
+  expenses        Expense[]
+
+  @@unique([tenantId, code])
+  @@map("supplier")
+}
+
+enum PurchaseDocType {
+  REQUEST
+  ORDER
+  RECEIPT
+  INVOICE
+  CREDIT_NOTE
+}
+
+/// Demande de prix, commande fournisseur, réception, facture ou avoir fournisseur. Immuable une fois validé.
+/// Facture en double : index partiel (tenant_id, supplier_id, lower(supplier_reference)) sur les factures validées.
+model PurchaseDocument {
+  id                String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String                      @map("tenant_id") @db.Uuid
+  type              PurchaseDocType
+  status            SalesDocStatus              @default(DRAFT)
+  number            String?
+  /// Numéro de la facture ou de l'avoir chez le fournisseur
+  supplierReference String?                     @map("supplier_reference")
+  date              DateTime                    @db.Date
+  dueDate           DateTime?                   @map("due_date") @db.Date
+  supplierId        String                      @map("supplier_id") @db.Uuid
+  supplierSnapshot  Json?                       @map("supplier_snapshot")
+  sourceDocumentId  String?                     @map("source_document_id") @db.Uuid
+  paymentMode       String?                     @map("payment_mode")
+  notes             String?
+  attachmentKey     String?                     @map("attachment_key")
+  attachmentName    String?                     @map("attachment_name")
+  totalHt           Decimal                     @default(0) @map("total_ht") @db.Decimal(14, 2)
+  totalVat          Decimal                     @default(0) @map("total_vat") @db.Decimal(14, 2)
+  totalTtc          Decimal                     @default(0) @map("total_ttc") @db.Decimal(14, 2)
+  createdById       String?                     @map("created_by_id") @db.Uuid
+  validatedById     String?                     @map("validated_by_id") @db.Uuid
+  validatedAt       DateTime?                   @map("validated_at") @db.Timestamptz(6)
+  cancelledAt       DateTime?                   @map("cancelled_at") @db.Timestamptz(6)
+  createdAt         DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant            Tenant                      @relation(fields: [tenantId], references: [id])
+  supplier          Supplier                    @relation(fields: [supplierId], references: [id])
+  sourceDocument    PurchaseDocument?           @relation("PurchaseDocumentSource", fields: [sourceDocumentId], references: [id])
+  derivedDocuments  PurchaseDocument[]          @relation("PurchaseDocumentSource")
+  lines             PurchaseDocumentLine[]
+  vatTotals         PurchaseDocumentVatTotal[]
+  allocations       SupplierPaymentAllocation[]
+
+  @@index([tenantId, type, status])
+  @@index([tenantId, supplierId])
+  @@map("purchase_document")
+}
+
+model PurchaseDocumentLine {
+  id              String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String                 @map("tenant_id") @db.Uuid
+  documentId      String                 @map("document_id") @db.Uuid
+  position        Int
+  productId       String?                @map("product_id") @db.Uuid
+  description     String
+  unit            String
+  quantity        Decimal                @db.Decimal(14, 3)
+  unitPriceHt     Decimal                @map("unit_price_ht") @db.Decimal(14, 2)
+  discountPercent Decimal                @default(0) @map("discount_percent") @db.Decimal(5, 2)
+  vatCode         String                 @map("vat_code")
+  vatRate         Decimal                @map("vat_rate") @db.Decimal(5, 2)
+  lineHt          Decimal                @map("line_ht") @db.Decimal(14, 2)
+  sourceLineId    String?                @map("source_line_id") @db.Uuid
+  tenant          Tenant                 @relation(fields: [tenantId], references: [id])
+  document        PurchaseDocument       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  product         Product?               @relation(fields: [productId], references: [id])
+  sourceLine      PurchaseDocumentLine?  @relation("PurchaseLineSource", fields: [sourceLineId], references: [id])
+  derivedLines    PurchaseDocumentLine[] @relation("PurchaseLineSource")
+
+  @@unique([documentId, position])
+  @@index([sourceLineId])
+  @@map("purchase_document_line")
+}
+
+model PurchaseDocumentVatTotal {
+  id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String           @map("tenant_id") @db.Uuid
+  documentId String           @map("document_id") @db.Uuid
+  vatCode    String           @map("vat_code")
+  vatRate    Decimal          @map("vat_rate") @db.Decimal(5, 2)
+  baseHt     Decimal          @map("base_ht") @db.Decimal(14, 2)
+  vatAmount  Decimal          @map("vat_amount") @db.Decimal(14, 2)
+  tenant     Tenant           @relation(fields: [tenantId], references: [id])
+  document   PurchaseDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, vatCode])
+  @@map("purchase_document_vat_total")
+}
+
+/// Paiement à un fournisseur, affecté à ses factures. Jamais supprimé : annulé avec un motif.
+model SupplierPayment {
+  id                    String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId              String                      @map("tenant_id") @db.Uuid
+  number                String
+  date                  DateTime                    @db.Date
+  supplierId            String                      @map("supplier_id") @db.Uuid
+  method                PaymentMethod
+  amount                Decimal                     @db.Decimal(14, 2)
+  reference             String?
+  bankName              String?                     @map("bank_name")
+  dueDate               DateTime?                   @map("due_date") @db.Date
+  cashSessionId         String?                     @map("cash_session_id") @db.Uuid
+  /// Avertissement CGI art. 11-II et 106-II (plus de 5 000 DH en espèces le même jour chez ce fournisseur) confirmé
+  cashLimitAcknowledged Boolean                     @default(false) @map("cash_limit_acknowledged")
+  status                PaymentStatus               @default(VALIDATED)
+  notes                 String?
+  cancelReason          String?                     @map("cancel_reason")
+  cancelledAt           DateTime?                   @map("cancelled_at") @db.Timestamptz(6)
+  createdById           String?                     @map("created_by_id") @db.Uuid
+  cancelledById         String?                     @map("cancelled_by_id") @db.Uuid
+  createdAt             DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant                Tenant                      @relation(fields: [tenantId], references: [id])
+  supplier              Supplier                    @relation(fields: [supplierId], references: [id])
+  cashSession           CashSession?                @relation(fields: [cashSessionId], references: [id])
+  allocations           SupplierPaymentAllocation[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, supplierId, date])
+  @@map("supplier_payment")
+}
+
+model SupplierPaymentAllocation {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String           @map("tenant_id") @db.Uuid
+  paymentId String           @map("payment_id") @db.Uuid
+  invoiceId String           @map("invoice_id") @db.Uuid
+  amount    Decimal          @db.Decimal(14, 2)
+  tenant    Tenant           @relation(fields: [tenantId], references: [id])
+  payment   SupplierPayment  @relation(fields: [paymentId], references: [id])
+  invoice   PurchaseDocument @relation(fields: [invoiceId], references: [id])
+
+  @@unique([paymentId, invoiceId])
+  @@index([invoiceId])
+  @@map("supplier_payment_allocation")
+}
+
+/// Dépense payée sur le champ (loyer, électricité, carburant…), avec son justificatif. Annulée avec un motif, jamais supprimée.
+model Expense {
+  id                    String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId              String        @map("tenant_id") @db.Uuid
+  number                String
+  date                  DateTime      @db.Date
+  category              String
+  accountCode           String        @map("account_code")
+  supplierId            String?       @map("supplier_id") @db.Uuid
+  payee                 String?
+  label                 String
+  amountHt              Decimal       @map("amount_ht") @db.Decimal(14, 2)
+  vatCode               String        @map("vat_code")
+  vatRate               Decimal       @map("vat_rate") @db.Decimal(5, 2)
+  vatAmount             Decimal       @map("vat_amount") @db.Decimal(14, 2)
+  /// TVA déductible (facture conforme, paiement autorisé) ; sinon incluse dans la charge
+  vatRecoverable        Boolean       @default(true) @map("vat_recoverable")
+  totalTtc              Decimal       @map("total_ttc") @db.Decimal(14, 2)
+  method                PaymentMethod
+  reference             String?
+  cashSessionId         String?       @map("cash_session_id") @db.Uuid
+  cashLimitAcknowledged Boolean       @default(false) @map("cash_limit_acknowledged")
+  attachmentKey         String?       @map("attachment_key")
+  attachmentName        String?       @map("attachment_name")
+  status                PaymentStatus @default(VALIDATED)
+  cancelReason          String?       @map("cancel_reason")
+  cancelledAt           DateTime?     @map("cancelled_at") @db.Timestamptz(6)
+  createdById           String?       @map("created_by_id") @db.Uuid
+  cancelledById         String?       @map("cancelled_by_id") @db.Uuid
+  createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant                Tenant        @relation(fields: [tenantId], references: [id])
+  supplier              Supplier?     @relation(fields: [supplierId], references: [id])
+  cashSession           CashSession?  @relation(fields: [cashSessionId], references: [id])
+
+  @@unique([tenantId, number])
+  @@index([tenantId, date])
+  @@map("expense")
 }

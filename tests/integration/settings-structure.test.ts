@@ -103,11 +103,11 @@ describe("exercices et séquences", () => {
     expect(code(await runAction(createFiscalYearSpec, A.ctx, { code: "BAD", startDate: "2030-12-31", endDate: "2030-01-01" }))).toBe("VALIDATION");
   });
 
-  it("créer l'exercice suivant crée ses 8 séquences", async () => {
+  it("créer l'exercice suivant crée ses 15 séquences (ventes, caisse, achats, dépenses)", async () => {
     const y = new Date().getFullYear() + 1;
     const r = await runAction(createFiscalYearSpec, A.ctx, { code: String(y), startDate: `${y}-01-01`, endDate: `${y}-12-31` });
     expect(r.ok).toBe(true);
-    expect(await platformDb.documentSequence.count({ where: { fiscalYearId: r.ok ? r.data.id : "" } })).toBe(8);
+    expect(await platformDb.documentSequence.count({ where: { fiscalYearId: r.ok ? r.data.id : "" } })).toBe(15);
   });
 
   it("clôturer l'exercice suivant alors que l'actuel est ouvert → CONFLICT", async () => {

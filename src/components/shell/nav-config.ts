@@ -5,7 +5,8 @@ export type NavIcon =
   | "dashboard" | "company" | "branches" | "warehouses" | "fiscalYears" | "sequences"
   | "modules" | "members" | "roles" | "audit" | "taxes" | "support" | "subscription"
   | "customers" | "products" | "categories"
-  | "quotes" | "orders" | "deliveries" | "invoices" | "creditNotes" | "payments" | "cash" | "stock" | "accounting" | "pos" | "posTickets";
+  | "quotes" | "orders" | "deliveries" | "invoices" | "creditNotes" | "payments" | "cash" | "stock" | "accounting" | "pos" | "posTickets"
+  | "suppliers" | "purchaseRequests" | "purchaseOrders" | "purchaseReceipts" | "purchaseInvoices" | "purchaseCreditNotes" | "supplierPayments" | "expenses";
 
 export type NavItem = {
   key: NavIcon;
@@ -25,12 +26,20 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "invoices", href: "/sales/invoices", section: "main", permission: "sales.invoices.view", module: "sales" },
   { key: "creditNotes", href: "/sales/credit-notes", section: "main", permission: "sales.credit_notes.view", module: "sales" },
   { key: "payments", href: "/sales/payments", section: "main", permission: "sales.payments.view", module: "sales" },
+  { key: "purchaseRequests", href: "/purchases/requests", section: "main", permission: "purchases.requests.view", module: "purchases" },
+  { key: "purchaseOrders", href: "/purchases/orders", section: "main", permission: "purchases.orders.view", module: "purchases" },
+  { key: "purchaseReceipts", href: "/purchases/receipts", section: "main", permission: "purchases.receipts.view", module: "purchases" },
+  { key: "purchaseInvoices", href: "/purchases/invoices", section: "main", permission: "purchases.invoices.view", module: "purchases" },
+  { key: "purchaseCreditNotes", href: "/purchases/credit-notes", section: "main", permission: "purchases.credit_notes.view", module: "purchases" },
+  { key: "supplierPayments", href: "/purchases/payments", section: "main", permission: "purchases.payments.view", module: "purchases" },
+  { key: "expenses", href: "/expenses", section: "main", permission: "expenses.expenses.view", module: "expenses" },
   { key: "pos", href: "/pos", section: "main", permission: "pos.tickets.create", module: "cash" },
   { key: "posTickets", href: "/pos/tickets", section: "main", permission: "pos.tickets.view", module: "cash" },
   { key: "cash", href: "/cash", section: "main", permission: "cash.registers.view", module: "cash" },
   { key: "stock", href: "/inventory", section: "main", permission: "inventory.stock.view", module: "inventory" },
   { key: "accounting", href: "/accounting", section: "main", permission: "accounting.entries.view", module: "accounting" },
   { key: "customers", href: "/customers", section: "main", permission: "crm.customers.view", module: "crm" },
+  { key: "suppliers", href: "/purchases/suppliers", section: "main", permission: "purchases.suppliers.view", module: "purchases" },
   { key: "products", href: "/products", section: "main", permission: "catalog.products.view", module: "catalog" },
   { key: "categories", href: "/products/categories", section: "main", permission: "catalog.categories.view", module: "catalog" },
   { key: "company", href: "/settings/company", section: "settings", permission: "settings.company.view" },
