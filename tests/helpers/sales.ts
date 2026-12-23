@@ -30,9 +30,9 @@ export async function salesCompany() {
 }
 
 /** Validated invoice of `quantity` × unitPrice HT at 20 % VAT for the customer. */
-export async function validatedInvoice(ctx: RequestContext, customerId: string, productId: string, quantity = "10", unitPriceHt = "80") {
+export async function validatedInvoice(ctx: RequestContext, customerId: string, productId: string, quantity = "10", unitPriceHt = "80", paymentMode = "ESPECES") {
   const id = dataOf(await runAction(salesSpecs.INVOICE.createDraft, ctx, {
-    customerId, date: casablancaToday().toISOString().slice(0, 10), paymentMode: "ESPECES",
+    customerId, date: casablancaToday().toISOString().slice(0, 10), paymentMode,
     lines: [{ productId, description: "Ciment 35 kg", unit: "UNIT", quantity, unitPriceHt, discountPercent: "0", vatCode: "VAT_20" }],
   })).id;
   dataOf(await runAction(salesWorkflow.INVOICE.validate, ctx, { id }));

@@ -11,7 +11,7 @@ import { normalizeAmount } from "@/lib/money";
 import { computeTotals, lineAmountHt } from "@/modules/sales/totals";
 import { createSalesDraftAction, updateSalesDraftAction } from "@/modules/sales/documents/actions";
 import type { EditorOptions, SalesDocDetail } from "@/modules/sales/documents/specs";
-import { MAX_LINES, PAYMENT_MODES, SALES_DOC_CONFIG, type SalesDocType } from "@/modules/sales/documents/types";
+import { CASH_MODES, MAX_LINES, PAYMENT_MODES, SALES_DOC_CONFIG, cashModeAllowed, type SalesDocType } from "@/modules/sales/documents/types";
 import { UNITS } from "@/modules/catalog/units";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
@@ -61,6 +61,7 @@ export function DocumentEditor({ type, options, doc, today }: { type: SalesDocTy
     })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lines]);
+  const cashOk = cashModeAllowed(preview.totalTtc.toString());
 
   const update = (key: string, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const pickProduct = (key: string, productId: string) => {
@@ -120,11 +121,11 @@ export function DocumentEditor({ type, options, doc, today }: { type: SalesDocTy
               {(p) => <Input {...p} type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />}
             </FormField>
           ) : null}
-          <FormField id="paymentMode" label={t("paymentMode")} help={type === "INVOICE" ? t("paymentModeHelp") : undefined} errors={errors.paymentMode}>
+          <FormField id="paymentMode" label={t("paymentMode")} help={!cashOk ? t("cashModeOverLimit") : type === "INVOICE" ? t("paymentModeHelp") : undefined} errors={errors.paymentMode}>
             {(p) => (
               <Select {...p} value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)}>
                 <option value="">{t("paymentModeNone")}</option>
-                {PAYMENT_MODES.map((m) => <option key={m} value={m}>{t(`payment_${m}`)}</option>)}
+                {PAYMENT_MODES.map((m) => <option key={m} value={m} disabled={!cashOk && CASH_MODES.includes(m)}>{t(`payment_${m}`)}</option>)}
               </Select>
             )}
           </FormField>
