@@ -12,7 +12,7 @@ import { casablancaToday } from "@/platform/fiscal/rates";
 import { postCashMovement } from "@/modules/accounting/posting";
 
 /** Movements that bring cash in; every other kind takes cash out. */
-const INFLOWS: readonly CashMovementKind[] = ["PAYMENT_IN", "CASH_IN"];
+const INFLOWS: readonly CashMovementKind[] = ["PAYMENT_IN", "CASH_IN", "POS_SALE"];
 const money = (d: Decimal.Value) => new Decimal(d).toFixed(2);
 const memberId = (ctx: { membershipId: string }) => ctx.membershipId || null;
 

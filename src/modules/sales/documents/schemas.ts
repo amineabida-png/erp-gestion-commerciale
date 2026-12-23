@@ -13,7 +13,7 @@ export const quantitySchema = z.string().transform(normalizeAmount)
   .pipe(z.string().regex(/^\d{1,9}(\.\d{1,3})?$/, { message: "errors.quantity_format" }))
   .refine((s) => Number(s) > 0, { message: "errors.quantity_positive" });
 
-const percentSchema = z.preprocess((v) => (v === undefined || (typeof v === "string" && v.trim() === "") ? "0" : v),
+export const percentSchema = z.preprocess((v) => (v === undefined || (typeof v === "string" && v.trim() === "") ? "0" : v),
   z.string().transform(normalizeAmount).pipe(z.string().regex(/^\d{1,3}(\.\d{1,2})?$/, { message: "errors.percent_format" }))
     .refine((s) => Number(s) <= 100, { message: "errors.percent_format" }));
 

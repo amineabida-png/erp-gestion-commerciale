@@ -8,17 +8,22 @@ import type { StockMoveKind } from "@/generated/prisma/client";
 // the unit cost is recomputed at each entry ((stock value + entry value) / (stock quantity + entry quantity)) and
 // values every exit until the next entry. Law 9-88 art. 14: fungible goods at weighted average cost or FIFO.
 
-export const ENTRY_KINDS: readonly StockMoveKind[] = ["OPENING", "RECEIPT", "ADJUSTMENT_IN", "DELIVERY_CANCEL", "RETURN_IN"];
+export const ENTRY_KINDS: readonly StockMoveKind[] = ["OPENING", "RECEIPT", "ADJUSTMENT_IN", "DELIVERY_CANCEL", "RETURN_IN", "POS_CANCEL"];
 type Ctx = { tenantId: string; membershipId: string };
 
 export type MoveInput = {
   productId: string; warehouseId: string; kind: StockMoveKind; quantity: Decimal.Value; date: Date; label: string;
   /** Entries: unit cost given (opening, receipt) or the entry value (cancelled delivery); default: current average cost. */
-  unitCost?: Decimal.Value; value?: Decimal.Value; salesDocumentId?: string | null; reference?: string | null;
+  unitCost?: Decimal.Value; value?: Decimal.Value; salesDocumentId?: string | null; posTicketId?: string | null; reference?: string | null;
+  /** Exit only: take out what is left instead of refusing (till sale: the goods are already in the customer's hands). */
+  clampToStock?: boolean;
 };
 
-/** Applies one move to the product's level (row locked) and records it. Refuses an exit larger than the stock. */
-export async function applyMove(tx: Tx, ctx: Ctx, m: MoveInput) {
+/**
+ * Applies one move to the product's level (row locked) and records it. Refuses an exit larger than the stock, unless
+ * `clampToStock`: then only the stock left goes out and `shortage` is the quantity that could not (no move when nothing is left).
+ */
+export async function applyMove(tx: Tx, ctx: Ctx, m: MoveInput): Promise<{ id: string | null; shortage: Decimal }> {
   await tx.stockLevel.upsert({
     where: { tenantId_productId_warehouseId: { tenantId: ctx.tenantId, productId: m.productId, warehouseId: m.warehouseId } },
     update: {}, create: { tenantId: ctx.tenantId, productId: m.productId, warehouseId: m.warehouseId },
@@ -28,7 +33,13 @@ export async function applyMove(tx: Tx, ctx: Ctx, m: MoveInput) {
   const qty0 = new Decimal(lv.quantity.toString());
   const value0 = new Decimal(lv.value.toString());
   const cost0 = new Decimal(lv.unitCost.toString());
-  const q = new Decimal(m.quantity);
+  let q = new Decimal(m.quantity);
+  let shortage = new Decimal(0);
+  if (m.clampToStock && !ENTRY_KINDS.includes(m.kind) && q.gt(qty0)) {
+    shortage = q.minus(Decimal.max(qty0, 0));
+    q = Decimal.max(qty0, 0);
+    if (q.isZero()) return { id: null, shortage };
+  }
   let unitCost: Decimal, value: Decimal, qty: Decimal, total: Decimal, cost: Decimal;
   if (ENTRY_KINDS.includes(m.kind)) {
     value = m.value !== undefined ? new Decimal(m.value) : q.times(m.unitCost ?? cost0).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
@@ -46,15 +57,16 @@ export async function applyMove(tx: Tx, ctx: Ctx, m: MoveInput) {
     cost = cost0;
   }
   await tx.stockLevel.update({ where: { id: lv.id }, data: { quantity: qty.toFixed(3), value: total.toFixed(2), unitCost: cost.toFixed(4) } });
-  return tx.stockMove.create({
+  const move = await tx.stockMove.create({
     data: {
       tenantId: ctx.tenantId, productId: m.productId, warehouseId: m.warehouseId, date: m.date, kind: m.kind,
       quantity: q.toFixed(3), unitCost: unitCost.toFixed(4), value: value.toFixed(2),
       quantityAfter: qty.toFixed(3), unitCostAfter: cost.toFixed(4), valueAfter: total.toFixed(2),
-      salesDocumentId: m.salesDocumentId ?? null, reference: m.reference ?? null, label: m.label.slice(0, 200), createdById: ctx.membershipId || null,
+      salesDocumentId: m.salesDocumentId ?? null, posTicketId: m.posTicketId ?? null, reference: m.reference ?? null, label: m.label.slice(0, 200), createdById: ctx.membershipId || null,
     },
     select: { id: true },
   });
+  return { id: move.id, shortage };
 }
 
 /** Warehouse whose stock is tracked, or null while the company has not set its stock up (or the module is off). */

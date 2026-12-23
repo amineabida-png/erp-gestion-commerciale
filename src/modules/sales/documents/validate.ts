@@ -1,3 +1,4 @@
+import { sellerSnapshot } from "./seller";
 import type { z } from "zod";
 import type { ActionSpec } from "@/platform/actions/define-action";
 import { ActionError } from "@/platform/actions/errors";
@@ -83,11 +84,7 @@ function makeWorkflow(type: SalesDocType) {
             code: c.code, kind: c.kind, name: c.name, tradeName: c.tradeName, ice: c.ice, ifNumber: c.ifNumber, rcNumber: c.rcNumber, rcCity: c.rcCity,
             billingAddress: c.billingAddress, billingCity: c.billingCity, deliveryAddress: c.deliveryAddress, deliveryCity: c.deliveryCity, paymentTermDays: c.paymentTermDays,
           },
-          sellerSnapshot: profile ? {
-            legalName: profile.legalName, tradeName: profile.tradeName, legalForm: profile.legalForm, ice: profile.ice, ifNumber: profile.ifNumber,
-            rcNumber: profile.rcNumber, rcCity: profile.rcCity, tpNumber: profile.tpNumber, cnssNumber: profile.cnssNumber,
-            capitalMad: profile.capitalMad?.toFixed(2) ?? null, address: profile.address, city: profile.city, phone: profile.phone, email: profile.email,
-          } : undefined,
+          sellerSnapshot: (await sellerSnapshot(tx, ctx.tenantId)) ?? undefined,
         },
       });
       // Generated in the same transaction: a document never exists without its entry or its stock exit.
