@@ -11,6 +11,7 @@ import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass } from "@/components/ui/button";
 import { isoOrUndefined, PeriodFilter } from "./period-filter";
+import { ReverseEntryButton } from "./entry-actions";
 
 const SOURCE_LINK: Record<string, string> = {
   INVOICE: "/sales/invoices/", CREDIT_NOTE: "/sales/credit-notes/", PAYMENT: "/sales/payments/", PAYMENT_CANCEL: "/sales/payments/",
@@ -29,6 +30,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
   const page = Math.max(1, Math.min(10_000, Number(sp.page) || 1));
   const { rows, total, pageSize } = await loadForPage(listEntriesSpec, { journal, from, to, page }, ctx);
   const pages = Math.max(1, Math.ceil(total / pageSize));
+  const canReverse = ctx.permissions.has("accounting.entries.create");
   const q = (extra: Record<string, string>) => new URLSearchParams({ ...(journal ? { journal } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}), ...extra }).toString();
   return (
     <>
@@ -36,7 +38,6 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
         title={t("title")} description={t("description")}
         actions={ctx.permissions.has("accounting.entries.export") ? <a href={`/accounting/export?${q({})}`} className={buttonClass("secondary")}><Download className="h-4 w-4" aria-hidden />{t("export")}</a> : null}
       />
-      <p className="mb-4 text-sm"><Link href="/accounting/balance" className="text-accent hover:underline">{t("seeBalance")}</Link></p>
       <PeriodFilter journal={journal} journals={JOURNALS} from={from} to={to} />
       {rows.length === 0 ? <EmptyState icon={<BookOpen className="h-8 w-8" />} title={t("emptyTitle")} description={t("emptyText")} /> : (
         <div className="space-y-3">
@@ -44,7 +45,10 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
             <Card key={e.id} className="overflow-x-auto">
               <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-4 py-2 text-sm">
                 <span><span className="font-mono font-medium" dir="ltr">{e.number}</span> · {formatDate(e.date, locale, "UTC")} · {t(`journal_${e.journal}`)}</span>
-                {SOURCE_LINK[e.sourceType] ? <Link href={`${SOURCE_LINK[e.sourceType]}${e.sourceId}`} className="text-accent hover:underline">{e.label}</Link> : <span>{e.label}</span>}
+                <span className="flex flex-wrap items-center gap-2">
+                  {SOURCE_LINK[e.sourceType] ? <Link href={`${SOURCE_LINK[e.sourceType]}${e.sourceId}`} className="text-accent hover:underline">{e.label}</Link> : <span>{e.label}</span>}
+                  {e.sourceType === "MANUAL" && canReverse ? <ReverseEntryButton id={e.id} number={e.number} /> : null}
+                </span>
               </div>
               <Table>
                 <thead><Tr><Th className="w-24">{t("account")}</Th><Th>{t("accountLabel")}</Th><Th className="text-end">{t("debit")}</Th><Th className="text-end">{t("credit")}</Th></Tr></thead>

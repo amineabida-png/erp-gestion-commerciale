@@ -5,6 +5,7 @@ import { recordAudit } from "@/platform/audit/audit";
 import { isConstraintViolation, isUniqueViolation } from "@/platform/db/errors";
 import { seedDefaultSequences } from "@/platform/sequences/sequences";
 import { idSchema } from "../shared";
+import { closeFiscalYear, reopenFiscalYear } from "@/modules/accounting/closing";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "errors.date_format" }).transform((s) => new Date(`${s}T00:00:00Z`));
 
@@ -43,17 +44,16 @@ export const createFiscalYearSpec: ActionSpec<z.output<typeof createInput>, { id
   },
 };
 
-export const closeFiscalYearSpec: ActionSpec<z.infer<typeof idSchema>, { id: string }> = {
+/** Clôture : verrouillage et à-nouveaux dans l'exercice suivant (créé s'il n'existe pas), voir accounting/closing. */
+export const closeFiscalYearSpec: ActionSpec<z.infer<typeof idSchema>, { id: string; result: string; openingNumber: string | null; nextFiscalYearId: string }> = {
   permission: "settings.fiscal_years.validate",
   input: idSchema,
-  handler: async ({ ctx, input, tx }) => {
-    const fy = await tx.fiscalYear.findUnique({ where: { id: input.id } });
-    if (!fy) throw new ActionError("NOT_FOUND", "errors.notFound");
-    if (fy.status === "CLOSED") throw new ActionError("CONFLICT", "errors.fiscalYearClosed");
-    const earlierOpen = await tx.fiscalYear.findFirst({ where: { status: "OPEN", startDate: { lt: fy.startDate } } });
-    if (earlierOpen) throw new ActionError("CONFLICT", "errors.fiscalYearEarlierOpen");
-    const after = await tx.fiscalYear.update({ where: { id: fy.id }, data: { status: "CLOSED" } });
-    await recordAudit(tx, ctx, { action: "fiscal_year.close", entity: "fiscal_year", entityId: fy.id, before: fy, after });
-    return { id: fy.id };
-  },
+  handler: async ({ ctx, input, tx }) => closeFiscalYear(tx, ctx, input.id),
+};
+
+/** Réouverture d'un exercice clôturé : réservée à l'administrateur (droit settings.fiscal_years.cancel). */
+export const reopenFiscalYearSpec: ActionSpec<z.infer<typeof idSchema>, { id: string }> = {
+  permission: "settings.fiscal_years.cancel",
+  input: idSchema,
+  handler: async ({ ctx, input, tx }) => reopenFiscalYear(tx, ctx, input.id),
 };

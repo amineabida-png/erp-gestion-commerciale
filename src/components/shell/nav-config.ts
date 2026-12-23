@@ -6,7 +6,7 @@ export type NavIcon =
   | "modules" | "members" | "roles" | "audit" | "taxes" | "support" | "subscription"
   | "customers" | "products" | "categories"
   | "quotes" | "orders" | "deliveries" | "invoices" | "creditNotes" | "payments" | "cash" | "stock" | "accounting" | "pos" | "posTickets"
-  | "suppliers" | "purchaseRequests" | "purchaseOrders" | "purchaseReceipts" | "purchaseInvoices" | "purchaseCreditNotes" | "supplierPayments" | "expenses";
+  | "suppliers" | "purchaseRequests" | "purchaseOrders" | "purchaseReceipts" | "purchaseInvoices" | "purchaseCreditNotes" | "supplierPayments" | "expenses" | "vat";
 
 export type NavItem = {
   key: NavIcon;
@@ -38,6 +38,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "cash", href: "/cash", section: "main", permission: "cash.registers.view", module: "cash" },
   { key: "stock", href: "/inventory", section: "main", permission: "inventory.stock.view", module: "inventory" },
   { key: "accounting", href: "/accounting", section: "main", permission: "accounting.entries.view", module: "accounting" },
+  { key: "vat", href: "/accounting/vat", section: "main", permission: "accounting.vat.view", module: "accounting" },
   { key: "customers", href: "/customers", section: "main", permission: "crm.customers.view", module: "crm" },
   { key: "suppliers", href: "/purchases/suppliers", section: "main", permission: "purchases.suppliers.view", module: "purchases" },
   { key: "products", href: "/products", section: "main", permission: "catalog.products.view", module: "catalog" },

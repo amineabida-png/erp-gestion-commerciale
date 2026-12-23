@@ -181,6 +181,9 @@ model Tenant {
   supplierPayments      SupplierPayment[]
   supplierAllocations   SupplierPaymentAllocation[]
   expenses              Expense[]
+  journalLetterings     JournalLettering[]
+  bankStatements        BankStatement[]
+  vatReturns            VatReturn[]
 
   @@map("tenant")
 }
@@ -412,6 +415,21 @@ enum FiscalYearStatus {
   CLOSED
 }
 
+enum VatRegime {
+  MONTHLY
+  QUARTERLY
+}
+
+enum VatBasis {
+  ENCAISSEMENT
+  DEBIT
+}
+
+enum VatReturnStatus {
+  DRAFT
+  FILED
+}
+
 model FiscalYear {
   id        String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenantId  String             @map("tenant_id") @db.Uuid
@@ -419,6 +437,8 @@ model FiscalYear {
   startDate DateTime           @map("start_date") @db.Date
   endDate   DateTime           @map("end_date") @db.Date
   status    FiscalYearStatus   @default(OPEN)
+  /// Dernière clôture (à-nouveaux passés dans l'exercice suivant)
+  closedAt  DateTime?          @map("closed_at") @db.Timestamptz(6)
   createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
   sequences DocumentSequence[]
@@ -460,17 +480,23 @@ model TenantModule {
 }
 
 model TenantSettings {
-  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId           String   @unique @map("tenant_id") @db.Uuid
-  defaultLocale      String   @default("fr") @map("default_locale")
-  timezone           String   @default("Africa/Casablanca")
-  dateFormat         String   @default("dd/MM/yyyy") @map("date_format")
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String    @unique @map("tenant_id") @db.Uuid
+  defaultLocale      String    @default("fr") @map("default_locale")
+  timezone           String    @default("Africa/Casablanca")
+  dateFormat         String    @default("dd/MM/yyyy") @map("date_format")
   /// Exception au timbre de 0,25 % sur les espèces (CGI art. 252-I-B, 2e alinéa) ; null = soumise
-  cashStampExemption String?  @map("cash_stamp_exemption")
+  cashStampExemption String?   @map("cash_stamp_exemption")
   /// Entrepôt suivi en stock : les bons de livraison en sortent ; null = stock non encore mis en place
-  stockWarehouseId   String?  @map("stock_warehouse_id") @db.Uuid
-  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
-  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  stockWarehouseId   String?   @map("stock_warehouse_id") @db.Uuid
+  /// Régime de déclaration de la TVA (CGI art. 108) : mensuel ou trimestriel
+  vatRegime          VatRegime @default(QUARTERLY) @map("vat_regime")
+  /// Fait générateur (CGI art. 95) : encaissement, ou débit sur option
+  vatBasis           VatBasis  @default(ENCAISSEMENT) @map("vat_basis")
+  /// Prorata de déduction en % (CGI art. 104) ; 100 sans opérations hors champ ou exonérées sans droit à déduction
+  vatProrata         Decimal   @default(100) @map("vat_prorata") @db.Decimal(5, 2)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant             Tenant    @relation(fields: [tenantId], references: [id])
 
   @@map("tenant_settings")
 }
@@ -1132,6 +1158,7 @@ enum JournalCode {
   CA
   BQ
   OD
+  AN
 }
 
 /// Écriture générée par un document (facture, avoir, encaissement, mouvement de caisse) ; immuable, équilibrée en base.
@@ -1156,19 +1183,21 @@ model JournalEntry {
 }
 
 model JournalLine {
-  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId    String        @map("tenant_id") @db.Uuid
-  entryId     String        @map("entry_id") @db.Uuid
+  id          String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String                @map("tenant_id") @db.Uuid
+  entryId     String                @map("entry_id") @db.Uuid
   position    Int
-  accountCode String        @map("account_code")
+  accountCode String                @map("account_code")
   label       String
-  debit       Decimal       @default(0) @db.Decimal(14, 2)
-  credit      Decimal       @default(0) @db.Decimal(14, 2)
-  customerId  String?       @map("customer_id") @db.Uuid
-  supplierId  String?       @map("supplier_id") @db.Uuid
-  tenant      Tenant        @relation(fields: [tenantId], references: [id])
-  entry       JournalEntry  @relation(fields: [entryId], references: [id])
-  account     LedgerAccount @relation(fields: [accountCode], references: [code])
+  debit       Decimal               @default(0) @db.Decimal(14, 2)
+  credit      Decimal               @default(0) @db.Decimal(14, 2)
+  customerId  String?               @map("customer_id") @db.Uuid
+  supplierId  String?               @map("supplier_id") @db.Uuid
+  tenant      Tenant                @relation(fields: [tenantId], references: [id])
+  entry       JournalEntry          @relation(fields: [entryId], references: [id])
+  account     LedgerAccount         @relation(fields: [accountCode], references: [code])
+  lettering   JournalLineLettering?
+  bankLine    BankStatementLine?
 
   @@index([tenantId, accountCode])
   @@map("journal_line")
@@ -1494,4 +1523,99 @@ model Expense {
   @@unique([tenantId, number])
   @@index([tenantId, date])
   @@map("expense")
+}
+
+// ── Vague B : comptabilité complète et TVA ──
+
+/// Lettrage : lignes d'un même compte de tiers (clients 3421, fournisseurs 4411) dont les débits égalent les crédits.
+model JournalLettering {
+  id          String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String                 @map("tenant_id") @db.Uuid
+  code        String
+  accountCode String                 @map("account_code")
+  customerId  String?                @map("customer_id") @db.Uuid
+  supplierId  String?                @map("supplier_id") @db.Uuid
+  createdById String?                @map("created_by_id") @db.Uuid
+  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant      Tenant                 @relation(fields: [tenantId], references: [id])
+  lines       JournalLineLettering[]
+
+  @@unique([tenantId, code])
+  @@map("journal_lettering")
+}
+
+model JournalLineLettering {
+  lineId      String           @id @map("line_id") @db.Uuid
+  tenantId    String           @map("tenant_id") @db.Uuid
+  letteringId String           @map("lettering_id") @db.Uuid
+  line        JournalLine      @relation(fields: [lineId], references: [id])
+  lettering   JournalLettering @relation(fields: [letteringId], references: [id], onDelete: Cascade)
+
+  @@index([letteringId])
+  @@map("journal_line_lettering")
+}
+
+/// Relevé bancaire importé (CSV) pour le rapprochement avec le compte 5141.
+model BankStatement {
+  id          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String              @map("tenant_id") @db.Uuid
+  accountCode String              @default("5141") @map("account_code")
+  fileName    String              @map("file_name")
+  startDate   DateTime            @map("start_date") @db.Date
+  endDate     DateTime            @map("end_date") @db.Date
+  /// Solde de fin du relevé, s'il est saisi (contrôle de l'état de rapprochement)
+  endBalance  Decimal?            @map("end_balance") @db.Decimal(14, 2)
+  createdById String?             @map("created_by_id") @db.Uuid
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant      Tenant              @relation(fields: [tenantId], references: [id])
+  lines       BankStatementLine[]
+
+  @@index([tenantId, startDate])
+  @@map("bank_statement")
+}
+
+model BankStatementLine {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String        @map("tenant_id") @db.Uuid
+  statementId   String        @map("statement_id") @db.Uuid
+  position      Int
+  date          DateTime      @db.Date
+  label         String
+  reference     String?
+  /// Montant signé vu de l'entreprise : positif = crédit du relevé (entrée d'argent), négatif = débit (sortie)
+  amount        Decimal       @db.Decimal(14, 2)
+  journalLineId String?       @unique @map("journal_line_id") @db.Uuid
+  matchedAt     DateTime?     @map("matched_at") @db.Timestamptz(6)
+  statement     BankStatement @relation(fields: [statementId], references: [id])
+  journalLine   JournalLine?  @relation(fields: [journalLineId], references: [id])
+
+  @@unique([statementId, position])
+  @@map("bank_statement_line")
+}
+
+/// Déclaration de TVA d'une période (CGI art. 110 à 112) : chiffres figés au dépôt, relevé des déductions joint.
+model VatReturn {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String          @map("tenant_id") @db.Uuid
+  regime         VatRegime
+  basis          VatBasis
+  year           Int
+  period         Int
+  startDate      DateTime        @map("start_date") @db.Date
+  endDate        DateTime        @map("end_date") @db.Date
+  prorata        Decimal         @db.Decimal(5, 2)
+  data           Json
+  collected      Decimal         @db.Decimal(14, 2)
+  deductible     Decimal         @db.Decimal(14, 2)
+  previousCredit Decimal         @map("previous_credit") @db.Decimal(14, 2)
+  due            Decimal         @db.Decimal(14, 2)
+  carriedCredit  Decimal         @map("carried_credit") @db.Decimal(14, 2)
+  status         VatReturnStatus @default(FILED)
+  entryId        String?         @map("entry_id") @db.Uuid
+  createdById    String?         @map("created_by_id") @db.Uuid
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant         Tenant          @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, year, regime, period])
+  @@map("vat_return")
 }

@@ -52,7 +52,7 @@ describe("migrations de droits ↔ rôles par défaut", () => {
 
   it("phase 3 lot D : chaque rôle système reçoit exactement ses droits de stock et de comptabilité", () => {
     const grants = grantsOf("prisma/migrations/20261226100100_stock_accounting_permissions/migration.sql");
-    const isNew = (p: string) => p.startsWith("inventory.") || p.startsWith("accounting.");
+    const isNew = (p: string) => p.startsWith("inventory.") || p === "accounting.entries.view" || p === "accounting.entries.export";
     for (const role of DEFAULT_ROLES) {
       const expected = resolveRolePermissions(role).filter(isNew).sort();
       expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
@@ -62,6 +62,14 @@ describe("migrations de droits ↔ rôles par défaut", () => {
     const grants = grantsOf("prisma/migrations/20261227100100_pos_permissions/migration.sql");
     for (const role of DEFAULT_ROLES) {
       const expected = resolveRolePermissions(role).filter((p) => p.startsWith("pos.")).sort();
+      expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
+    }
+  });
+  it("vague B : chaque rôle système reçoit exactement ses droits de comptabilité complète, de TVA et de réouverture", () => {
+    const grants = grantsOf("prisma/migrations/20261230100100_accounting_vat_permissions/migration.sql");
+    const isNew = (p: string) => p === "accounting.entries.create" || p === "settings.fiscal_years.cancel" || /^accounting\.(lettering|bank|vat)\./.test(p);
+    for (const role of DEFAULT_ROLES) {
+      const expected = resolveRolePermissions(role).filter(isNew).sort();
       expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
     }
   });

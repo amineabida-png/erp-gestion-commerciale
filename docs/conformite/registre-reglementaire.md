@@ -196,3 +196,74 @@ Choix de l'éditeur, **à valider par un expert-comptable** :
 - numéro de la facture du fournisseur obligatoire et unique par fournisseur (sans tenir compte des majuscules), pour
   éviter de saisir deux fois la même facture ;
 - facture et avoir fournisseurs validés jamais annulés (une erreur se corrige par un avoir), comme pour les ventes.
+
+## Comptabilité complète et TVA (vague B, lu le 23/12/2026)
+
+### Sources lues
+
+- **Code général des impôts 2026** (texte officiel de la DGI, copie locale relue le 23/12/2026) : art. 95 (fait
+  générateur à l'encaissement, option pour les débits), art. 101 (imputation globale ; 2° crédit reporté sur le mois
+  ou le trimestre suivant ; 3° droit à déduction dans le mois du paiement), art. 102 (immobilisations), art. 104 et 113
+  (prorata), art. 106-I-6° (frais de mission, de réception et de représentation exclus), art. 106-II (TVA non
+  déductible au-delà de 5 000 DH par jour et par fournisseur, dans la limite de 50 000 DH par mois, réglés autrement
+  que par chèque barré, effet, moyen magnétique, virement ou compensation), art. 108 (mensuel obligatoire à partir de
+  1 000 000 DH de chiffre d'affaires de l'année écoulée, trimestriel sinon), art. 110 et 111 (dépôt avant le 20 ou
+  avant la fin du mois par voie électronique), art. 112-I (contenu de la déclaration) et 112-II (contenu du relevé des
+  déductions : référence de la facture, fournisseur, IF, ICE, désignation, HT, TVA, mode et références du paiement).
+- **Guide de télédéclaration de la TVA** de la DGI :
+  https://www.tax.gov.ma/wps/wcm/connect/647d98f0-d163-4b78-b351-aef38e1f8f7a/NOUVEAU+GUIDE+DE+LA+TVA.pdf — relevé
+  des déductions déposé en fichier XML zippé par « Envoi EDI ».
+- **Cahier des charges EDI du relevé des déductions**, version 2.0 du 30/11/2017, avec l'annexe 1 « Correspondance
+  balises RD v4.0 » et l'exemple XML de l'annexe 2 (portail de la DGI, page Téléservices Simpl-TVA) :
+  https://portail.tax.gov.ma/wps/wcm/connect/c350922d-102e-4f22-bfca-55b499caedec/CAHIER+DES+CHARGES+EDI+ANNEXES.zip —
+  balises `DeclarationReleveDeduction`, `identifiantFiscal`, `annee`, `periode`, `regime` (1 mensuel, 2 trimestriel),
+  `rd` (`ord`, `num`, `des`, `mht`, `tva`, `ttc`, `refF` avec `if`, `nom`, `ice`, `tx`, `prorata` facultatif,
+  `mp/id` : 1 espèces, 2 chèque, 3 prélèvement, 4 virement, 5 effet, 6 compensation, 7 autres, `dpai`, `dfac`) ;
+  décimaux avec un point, dates AAAA-MM-JJ, archive zip de 1 Mo au plus. L'archive ne contient pas de schéma XSD.
+- **Code général de normalisation comptable** (texte officiel, version scannée) : p. 160 (modèle normal : bilan, CPC,
+  ESG, tableau de financement, ETIC), p. 161-162 (« Les masses, les rubriques et les postes qui composent le Bilan sont
+  respectivement codifiés par un, deux ou trois chiffres dans les classes 1 à 5 »), p. 163-164 (passif en neuf
+  rubriques et trois masses, présenté avant répartition), p. 165-166 (CPC en cascade : exploitation, financier,
+  courant, non courant, avant impôts, net).
+- **Liste des comptes du CGNC**, édition 2026 publiée par Upsilon Consulting (source secondaire) : 830 comptes des
+  classes 1 à 7 chargés dans le plan comptable (migration `20261230100000_comptabilite_tva`, libellés en français ;
+  l'arabe et l'anglais reprennent le français pour ces comptes). Les rubriques 18, 24, 25, 46, 48, 49 et 77 absentes
+  de l'extraction ; « 24/25 Immobilisations financières » est libellé dans l'application.
+
+### Règles saisies
+
+| Règle | Texte | Application |
+|---|---|---|
+| Régime de déclaration | CGI art. 108 | Réglage par entreprise : trimestriel par défaut, mensuel au choix ; l'obligation du mensuel (1 000 000 DH) est rappelée, pas calculée |
+| Fait générateur | CGI art. 95 | Encaissement par défaut : TVA collectée = part TVA des encaissements validés de la période (au prorata des taux de la facture) + tickets de caisse ; débits sur option : factures moins avoirs de la période + tickets. Annulations comptées en moins dans la période de leur date d'annulation |
+| Droit à déduction | CGI art. 101-3° | TVA déductible = part TVA des paiements fournisseurs de la période (au prorata des taux de la facture) + dépenses à TVA récupérable de la période |
+| Exclusions | CGI art. 106-I-6° et 106-II | Dépenses de la catégorie « déplacements, missions et réceptions » et paiements en espèces confirmés au-delà du plafond : listés comme non déductibles. Le plafond de 50 000 DH par mois n'est pas contrôlé |
+| Prorata | CGI art. 104 | Pourcentage saisi par l'entreprise, appliqué à la TVA déductible ; reporté dans la balise `prorata` du relevé quand il diffère de 100 |
+| Crédit de TVA | CGI art. 101-2° | Crédit de la dernière déclaration enregistrée, imputé sur la période suivante |
+| Relevé des déductions | CGI art. 112-II, cahier des charges EDI v2.0 | Une ligne par paiement, facture et taux (part payée) ; fichier XML zippé téléchargeable ; IF de l'entreprise obligatoire |
+
+### Écritures
+
+- **Saisie manuelle** (journaux OD, BQ, CA, VT, HA) : équilibre obligatoire, comptes de quatre chiffres ou plus, client
+  sur 342x et fournisseur sur 441x ; jamais modifiée ni supprimée, corrigée par une contre-passation (une seule).
+- **Déclaration de TVA enregistrée** (journal OD, au dernier jour de la période) : 4455 au débit (TVA collectée),
+  34552 au crédit (TVA déductible après prorata), 3456 au crédit (crédit antérieur), 4456 au crédit (TVA due) ou 3456
+  au débit (nouveau crédit). Comptes CGNC : 4455 « Etat, TVA facturée », 4456 « Etat, TVA due (suivant
+  déclarations) », 3456 « Etat - crédit de TVA (suivant déclaration) », 34552 « Etat - TVA récupérable sur charges ».
+- **Clôture** : journal AN au premier jour de l'exercice suivant ; soldes des classes 1 à 5 (par client et par
+  fournisseur pour 3421 et 4411) et résultat en 1191 (bénéfice) ou 1199 (perte) ; exercice verrouillé. Réouverture
+  réservée à l'administrateur ; une nouvelle clôture ne reprend que les écarts (à-nouveaux complémentaires).
+
+### Choix de l'éditeur, à valider par un expert-comptable
+
+- plan comptable commun à toutes les entreprises (pas de sous-compte propre à une entreprise dans cette version) ;
+- TVA collectée sur les encaissements répartie au prorata des taux de la facture ; avoirs non remboursés sans effet en
+  régime d'encaissement ;
+- ventilation de la TVA déductible : produit stocké ou compte 611x/612x (hors 6126) = achats, le reste = services ;
+  immobilisations toujours à zéro (pas de module d'immobilisations) ;
+- TVA non déductible (réception, espèces au-delà du plafond, part hors prorata) laissée en 34552 par les écritures
+  d'origine : à reclasser en charge par l'expert-comptable ;
+- pas de déclaration rectificative : une erreur se régularise sur une période suivante, avec l'expert-comptable ;
+- bilan et CPC calculés directement sur les écritures de l'exercice, avec les colonnes « exercice » et « exercice
+  précédent » seulement ; la variation de stock se passe par une écriture d'inventaire manuelle avant la clôture ;
+- rapprochement bancaire du seul compte 5141 ; pointage automatique sur un montant identique à 7 jours près.

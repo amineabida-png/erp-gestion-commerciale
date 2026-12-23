@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { loadForPage, pageContext } from "@/platform/actions/page";
 import { formatMoney } from "@/platform/i18n/format";
@@ -21,7 +20,6 @@ export default async function BalancePage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader title={t("balanceTitle")} description={t("balanceDescription")} />
-      <p className="mb-4 text-sm"><Link href="/accounting" className="text-accent hover:underline">{t("backToJournal")}</Link></p>
       <PeriodFilter from={from} to={to} />
       {b.rows.length === 0 ? <EmptyState title={t("emptyTitle")} description={t("emptyText")} /> : (
         <Card className="overflow-x-auto">

@@ -3,7 +3,7 @@ import Decimal from "decimal.js";
 import type { ActionSpec } from "@/platform/actions/define-action";
 import type { JournalCode } from "@/generated/prisma/client";
 
-export const JOURNALS = ["VT", "HA", "CA", "BQ", "OD"] as const;
+export const JOURNALS = ["VT", "HA", "CA", "BQ", "OD", "AN"] as const;
 const isoDate = z.preprocess((v) => (v === "" ? undefined : v), z.iso.date().transform((v) => new Date(`${v}T00:00:00Z`)).optional());
 const label = (j: unknown, locale = "fr") => ((j as Record<string, string>)[locale] ?? (j as Record<string, string>).fr);
 
