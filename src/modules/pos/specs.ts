@@ -293,3 +293,19 @@ export const releaseDeviceSpec: ActionSpec<{ sessionId: string }, { id: string }
     return { id: s.id };
   },
 };
+
+export type PosRegister = { id: string; code: string; name: string; offlineAllowed: boolean; sessionId: string | null };
+/** Registers the member can sell from (active ones; those without an open session are shown as closed). */
+export const listPosRegistersSpec: ActionSpec<Record<string, never>, PosRegister[]> = {
+  permission: "pos.tickets.create", module: "cash", input: z.object({}) as unknown as z.ZodType<Record<string, never>>,
+  handler: async ({ tx }) => {
+    const regs = await tx.cashRegister.findMany({ where: { active: true }, orderBy: { code: "asc" }, include: { sessions: { where: { status: "OPEN" }, take: 1, select: { id: true } } } });
+    return regs.map((r) => ({ id: r.id, code: r.code, name: r.name, offlineAllowed: r.offlineAllowed, sessionId: r.sessions[0]?.id ?? null }));
+  },
+};
+
+/** Active customers a ticket can be invoiced to. */
+export const listInvoiceCustomersSpec: ActionSpec<Record<string, never>, { id: string; code: string; name: string }[]> = {
+  permission: "pos.tickets.invoice", module: "cash", input: z.object({}) as unknown as z.ZodType<Record<string, never>>,
+  handler: ({ tx }) => tx.customer.findMany({ where: { active: true }, select: { id: true, code: true, name: true }, orderBy: { name: "asc" }, take: 2000 }),
+};

@@ -26,16 +26,18 @@ export function NewRegister() {
   );
 }
 
-export function RegisterEdit({ id, name, active }: { id: string; name: string; active: boolean }) {
+export function RegisterEdit({ id, name, active, offlineAllowed }: { id: string; name: string; active: boolean; offlineAllowed: boolean }) {
   const t = useTranslations("cash");
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen} title={t("editRegister")} trigger={<Button size="sm" variant="ghost">{t("edit")}</Button>}>
-      <ActionForm action={updateRegisterAction} submitLabel={t("save")} successMessage={t("saved")} booleans={["active"]} onSuccess={() => setOpen(false)} transform={(o) => ({ ...o, id })}>
+      <ActionForm action={updateRegisterAction} submitLabel={t("save")} successMessage={t("saved")} booleans={["active", "offlineAllowed"]} onSuccess={() => setOpen(false)} transform={(o) => ({ ...o, id })}>
         {(errors) => (
           <>
             <FormField id="name" label={t("name")} errors={errors.name} required>{(p) => <Input {...p} name="name" defaultValue={name} maxLength={80} />}</FormField>
             <Checkbox name="active" defaultChecked={active} label={t("activeLabel")} />
+            <Checkbox name="offlineAllowed" defaultChecked={offlineAllowed} label={t("offlineLabel")} />
+            <p className="text-sm text-muted">{t("offlineHelp")}</p>
           </>
         )}
       </ActionForm>

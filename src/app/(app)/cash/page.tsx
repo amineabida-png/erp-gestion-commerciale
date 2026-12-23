@@ -10,6 +10,8 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmAction } from "@/components/ui/confirm-action";
+import { releaseDeviceAction } from "@/modules/pos/actions";
 import { NewRegister, OpenSession, RegisterEdit } from "./register-forms";
 
 export default async function CashPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
@@ -35,15 +37,24 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
               <CardHeader
                 title={<span><span dir="ltr" className="font-mono">{r.code}</span> — {r.name}</span>}
                 description={r.active ? undefined : t("archived")}
-                actions={ctx.permissions.has("cash.registers.update") ? <RegisterEdit id={r.id} name={r.name} active={r.active} /> : null}
+                actions={ctx.permissions.has("cash.registers.update") ? <RegisterEdit id={r.id} name={r.name} active={r.active} offlineAllowed={r.offlineAllowed} /> : null}
               />
               <div className="space-y-3 px-5 py-4 text-sm">
+                {r.offlineAllowed ? <p><Badge tone="info">{t("offlineBadge")}</Badge></p> : null}
                 {r.openSession ? (
                   <>
                     <p><Badge tone="success">{t("open")}</Badge> <span className="text-muted">{t("openedAt", { date: formatDateTime(r.openSession.openedAt, locale) })}</span></p>
                     <p className="text-lg font-semibold tabular-nums" dir="ltr">{formatMoney(r.openSession.expectedAmount, locale)}</p>
                     <p className="text-muted">{t("expectedHelp")}</p>
                     {canSessions ? <Link href={`/cash/sessions/${r.openSession.id}`} className="text-accent hover:underline">{t("manageSession")}</Link> : null}
+                    {r.openSession.deviceBound ? (
+                      <div className="space-y-2 rounded-md bg-muted-subtle p-3">
+                        <p>{t("deviceBound")}</p>
+                        {ctx.permissions.has("cash.sessions.update") ? (
+                          <ConfirmAction label={t("releaseDevice")} title={t("releaseTitle")} message={t("releaseText")} confirmLabel={t("releaseDevice")} action={releaseDeviceAction} payload={{ sessionId: r.openSession.id }} successMessage={t("released")} />
+                        ) : null}
+                      </div>
+                    ) : null}
                   </>
                 ) : (
                   <>

@@ -5,3 +5,10 @@
   .sheet thead { display: table-header-group; }
   .sheet tr { break-inside: avoid; }
 }
+
+/* Till tickets: 80 mm receipt printers (named page, the A4 rule above stays for documents). */
+@page receipt { size: 80mm auto; margin: 0; }
+.receipt { page: receipt; }
+@media print {
+  .receipt { margin: 0 !important; }
+}
