@@ -27,7 +27,7 @@ export async function Sheet({ lang, path, back, children }: { lang: Locale; path
         <PrintButton label={t("printPdf")} />
       </div>
       <main lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}
-        className={`sheet mx-auto my-6 min-h-[297mm] w-[210mm] max-w-full bg-white p-[12mm] text-[12px] leading-snug text-black shadow ${lang === "ar" ? "font-[family-name:var(--font-plex-arabic)]" : ""}`}>
+        className={`sheet mx-auto w-full max-w-[210mm] bg-white p-4 text-[12px] leading-snug text-black sm:my-6 sm:min-h-[297mm] sm:p-[12mm] sm:shadow ${lang === "ar" ? "font-[family-name:var(--font-plex-arabic)]" : ""}`}>
         {children}
       </main>
     </>

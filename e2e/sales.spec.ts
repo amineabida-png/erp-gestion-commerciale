@@ -95,6 +95,23 @@ test("ventes : devis → commande → livraison partielle → facture → avoir"
   await expect(page.getByText("25789654")).toBeVisible(); // TP du vendeur figé sur la facture
   await expect(page.getByText("Virement")).toBeVisible(); // mode de paiement (art. 145-III-7°)
 
+  // Impression : montant TTC en lettres dans la langue du document, lisible sur téléphone, PDF au format A4.
+  const printPath = new URL(page.url()).pathname.replace("/sales/", "/print/sales/");
+  const invoicePage = page.url();
+  await page.goto(`${printPath}?lang=fr`);
+  await expect(page.locator("main")).toContainText("Arrêtée la présente facture à la somme de : sept cent vingt dirhams TTC.");
+  await page.goto(`${printPath}?lang=ar`);
+  await expect(page.locator("main")).toContainText("سبعمائة وعشرون درهمًا");
+  await page.goto(`${printPath}?lang=en`);
+  await expect(page.locator("main")).toContainText("seven hundred and twenty dirhams");
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto(`${printPath}?lang=fr`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
+  expect(pdf).toMatch(/MediaBox\s*\[\s*0 0 59[45]\.?\d* 84[12]\.?\d*\s*\]/);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(invoicePage);
+
   // Avoir partiel : 1 m² → 150 HT, 180 TTC
   await page.getByRole("button", { name: "Créer un avoir" }).click();
   await page.getByRole("dialog").getByLabel("Quantité — Pose de carrelage").fill("1");
@@ -207,6 +224,9 @@ test("encaissements : caisse, règlement partiel en espèces avec timbre, solde 
   await page.getByRole("button", { name: "Enregistrer l'encaissement" }).click();
   await expect(page.getByRole("heading", { name: /^Reçu RG-\d{4}-00001$/ })).toBeVisible();
   await expect(page.getByText("Réglé en espèces.")).toBeVisible();
+  await page.goto(new URL(page.url()).pathname.replace("/sales/payments/", "/print/payments/") + "?lang=fr");
+  await expect(page.locator("main")).toContainText("Arrêté le présent reçu à la somme de : cinq cent un dirhams et vingt-cinq centimes.");
+  await page.goBack();
   await expect(page.locator("main")).not.toContainText(/\b(payments|errors)\.[a-zA-Z_]+\b/);
 
   // Reste dû 460 : solde par chèque

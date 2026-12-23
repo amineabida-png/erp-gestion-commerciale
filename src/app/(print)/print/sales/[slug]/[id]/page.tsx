@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { loadForPage, pageContext } from "@/platform/actions/page";
 import { formatDate, formatMoney } from "@/platform/i18n/format";
+import { amountInWords } from "@/platform/i18n/amount-in-words";
 import { salesSpecs } from "@/modules/sales/documents/specs";
 import { SALES_DOC_CONFIG, salesTypeFromSlug } from "@/modules/sales/documents/types";
 import { getCompanyProfileSpec } from "@/modules/settings/company/specs";
@@ -35,7 +36,7 @@ export default async function PrintSalesDocument({ params, searchParams }: { par
           {d.status === "DRAFT" ? tp("draftWarning") : tp("cancelledWarning")}
         </p>
       ) : null}
-      <header className="mb-4 flex items-start justify-between gap-6 border-b-2 border-black pb-3">
+      <header className="mb-4 flex flex-col gap-3 border-b-2 border-black pb-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6 print:flex-row print:items-start print:justify-between print:gap-6">
         <div>
           <p className="text-[16px] font-bold">{s("legalName") ?? "—"}</p>
           {s("tradeName") ? <p>{s("tradeName")}</p> : null}
@@ -53,7 +54,7 @@ export default async function PrintSalesDocument({ params, searchParams }: { par
         </div>
       </header>
 
-      <div className="mb-4 grid grid-cols-2 gap-3">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 print:grid-cols-2">
         <Party title={tp("sellerIds")} lines={[
           s("ice") && <>ICE : <Ltr>{s("ice")}</Ltr></>,
           s("ifNumber") && <>{t("ifNumber")} : <Ltr>{s("ifNumber")}</Ltr></>,
@@ -72,7 +73,8 @@ export default async function PrintSalesDocument({ params, searchParams }: { par
         ]} />
       </div>
 
-      <table className="mb-3 w-full border-collapse">
+      <div className="mb-3 overflow-x-auto print:overflow-visible">
+      <table className="w-full min-w-[560px] border-collapse print:min-w-0">
         <thead>
           <tr className="border-y border-black bg-neutral-100 text-start text-[11px]">
             <th className="p-1.5 text-start">{t("description")}</th>
@@ -102,9 +104,11 @@ export default async function PrintSalesDocument({ params, searchParams }: { par
           ))}
         </tbody>
       </table>
+      </div>
 
       {type !== "DELIVERY" ? (
-        <table className="ms-auto mb-4 w-[100mm] border-collapse tabular-nums">
+        <div className="avoid-break mb-4">
+        <table className="ms-auto mb-3 w-full border-collapse tabular-nums sm:w-[100mm] print:w-[100mm]">
           <tbody>
             <tr><td className="p-1">{t("totalHt")}</td><td className="p-1 text-end"><Ltr>{money(d.totalHt)}</Ltr></td></tr>
             {d.vatTotals.map((v) => (
@@ -116,9 +120,11 @@ export default async function PrintSalesDocument({ params, searchParams }: { par
             <tr className="border-t-2 border-black text-[14px] font-bold"><td className="p-1">{t("totalTtc")}</td><td className="p-1 text-end"><Ltr>{money(d.totalTtc)}</Ltr></td></tr>
           </tbody>
         </table>
+        <p className="amount-words font-medium">{tp(`amountWords_${type}`, { amount: amountInWords(d.totalTtc, lang) })}</p>
+        </div>
       ) : null}
 
-      <footer className="space-y-1 border-t border-neutral-300 pt-2">
+      <footer className="avoid-break space-y-1 border-t border-neutral-300 pt-2">
         {d.paymentMode && type !== "DELIVERY" ? <p>{t("paymentMode")} : {t(`payment_${d.paymentMode}`)}</p> : null}
         {d.notes ? <p className="whitespace-pre-line" dir="auto">{d.notes}</p> : null}
         {type === "DELIVERY" ? <div className="mt-8 grid grid-cols-2 gap-6"><p className="h-20 border-t border-black pt-1">{tp("signSeller")}</p><p className="h-20 border-t border-black pt-1">{tp("signCustomer")}</p></div> : null}
