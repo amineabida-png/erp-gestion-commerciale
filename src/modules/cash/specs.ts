@@ -12,7 +12,8 @@ import { casablancaToday } from "@/platform/fiscal/rates";
 import { postCashMovement } from "@/modules/accounting/posting";
 
 /** Movements that bring cash in; every other kind takes cash out. */
-const INFLOWS: readonly CashMovementKind[] = ["PAYMENT_IN", "CASH_IN", "POS_SALE"];
+// Cancelled supplier payments and expenses bring their cash back into the session.
+export const INFLOWS: readonly CashMovementKind[] = ["PAYMENT_IN", "CASH_IN", "POS_SALE", "SUPPLIER_PAYMENT_CANCEL", "EXPENSE_CANCEL"];
 const money = (d: Decimal.Value) => new Decimal(d).toFixed(2);
 const memberId = (ctx: { membershipId: string }) => ctx.membershipId || null;
 
@@ -149,7 +150,7 @@ export type SessionDetail = {
   id: string; status: "OPEN" | "CLOSED"; register: { id: string; code: string; name: string };
   openedAt: Date; openedBy: string | null; openingAmount: string; closedAt: Date | null; closedBy: string | null;
   expectedAmount: string; countedAmount: string | null; difference: string | null; closingNotes: string | null;
-  movements: { id: string; kind: CashMovementKind; amount: string; label: string; reference: string | null; paymentId: string | null; createdAt: Date }[];
+  movements: { id: string; kind: CashMovementKind; amount: string; label: string; reference: string | null; paymentId: string | null; supplierPaymentId: string | null; expenseId: string | null; createdAt: Date }[];
 };
 export const getSessionSpec: ActionSpec<z.infer<typeof idSchema>, SessionDetail> = {
   permission: "cash.sessions.view", module: "cash", input: idSchema,
@@ -165,7 +166,7 @@ export const getSessionSpec: ActionSpec<z.infer<typeof idSchema>, SessionDetail>
       closedAt: s.closedAt, closedBy: s.closedBy?.user.name ?? null,
       expectedAmount: s.expectedAmount ? money(s.expectedAmount.toString()) : money(await expectedCash(tx, s.id)),
       countedAmount: s.countedAmount ? money(s.countedAmount.toString()) : null, difference: s.difference ? money(s.difference.toString()) : null, closingNotes: s.closingNotes,
-      movements: s.movements.map((m) => ({ id: m.id, kind: m.kind, amount: money(m.amount.toString()), label: m.label, reference: m.reference, paymentId: m.paymentId, createdAt: m.createdAt })),
+      movements: s.movements.map((m) => ({ id: m.id, kind: m.kind, amount: money(m.amount.toString()), label: m.label, reference: m.reference, paymentId: m.paymentId, supplierPaymentId: m.supplierPaymentId, expenseId: m.expenseId, createdAt: m.createdAt })),
     };
   },
 };

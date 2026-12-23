@@ -1,5 +1,47 @@
 # État d'avancement
 
+## Vague A — Achats et dépenses (branche `feat/vague-a-achats-depenses`, 23/12/2026, locale, non poussée)
+
+Plan validé : vagues A à D (`plan-for-review.md` de la session). Comptes et règles : voir
+`docs/conformite/registre-reglementaire.md`, section « Achats et dépenses ».
+
+### Fait
+
+- Fournisseurs : fiche (code FRS-000001 automatique, ICE unique, IF, RC, contact, banque et RIB de 24 chiffres, délai de
+  paiement), archivage, factures restant à payer sur la fiche.
+- Chaîne d'achat : demande de prix (DP-) → bon de commande fournisseur (CF-) → bon de réception (BR-) → facture
+  fournisseur (FF-) → avoir fournisseur (AF-), avec transformations partielles (quantités restantes, facture plafonnée
+  sur la commande, directement ou par ses réceptions).
+- Réception validée : entrée en stock au coût d'achat (coût moyen pondéré recalculé) ; annulation : sortie du stock,
+  refusée si la réception est facturée.
+- Facture fournisseur : numéro du fournisseur obligatoire et contrôlé contre les doublons, échéance calculée, écriture au
+  nouveau journal des achats (HA) ; avoir : écriture inverse.
+- Paiements fournisseurs (RF-) : virement, chèque, effet, carte ou espèces, répartis sur les factures ; espèces sorties
+  d'une caisse ouverte ; confirmation au-delà de 5 000 DH par jour et par fournisseur ; annulation avec motif.
+- Dépenses (DE-) : 14 catégories reliées aux comptes du CGNC, TVA récupérable ou non, paiement immédiat, mêmes règles
+  d'espèces ; annulation avec motif.
+- Impression de la demande de prix et du bon de commande fournisseur (fr, ar, en).
+- Menu, droits par rôle, libellés en français, arabe et anglais.
+- Corrigé au passage : libellés manquants des mouvements de caisse et de stock du point de vente, sens des
+  remboursements au comptoir sur l'écran de session de caisse.
+- Migrations : `20261229100000_achats_depenses` (7 tables, colonnes ajoutées, comptes et séquences pour les exercices
+  existants, aucune donnée modifiée ni supprimée) et `20261229100100_purchases_permissions`. **Non appliquées en
+  production.**
+
+### Vérification complète — sortie réelle du 2026-12-23
+
+- `npm run lint` : propre ; `npx tsc --noEmit` : propre.
+- `npx vitest run` : 62 fichiers, 452 tests sur 452 réussis (dont 19 tests d'intégration des achats).
+- `npm run build` : réussi.
+- `E2E=1 npx playwright test` : 33 tests sur 33 réussis (dont le parcours complet des achats et les écrans arabes).
+- Planche de validation : photos des vrais écrans sur données fictives « spécimen ».
+
+### Points ouverts
+
+- Pièces jointes (justificatifs de dépense, facture fournisseur scannée) : prévues à la vague D ; les colonnes existent
+  mais aucun envoi n'est proposé à l'écran.
+- Plafond mensuel de 50 000 DH en espèces et délais de paiement de la loi 69-21 : non contrôlés.
+
 ## Mode de paiement : espèces limitées à 5 000 DH TTC (23/12/2026)
 
 - Devis, commande, facture : virement, chèque, effet, carte au choix ; « Espèces » et « Espèces et carte » grisés au-delà
