@@ -1,5 +1,16 @@
 # État d'avancement
 
+## Documents imprimés : montant en lettres et impression (23/12/2026)
+
+- Montant TTC en toutes lettres sur le devis, le bon de commande, la facture et l'avoir, et montant reçu sur le reçu,
+  dans la langue du document : français (orthographe traditionnelle : vingt et un, quatre-vingts, deux cents, un
+  million de dirhams), arabe (accord du nom compté : درهمان، ثلاثة دراهم، عشرون درهمًا، مائتا درهم) et anglais.
+  Non exigé par l'art. 145 du CGI ; ajouté à la demande du propriétaire (usage courant au Maroc).
+- Pages imprimables adaptées au téléphone (blocs empilés, tableau défilant dans son cadre) ; impression A4 (ISO 216)
+  avec marges de 12 à 16 mm, numéro de page « n / total », en-têtes de tableau répétés, totaux et montant en lettres
+  jamais séparés par un saut de page, couleurs de fond imprimées.
+- Planche de validation des documents (photos des vraies pages, données fictives) remise au propriétaire.
+
 ## Phase 4 — Point de vente (branche `feat/phase-4-point-de-vente`, 23/12/2026, locale, non poussée)
 
 Plan : `docs/superpowers/plans/2026-12-23-phase-4-point-de-vente.md` ; conception :
@@ -29,8 +40,7 @@ Plan : `docs/superpowers/plans/2026-12-23-phase-4-point-de-vente.md` ; conceptio
 - **Art. 145-IX** (système informatique de facturation, critères techniques de l'administration) : texte d'application
   non trouvé ; à vérifier avant d'annoncer une conformité.
 - Choix comptables du point de vente à valider par un expert-comptable (voir le registre).
-- Deux migrations à appliquer en production (`20261227100000_point_de_vente`, `20261227100100_pos_permissions`) : rien
-  n'est poussé ni déployé sans l'accord du propriétaire.
+- Mis en ligne le 23/12/2026 (PR #9, 2 migrations appliquées au schéma `erp_gestion`, aucun changement ailleurs).
 - La page de vente mise en cache sur un poste hors connexion y reste après déconnexion (servie seulement sans réseau) :
   un poste de caisse ne doit pas être partagé entre entreprises.
 

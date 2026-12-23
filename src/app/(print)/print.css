@@ -1,9 +1,19 @@
-@page { size: A4; margin: 14mm 12mm; }
+/* A4 (ISO 216), margins of 14 mm top, 12 mm sides and 16 mm bottom for the page number (n / total). */
+@page {
+  size: A4;
+  margin: 14mm 12mm 16mm;
+  @bottom-center { content: counter(page) " / " counter(pages); font-size: 8pt; color: #555; }
+}
 @media print {
   html, body { background: #fff !important; color: #000 !important; }
   .sheet { box-shadow: none !important; margin: 0 !important; padding: 0 !important; width: auto !important; min-height: 0 !important; }
   .sheet thead { display: table-header-group; }
   .sheet tr { break-inside: avoid; }
+  /* Fills (table headers) printed as on screen; no isolated first or last lines; totals and amount in words together. */
+  .sheet, .receipt { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sheet p { orphans: 3; widows: 3; }
+  .sheet header { break-after: avoid; }
+  .avoid-break { break-inside: avoid; }
 }
 
 /* Till tickets: 80 mm receipt printers (named page, the A4 rule above stays for documents). */

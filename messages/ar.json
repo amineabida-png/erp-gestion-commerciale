@@ -1411,7 +1411,12 @@
     "exemption": "إعفاء: {reason}",
     "vatOn": "الضريبة على القيمة المضافة {rate}% على {base}",
     "signSeller": "توقيع وختم البائع",
-    "signCustomer": "استلمه الزبون (الاسم، التاريخ، التوقيع)"
+    "signCustomer": "استلمه الزبون (الاسم، التاريخ، التوقيع)",
+    "amountWords_QUOTE": "حُصر عرض السعر هذا في مبلغ: {amount} مع احتساب الرسوم.",
+    "amountWords_SALES_ORDER": "حُصرت هذه الطلبية في مبلغ: {amount} مع احتساب الرسوم.",
+    "amountWords_INVOICE": "حُصرت هذه الفاتورة في مبلغ: {amount} مع احتساب الرسوم.",
+    "amountWords_CREDIT_NOTE": "حُصر هذا الإشعار الدائن في مبلغ: {amount} مع احتساب الرسوم.",
+    "amountWords_RECEIPT": "حُصر هذا الوصل في مبلغ: {amount}."
   },
   "pos": {
     "title": "نقطة البيع",

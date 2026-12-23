@@ -1411,7 +1411,12 @@
     "exemption": "Exemption: {reason}",
     "vatOn": "VAT {rate}% on {base}",
     "signSeller": "Seller's signature and stamp",
-    "signCustomer": "Received by the customer (name, date, signature)"
+    "signCustomer": "Received by the customer (name, date, signature)",
+    "amountWords_QUOTE": "This quote amounts to: {amount}, VAT included.",
+    "amountWords_SALES_ORDER": "This order amounts to: {amount}, VAT included.",
+    "amountWords_INVOICE": "This invoice amounts to: {amount}, VAT included.",
+    "amountWords_CREDIT_NOTE": "This credit note amounts to: {amount}, VAT included.",
+    "amountWords_RECEIPT": "This receipt amounts to: {amount}."
   },
   "pos": {
     "title": "Point of sale",

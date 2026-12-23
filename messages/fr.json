@@ -1411,7 +1411,12 @@
     "exemption": "Exonération : {reason}",
     "vatOn": "TVA {rate} % sur {base}",
     "signSeller": "Signature et cachet du vendeur",
-    "signCustomer": "Reçu par le client (nom, date, signature)"
+    "signCustomer": "Reçu par le client (nom, date, signature)",
+    "amountWords_QUOTE": "Arrêté le présent devis à la somme de : {amount} TTC.",
+    "amountWords_SALES_ORDER": "Arrêté le présent bon de commande à la somme de : {amount} TTC.",
+    "amountWords_INVOICE": "Arrêtée la présente facture à la somme de : {amount} TTC.",
+    "amountWords_CREDIT_NOTE": "Arrêté le présent avoir à la somme de : {amount} TTC.",
+    "amountWords_RECEIPT": "Arrêté le présent reçu à la somme de : {amount}."
   },
   "pos": {
     "title": "Point de vente",
