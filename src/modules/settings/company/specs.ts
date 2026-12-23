@@ -29,8 +29,13 @@ export const companyProfileSchema = z
     phone: optional(phoneMaSchema),
     email: optional(z.email({ message: "errors.email" })),
     website: optional(z.url({ protocol: /^https?$/, message: "errors.url" })),
+    bankName: optional(z.string().trim().min(2).max(100)),
+    // Moroccan RIB: 24 digits (bank, city, account, key); spaces and dashes typed by the user are dropped.
+    rib: optional(z.string().transform((v) => v.replace(/[\s-]/g, "")).pipe(z.string().regex(/^\d{24}$/, { message: "errors.rib_format" }))),
+    ticketFooter: optional(z.string().trim().max(120)),
   })
-  .refine((p) => !p.rcNumber || !!p.rcCity, { path: ["rcCity"], message: "errors.rcCity_required" });
+  .refine((p) => !p.rcNumber || !!p.rcCity, { path: ["rcCity"], message: "errors.rcCity_required" })
+  .refine((p) => !p.rib || !!p.bankName, { path: ["bankName"], message: "errors.bankName_required" });
 
 export type CompanyProfileInput = z.input<typeof companyProfileSchema>;
 
@@ -69,6 +74,9 @@ export const updateCompanyProfileSpec: ActionSpec<z.output<typeof companyProfile
       phone: input.phone ?? null,
       email: input.email ?? null,
       website: input.website ?? null,
+      bankName: input.bankName ?? null,
+      rib: input.rib ?? null,
+      ticketFooter: input.ticketFooter ?? null,
     };
     const after = await tx.companyProfile.update({ where: { id: before.id }, data });
     // Keep the tenant display name aligned with the legal name.

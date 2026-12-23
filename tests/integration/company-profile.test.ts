@@ -4,6 +4,8 @@ import { getCompanyProfileSpec, updateCompanyProfileSpec, uploadCompanyLogoSpec 
 import { readTenantFile } from "@/platform/files/storage";
 import { platformDb } from "@/platform/admin/db";
 import { adminContext, memberContext } from "../helpers/context";
+import { sellerSnapshot } from "@/modules/sales/documents/seller";
+import { withTenant } from "@/platform/db/tenant";
 
 let A: Awaited<ReturnType<typeof adminContext>>;
 let B: Awaited<ReturnType<typeof adminContext>>;
@@ -42,6 +44,22 @@ describe("profil d'entreprise", () => {
     if (!w.ok) expect(w.error.code).toBe("FORBIDDEN");
     const r = await runAction(getCompanyProfileSpec, basic.ctx, {});
     expect(r.ok && r.data.legalName).toBe("Atlas Distribution SARL");
+  });
+
+  it("banque, RIB (24 chiffres, espaces retirés) et message du ticket : enregistrés et figés dans l'instantané vendeur", async () => {
+    const res = await runAction(updateCompanyProfileSpec, A.ctx, { ...profile, bankName: "Banque Exemple", rib: "011 780 0000123456789012 34", ticketFooter: "À bientôt chez Atlas !" });
+    expect(res.ok).toBe(true);
+    const snap = await withTenant(A.ctx, (tx) => sellerSnapshot(tx, A.tenantId));
+    expect(snap).toMatchObject({ bankName: "Banque Exemple", rib: "011780000012345678901234", ticketFooter: "À bientôt chez Atlas !" });
+  });
+
+  it("RIB : 24 chiffres exigés, et le nom de la banque avec lui ; message du ticket limité à 120 caractères", async () => {
+    const short = await runAction(updateCompanyProfileSpec, A.ctx, { ...profile, bankName: "Banque Exemple", rib: "12345" });
+    expect(!short.ok && short.error.fieldErrors?.rib).toEqual(["errors.rib_format"]);
+    const noBank = await runAction(updateCompanyProfileSpec, A.ctx, { ...profile, rib: "011780000012345678901234" });
+    expect(!noBank.ok && noBank.error.fieldErrors?.bankName).toEqual(["errors.bankName_required"]);
+    const long = await runAction(updateCompanyProfileSpec, A.ctx, { ...profile, ticketFooter: "x".repeat(121) });
+    expect(!long.ok && long.error.fieldErrors?.ticketFooter).toBeTruthy();
   });
 
   it("ICE invalide → VALIDATION sur le champ ice", async () => {

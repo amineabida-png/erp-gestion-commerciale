@@ -20,6 +20,8 @@ async function setup(page: Page) {
   await page.goto("/settings/company");
   await page.getByLabel("Identifiant fiscal (IF)").fill("12345678");
   await page.getByLabel("Taxe professionnelle (TP)").fill("25789654");
+  await page.getByLabel("Banque", { exact: true }).fill("Banque Exemple");
+  await page.getByLabel("RIB (24 chiffres)").fill("011 780 0000123456789012 34");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByText("Enregistré").first()).toBeVisible();
   await page.goto("/customers/new");
@@ -65,6 +67,11 @@ test("ventes : devis → commande → livraison partielle → facture → avoir"
   await expectNoRawKeys(page);
   await confirm(page, "Valider");
   await expect(page.getByRole("heading", { name: /^Devis DV-\d{4}-00001$/ })).toBeVisible();
+  const quotePage = page.url();
+  await page.goto(new URL(quotePage).pathname.replace("/sales/", "/print/sales/") + "?lang=fr");
+  await expect(page.locator("main")).toContainText("Bon pour accord — date, signature et cachet du client");
+  await expect(page.locator("main")).toContainText("RIB 011780000012345678901234");
+  await page.goto(quotePage);
   await expect(page.getByRole("button", { name: "Enregistrer le brouillon" })).toHaveCount(0);
   await expect(totals(page)).toContainText("2.020,00");
 
@@ -100,6 +107,8 @@ test("ventes : devis → commande → livraison partielle → facture → avoir"
   const invoicePage = page.url();
   await page.goto(`${printPath}?lang=fr`);
   await expect(page.locator("main")).toContainText("Arrêtée la présente facture à la somme de : sept cent vingt dirhams TTC.");
+  await expect(page.locator("main")).toContainText("Règlement par virement : Banque Exemple — RIB 011780000012345678901234");
+  await expect(page.locator("main")).toContainText("Signature et cachet du vendeur");
   await page.goto(`${printPath}?lang=ar`);
   await expect(page.locator("main")).toContainText("سبعمائة وعشرون درهمًا");
   await page.goto(`${printPath}?lang=en`);

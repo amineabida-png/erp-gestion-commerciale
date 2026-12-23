@@ -350,6 +350,11 @@ model CompanyProfile {
   email       String?
   website     String?
   logoFileKey String?  @map("logo_file_key")
+  /// Bank details printed on quotes, orders and invoices (frozen with the seller identity at validation).
+  bankName     String? @map("bank_name")
+  rib          String?
+  /// Closing line of till tickets (null: the translated default).
+  ticketFooter String? @map("ticket_footer")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
   tenant      Tenant   @relation(fields: [tenantId], references: [id])

@@ -127,7 +127,12 @@ export default async function PrintSalesDocument({ params, searchParams }: { par
       <footer className="avoid-break space-y-1 border-t border-neutral-300 pt-2">
         {d.paymentMode && type !== "DELIVERY" ? <p>{t("paymentMode")} : {t(`payment_${d.paymentMode}`)}</p> : null}
         {d.notes ? <p className="whitespace-pre-line" dir="auto">{d.notes}</p> : null}
-        {type === "DELIVERY" ? <div className="mt-8 grid grid-cols-2 gap-6"><p className="h-20 border-t border-black pt-1">{tp("signSeller")}</p><p className="h-20 border-t border-black pt-1">{tp("signCustomer")}</p></div> : null}
+        {/* Bank details for payment by transfer (not on delivery notes or credit notes, which are not paid). */}
+        {s("rib") && (type === "QUOTE" || type === "SALES_ORDER" || type === "INVOICE") ? <p>{tp("bankDetails", { bank: s("bankName") ?? "", rib: s("rib") ?? "" })}</p> : null}
+        <div className="mt-8 grid grid-cols-2 gap-6">
+          {type === "QUOTE" ? <p className="h-20 border-t border-black pt-1">{tp("signCustomerAgreement")}</p> : type === "DELIVERY" ? <p className="h-20 border-t border-black pt-1">{tp("signCustomer")}</p> : <span />}
+          <p className="h-20 border-t border-black pt-1">{tp("signSeller")}</p>
+        </div>
       </footer>
     </Sheet>
   );
