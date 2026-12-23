@@ -28,6 +28,14 @@ Plan validé : vagues A à D (`plan-for-review.md` de la session). Comptes et r�
   existants, aucune donnée modifiée ni supprimée) et `20261229100100_purchases_permissions`. **Non appliquées en
   production.**
 
+### Vérification complète — sortie réelle du 2026-12-23
+
+- `npm run lint` : propre ; `npx tsc --noEmit` : propre.
+- `npx vitest run` : 62 fichiers, 452 tests sur 452 réussis (dont 19 tests d'intégration des achats).
+- `npm run build` : réussi.
+- `E2E=1 npx playwright test` : 33 tests sur 33 réussis (dont le parcours complet des achats et les écrans arabes).
+- Planche de validation : photos des vrais écrans sur données fictives « spécimen ».
+
 ### Points ouverts
 
 - Pièces jointes (justificatifs de dépense, facture fournisseur scannée) : prévues à la vague D ; les colonnes existent
