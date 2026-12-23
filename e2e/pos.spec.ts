@@ -131,3 +131,63 @@ test("vente au comptoir en ligne : scan, espèces, rendu, ticket, facture, annul
   await expect(page.locator("main.receipt")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("main.receipt")).toContainText("تذكرة");
 });
+
+/** One cash sale of one pen (120,00 TTC, exact amount), then back to a new sale. Returns the ticket number shown. */
+async function quickSale(page: Page) {
+  await scan(page, "6111000000017");
+  await expect(page.getByTestId("pos-total")).toContainText("120,00");
+  await page.getByRole("button", { name: "Valider la vente" }).click();
+  const receipt = page.getByRole("dialog", { name: "Ticket de caisse" });
+  await expect(receipt).toBeVisible();
+  const text = await receipt.innerText();
+  await receipt.getByRole("button", { name: "Nouvelle vente" }).click();
+  await expect(receipt).toBeHidden();
+  return text;
+}
+
+test("caisse hors connexion : vente sans réseau, rechargement, envoi au retour", async ({ page, context }) => {
+  test.setTimeout(300_000);
+  await setup(page, { offline: true });
+  await page.goto("/pos");
+  await page.getByRole("button", { name: /C1 — Comptoir/ }).click();
+  await expect(page.getByText("Prête pour la vente hors connexion")).toBeVisible({ timeout: 30_000 });
+
+  await context.setOffline(true);
+  await expect(page.getByText("Hors connexion", { exact: true })).toBeVisible();
+  expect(await quickSale(page)).toContain(`TK-C1-${YEAR}-000001`);
+  await expect(page.getByText("1 ticket à envoyer")).toBeVisible();
+
+  // Reload without network: the page comes from the device, the queue and the numbering survive.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Point de vente" })).toBeVisible();
+  await expect(page.getByText("1 ticket à envoyer")).toBeVisible();
+  expect(await quickSale(page)).toContain(`TK-C1-${YEAR}-000002`);
+  await expect(page.getByText("2 tickets à envoyer")).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(page.getByText("Tous les tickets sont envoyés")).toBeVisible({ timeout: 30_000 });
+  await page.goto("/pos/tickets");
+  for (const n of ["000001", "000002"]) await expect(page.getByRole("row", { name: new RegExp(`TK-C1-${YEAR}-${n}.*hors connexion`) })).toBeVisible();
+
+  // The session bound to this device is closed from it.
+  await page.goto("/cash");
+  await page.getByRole("link", { name: "Gérer la session" }).click();
+  await page.getByRole("button", { name: "Clôturer la caisse" }).click();
+  await page.getByRole("dialog").getByLabel("Montant compté").fill("340.60");
+  await page.getByRole("dialog").getByRole("button", { name: "Clôturer la caisse" }).click();
+  await expect(page.getByText("Caisse clôturée.").first()).toBeVisible();
+});
+
+test("caisse en ligne : vente bloquée sans réseau", async ({ page, context }) => {
+  test.setTimeout(300_000);
+  await setup(page);
+  await page.goto("/pos");
+  await page.getByRole("button", { name: /C1 — Comptoir/ }).click();
+  await scan(page, "6111000000017");
+  await expect(page.getByTestId("pos-total")).toContainText("120,00");
+  await context.setOffline(true);
+  await expect(page.getByText("Pas de connexion : cette caisse vend uniquement en ligne.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Valider la vente" })).toBeDisabled();
+  await context.setOffline(false);
+  await expect(page.getByRole("button", { name: "Valider la vente" })).toBeEnabled();
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import Decimal from "decimal.js";
@@ -16,35 +16,42 @@ import { computeTotals } from "@/modules/sales/totals";
 import { computeTicketPayment } from "@/modules/pos/compute";
 import { cashStamp } from "@/modules/sales/payments/stamp";
 import { createTicketAction } from "@/modules/pos/actions";
+import { ticketNumber } from "@/modules/pos/number";
+import { deviceId, enqueue, loadCatalog, nextLocalSeq, pending as queued, saveCatalog, unblock, type QueuedTicket } from "@/components/pos/offline-store";
+import { flushQueue } from "@/components/pos/sync";
+import { prepareOffline } from "@/components/pos/register-sw";
 import type { PosBootstrap, PosProduct, PosRegister } from "@/modules/pos/specs";
 
 type CartLine = { product: PosProduct; quantity: string; discountPercent: string };
 type Mode = "cash" | "card" | "mixed";
 
 const REGISTER_KEY = "pos.registerId";
-const DEVICE_KEY = "pos.deviceId";
 const amount = (v: string) => (/^\d+([.,]\d{0,2})?$/.test(v.trim()) ? v.trim().replace(",", ".") : null);
 
-/** Identifier of this browser as a sales device (kept across reloads). */
-function deviceId(): string {
-  let id = localStorage.getItem(DEVICE_KEY);
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem(DEVICE_KEY, id);
-  }
-  return id;
-}
+type BootResult = { ok: true; boot: PosBootstrap; cached: boolean } | { ok: false; key: string | null };
 
-type BootResult = { ok: true; boot: PosBootstrap } | { ok: false; key: string | null };
-
-/** Loads a register for this device; `key` is the server's message key (null when the network failed). */
+/**
+ * Loads a register for this device; `key` is the server's message key (null when the network failed). Without
+ * network, an offline-capable register opens from the copy kept on the device.
+ */
 async function fetchBoot(id: string): Promise<BootResult> {
-  const res = await fetch(`/api/pos/bootstrap?registerId=${id}&deviceId=${deviceId()}`, { cache: "no-store" }).catch(() => null);
+  const device = await deviceId().catch(() => crypto.randomUUID());
+  const res = await fetch(`/api/pos/bootstrap?registerId=${id}&deviceId=${device}`, { cache: "no-store" }).catch(() => null);
   const body = res ? await res.json().catch(() => null) : null;
-  if (!res || !body) return { ok: false, key: null };
+  if (!res || !body) {
+    const kept = await loadCatalog(id).catch(() => null);
+    return kept ? { ok: true, boot: kept, cached: true } : { ok: false, key: null };
+  }
   if (!res.ok) return { ok: false, key: typeof body.message === "string" ? body.message : null };
-  return { ok: true, boot: { ...body, session: body.session ? { ...body.session, openedAt: new Date(body.session.openedAt) } : null } };
+  return { ok: true, cached: false, boot: { ...body, session: body.session ? { ...body.session, openedAt: new Date(body.session.openedAt) } : null } };
 }
+
+const subscribeOnline = (cb: () => void) => {
+  addEventListener("online", cb);
+  addEventListener("offline", cb);
+  return () => { removeEventListener("online", cb); removeEventListener("offline", cb); };
+};
+type QueueView = { count: number; blocked: QueuedTicket | null };
 
 export function PosScreen({ registers, locale, canViewTickets }: { registers: PosRegister[]; locale: Locale; canViewTickets: boolean }) {
   const t = useTranslations("pos");
@@ -64,6 +71,10 @@ export function PosScreen({ registers, locale, canViewTickets }: { registers: Po
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
+  const [queue, setQueue] = useState<QueueView>({ count: 0, blocked: null });
+  /** Offline-capable register: null while the device keeps its copy, then whether it can sell without network. */
+  const [ready, setReady] = useState<boolean | null>(null);
+  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
   const scanRef = useRef<HTMLInputElement>(null);
   const tx = (key: string) => (te.has(key) ? te(key) : te("errors.generic"));
 
@@ -73,7 +84,26 @@ export function PosScreen({ registers, locale, canViewTickets }: { registers: Po
     setLoadError(null);
     setRegisterId(id);
     setBoot(r.boot);
+    if (!r.boot.register.offlineAllowed) return;
+    if (r.cached) return setReady(true);
+    setReady(null);
+    void saveCatalog(r.boot).then(prepareOffline).then(setReady, () => setReady(false));
   }, [t, te]);
+
+  const offlineReg = Boolean(boot?.register.offlineAllowed);
+  /** Sends what is queued, then shows what is left. */
+  const sync = useCallback(() => flushQueue().catch(() => null).then(() => queued()).then(
+    (p) => setQueue({ count: p.length, blocked: p.find((q) => q.state === "blocked") ?? null }),
+    () => undefined,
+  ), []);
+  useEffect(() => {
+    if (!offlineReg) return;
+    const kick = () => { void sync(); };
+    const first = setTimeout(kick, 0);
+    const timer = setInterval(kick, 15_000);
+    addEventListener("online", kick);
+    return () => { clearTimeout(first); clearInterval(timer); removeEventListener("online", kick); };
+  }, [offlineReg, sync]);
 
   useEffect(() => {
     const saved = localStorage.getItem(REGISTER_KEY);
@@ -81,7 +111,7 @@ export function PosScreen({ registers, locale, canViewTickets }: { registers: Po
   }, [registers, apply]);
 
   const choose = (id: string) => { localStorage.setItem(REGISTER_KEY, id); setChoosing(true); void fetchBoot(id).then((r) => apply(id, r)); };
-  const leave = () => { localStorage.removeItem(REGISTER_KEY); setRegisterId(null); setBoot(null); setCart([]); };
+  const leave = () => { localStorage.removeItem(REGISTER_KEY); setRegisterId(null); setBoot(null); setCart([]); setReady(null); };
 
   const totals = useMemo(() => computeTotals(cart.map((l) => ({
     quantity: l.quantity || "0", unitPriceHt: l.product.salePriceHt, discountPercent: l.discountPercent || "0", vatCode: l.product.vatCode, vatRate: l.product.vatRate,
@@ -132,6 +162,7 @@ export function PosScreen({ registers, locale, canViewTickets }: { registers: Po
     setError(null);
     const id = crypto.randomUUID();
     const lines = cart.map((l) => ({ productId: l.product.id, quantity: l.quantity, discountPercent: l.discountPercent || "0" }));
+    if (boot.register.offlineAllowed) return queueSale(id, lines).finally(() => setPending(false));
     try {
       const res = await createTicketAction({ id, sessionId: boot.session.id, lines, cashAmount, cardAmount, cashReceived: receivedValue, cardReference });
       if (!res.ok) return setError(tx(res.error.messageKey));
@@ -143,9 +174,35 @@ export function PosScreen({ registers, locale, canViewTickets }: { registers: Po
     }
   }
 
-  function receiptOf(number: string, offline: boolean): ReceiptData {
+  /**
+   * Offline-capable register: every sale is numbered on the device, kept in its queue, then sent in order (now if the
+   * network is there). The ticket handed over carries the device's number, which the server checks and keeps.
+   */
+  async function queueSale(id: string, lines: { productId: string; quantity: string; discountPercent: string }[]) {
+    const b = boot!;
+    if (!b.fiscalYear) return setError(tx("errors.fiscal_year_missing"));
+    try {
+      const device = await deviceId();
+      const seq = await nextLocalSeq(b.session!.id, b.nextSeq);
+      const number = ticketNumber(b.register.code, b.fiscalYear.year, seq);
+      const soldAt = new Date();
+      const r = receiptOf(number, true, soldAt);
+      const body = {
+        id, sessionId: b.session!.id, deviceId: device, seq, soldAt: soldAt.toISOString(), cashAmount, cardAmount, cashReceived: receivedValue, cardReference,
+        lines: cart.map((l, i) => ({ ...lines[i], unitPriceHt: l.product.salePriceHt, vatCode: l.product.vatCode, vatRate: l.product.vatRate })),
+      };
+      await enqueue({ id, sessionId: b.session!.id, registerId: b.register.id, seq, number, soldAt: body.soldAt, state: "pending", body, receipt: r });
+      setReceipt(r);
+      setQueue((q) => ({ ...q, count: q.count + 1 }));
+      void sync();
+    } catch {
+      setError(t("queueFailed"));
+    }
+  }
+
+  function receiptOf(number: string, offline: boolean, soldAt = new Date()): ReceiptData {
     return {
-      number, soldAt: new Date(), seller: boot!.seller, registerCode: boot!.register.code, status: "VALIDATED", offline,
+      number, soldAt, seller: boot!.seller, registerCode: boot!.register.code, status: "VALIDATED", offline,
       lines: cart.map((l, i) => ({ description: l.product.name, quantity: l.quantity, unitPriceHt: l.product.salePriceHt, discountPercent: l.discountPercent || "0", lineHt: totals.lines[i].lineHt, vatRate: l.product.vatRate })),
       vat: totals.vat, totalHt: totals.totalHt, totalVat: totals.totalVat, totalTtc: ttc,
       cashAmount: new Decimal(cashAmount).toFixed(2), cardAmount, stampAmount: preview.ok ? preview.stampAmount : "0.00",
@@ -187,13 +244,13 @@ export function PosScreen({ registers, locale, canViewTickets }: { registers: Po
   }
 
   // ── Écran de vente ──
-  const disabled = !boot.session || !cart.length || !preview.ok || pending;
+  const disabled = !boot.session || !cart.length || !preview.ok || pending || (!offlineReg && !online);
   return (
     <div className="flex h-dvh flex-col">
       <header className="flex flex-wrap items-center gap-3 border-b border-border bg-surface px-4 py-2">
         <h1 className="text-lg font-semibold">{t("title")}</h1>
         <span className="text-muted"><bdi dir="ltr" className="font-mono">{boot.register.code}</bdi> — {boot.register.name}</span>
-        <Badge tone="success">{t("online")}</Badge>
+        {online ? <Badge tone="success">{t("online")}</Badge> : <Badge tone="warning">{t("offline")}</Badge>}
         <span className="ms-auto flex items-center gap-3 text-sm">
           {canViewTickets ? <Link href="/pos/tickets" className="text-accent hover:underline">{t("tickets")}</Link> : null}
           <button type="button" onClick={leave} className="text-accent hover:underline">{t("changeRegister")}</button>
@@ -201,6 +258,19 @@ export function PosScreen({ registers, locale, canViewTickets }: { registers: Po
         </span>
       </header>
       {!boot.session ? <p role="alert" className="bg-danger-subtle px-4 py-2 text-danger">{t("sessionClosed")}</p> : null}
+      {!offlineReg && !online ? <p role="alert" className="bg-danger-subtle px-4 py-2 text-danger">{t("offlineBlocked")}</p> : null}
+      {offlineReg ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border bg-muted-subtle px-4 py-2 text-sm" role="status">
+          <span>{ready === null ? t("preparingOffline") : ready ? t("offlineReady") : t("offlineUnavailable")}</span>
+          <span className="font-medium">{queue.count ? t("toSend", { count: queue.count }) : t("allSent")}</span>
+        </div>
+      ) : null}
+      {queue.blocked ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 bg-danger-subtle px-4 py-2 text-sm text-danger">
+          <span>{t("queueBlocked", { number: queue.blocked.number, reason: tx(queue.blocked.error?.code ?? "errors.generic") })}{queue.blocked.error?.expected ? ` ${t("expectedSeq", { expected: queue.blocked.error.expected })}` : ""}</span>
+          <Button size="sm" variant="secondary" onClick={() => void unblock().then(sync)}>{t("retrySend")}</Button>
+        </div>
+      ) : null}
       <div className="grid min-h-0 flex-1 lg:grid-cols-[1fr_26rem]">
         <section className="flex min-h-0 flex-col p-4" aria-label={t("products")}>
           <form onSubmit={onScan} className="mb-3 flex gap-2">

@@ -7,6 +7,7 @@ import { lockOpenSession } from "@/modules/cash/specs";
 import { applyMove, trackedWarehouse } from "@/modules/inventory/stock";
 import { postPosTicket } from "@/modules/accounting/posting";
 import { sellerSnapshot } from "@/modules/sales/documents/seller";
+import { ticketNumber } from "./number";
 import { computeTicketPayment } from "./compute";
 
 type Ctx = { tenantId: string; membershipId: string };
@@ -23,7 +24,7 @@ export type RecordTicketInput = {
   device?: { deviceId: string; seq: number };
 };
 
-export const ticketNumber = (registerCode: string, year: number, seq: number) => `TK-${registerCode}-${year}-${String(seq).padStart(6, "0")}`;
+export { ticketNumber };
 
 async function fiscalYearAt(tx: Tx, day: Date) {
   const fy = await tx.fiscalYear.findFirst({ where: { startDate: { lte: day }, endDate: { gte: day } }, select: { id: true, status: true, startDate: true } });

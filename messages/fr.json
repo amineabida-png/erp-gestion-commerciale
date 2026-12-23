@@ -1297,7 +1297,8 @@
     "releaseDevice": "Libérer le poste",
     "releaseTitle": "Libérer le poste de vente",
     "releaseText": "À faire seulement si le poste est perdu ou en panne : ses tickets non envoyés seront refusés ensuite et laisseront un trou dans la suite.",
-    "released": "Poste libéré."
+    "released": "Poste libéré.",
+    "closePending": "{count, plural, one {# ticket de ce poste reste à envoyer} other {# tickets de ce poste restent à envoyer}} : ouvrez le point de vente avec le réseau avant de clôturer."
   },
   "inventory": {
     "title": "Stock",
@@ -1510,6 +1511,15 @@
     "shortageQty": "Manque",
     "shortageResolve": "Marquer régularisé",
     "shortageResolveText": "Le manque disparaît de cette liste. Faites d'abord l'ajustement d'inventaire si le stock réel diffère.",
-    "shortageResolved": "Manque régularisé."
+    "shortageResolved": "Manque régularisé.",
+    "offlineReady": "Prête pour la vente hors connexion",
+    "preparingOffline": "Préparation de la vente hors connexion…",
+    "offlineUnavailable": "Ce navigateur ne peut pas garder la caisse hors connexion : la vente continue tant que le réseau est là.",
+    "toSend": "{count, plural, one {# ticket à envoyer} other {# tickets à envoyer}}",
+    "allSent": "Tous les tickets sont envoyés",
+    "queueBlocked": "Envoi arrêté au ticket {number} : {reason}",
+    "expectedSeq": "Numéro attendu par le serveur : {expected}.",
+    "retrySend": "Réessayer l'envoi",
+    "queueFailed": "Le ticket n'a pas pu être enregistré sur ce poste."
   }
 }

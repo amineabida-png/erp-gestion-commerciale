@@ -1297,7 +1297,8 @@
     "releaseDevice": "Release the device",
     "releaseTitle": "Release the sales device",
     "releaseText": "Only if the device is lost or broken: its unsent tickets will then be refused and leave a gap in the series.",
-    "released": "Device released."
+    "released": "Device released.",
+    "closePending": "{count, plural, one {# ticket from this device is still to send} other {# tickets from this device are still to send}}: open the point of sale with the network before closing."
   },
   "inventory": {
     "title": "Stock",
@@ -1510,6 +1511,15 @@
     "shortageQty": "Shortage",
     "shortageResolve": "Mark as settled",
     "shortageResolveText": "The shortage leaves this list. Make the inventory adjustment first if the real stock differs.",
-    "shortageResolved": "Shortage settled."
+    "shortageResolved": "Shortage settled.",
+    "offlineReady": "Ready to sell offline",
+    "preparingOffline": "Preparing offline selling…",
+    "offlineUnavailable": "This browser cannot keep the register offline: selling goes on while the network is there.",
+    "toSend": "{count, plural, one {# ticket to send} other {# tickets to send}}",
+    "allSent": "All tickets are sent",
+    "queueBlocked": "Sending stopped at ticket {number}: {reason}",
+    "expectedSeq": "Number expected by the server: {expected}.",
+    "retrySend": "Retry sending",
+    "queueFailed": "The ticket could not be saved on this device."
   }
 }

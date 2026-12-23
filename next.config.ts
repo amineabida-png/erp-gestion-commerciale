@@ -9,7 +9,13 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // Logo uploads are capped at 1 MiB by the app; the transport limit leaves room for multipart overhead
   // so the app's own translated error is what the user sees.
-  experimental: { serverActions: { bodySizeLimit: "2mb" } },
+  experimental: {
+    serverActions: { bodySizeLimit: "2mb" },
+    // Dev only: React's debug channel rides the HMR WebSocket and holds hydration until it connects, so a page
+    // reopened without network (point of sale offline) never starts. Production builds have no such channel; the
+    // browser tests (E2E=1) switch it off to behave like them.
+    ...(process.env.E2E === "1" ? { reactDebugChannel: false } : {}),
+  },
   turbopack: {
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },
@@ -18,6 +24,14 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pg", "nodemailer", "embedded-postgres"],
   async headers() {
     return [
+      {
+        // Point-of-sale service worker: always fetched fresh, allowed to control /pos.
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache" },
+          { key: "Service-Worker-Allowed", value: "/pos" },
+        ],
+      },
       {
         source: "/(.*)",
         headers: [
