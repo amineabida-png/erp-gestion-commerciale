@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { CloseFiscalYearButton, FiscalYearDialog } from "./fiscal-year-forms";
+import { CloseFiscalYearButton, ReopenFiscalYearButton, FiscalYearDialog } from "./fiscal-year-forms";
 
 export default async function FiscalYearsPage() {
   const ctx = await pageContext();
@@ -27,7 +27,7 @@ export default async function FiscalYearsPage() {
                 <Td dir="ltr" className="text-start">{d(y.startDate)}</Td>
                 <Td dir="ltr" className="text-start">{d(y.endDate)}</Td>
                 <Td>{y.status === "OPEN" ? <Badge tone="success">{t("open")}</Badge> : <Badge>{t("closed")}</Badge>}</Td>
-                <Td className="text-end">{y.status === "OPEN" && ctx.permissions.has("settings.fiscal_years.validate") ? <CloseFiscalYearButton id={y.id} code={y.code} /> : null}</Td>
+                <Td className="text-end">{y.status === "OPEN" && ctx.permissions.has("settings.fiscal_years.validate") ? <CloseFiscalYearButton id={y.id} code={y.code} /> : null}{y.status === "CLOSED" && ctx.permissions.has("settings.fiscal_years.cancel") ? <ReopenFiscalYearButton id={y.id} code={y.code} /> : null}</Td>
               </Tr>
             ))}
           </tbody>

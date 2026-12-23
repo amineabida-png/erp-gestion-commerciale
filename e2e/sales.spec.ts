@@ -345,7 +345,7 @@ test("stock et comptabilité : stock initial, sortie au BL au coût moyen, écri
   await expect(entry).toContainText("Ventes de marchandises au Maroc");
   await expect(entry).toContainText("384,00"); // 4 × 80 = 320 HT + 64 TVA
   await expect(page.locator("main")).not.toContainText(/\b(accounting|inventory|errors)\.[a-zA-Z_]+\b/);
-  await page.getByRole("link", { name: "Voir la balance générale" }).click();
+  await page.getByRole("navigation", { name: "Sous-menu de la comptabilité" }).getByRole("link", { name: "Balance", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Balance générale" })).toBeVisible();
   await expect(page.locator("tfoot")).toContainText("384,00");
 

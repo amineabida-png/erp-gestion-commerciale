@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { NAV_ITEMS, buildNav } from "@/components/shell/nav-config";
+import { ACCOUNTING_TABS } from "@/app/(app)/accounting/tabs-config";
 import { DEFAULT_ROLES, resolveRolePermissions } from "@/platform/permissions/default-roles";
 
 const perms = (key: string) => new Set(resolveRolePermissions(DEFAULT_ROLES.find((r) => r.key === key)!));
@@ -24,6 +25,11 @@ describe("navigation", () => {
   it("chaque lien de navigation correspond à une page existante", () => {
     const routes = new Set(appRoutes());
     for (const item of NAV_ITEMS) expect(routes.has(item.href), item.href).toBe(true);
+  });
+
+  it("chaque onglet de la comptabilité correspond à une page existante", () => {
+    const routes = new Set(appRoutes());
+    for (const tab of ACCOUNTING_TABS) expect(routes.has(tab.href), tab.href).toBe(true);
   });
 
   it("basic_user ne voit aucun écran d'administration", () => {

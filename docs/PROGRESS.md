@@ -1,6 +1,55 @@
 # État d'avancement
 
-## Vague A — Achats et dépenses (branche `feat/vague-a-achats-depenses`, 23/12/2026, locale, non poussée)
+## Vague B — Comptabilité complète et TVA (branche `feat/vague-b-comptabilite-tva`, 23/12/2026)
+
+Plan validé : vagues A à D. Textes et choix : `docs/conformite/registre-reglementaire.md`, section « Comptabilité
+complète et TVA ». Tous les états portent la mention « à valider par votre expert-comptable ».
+
+### Fait
+
+- Plan comptable CGNC : 830 comptes des classes 1 à 7, consultation avec recherche par numéro ou libellé et par classe.
+- Saisie manuelle d'écritures (journaux OD, BQ, CA, VT, HA) : équilibre contrôlé, comptes de quatre chiffres ou plus,
+  client ou fournisseur sur les comptes de tiers, numérotation sans trou ; contre-passation (une seule) depuis le
+  journal ; nouveau journal AN des à-nouveaux.
+- Grand livre : par compte ou par rubrique, solde au début de la période, solde progressif, filtre par tiers, lettre
+  affichée.
+- Lettrage des comptes 3421 et 4411 par tiers : manuel (débits = crédits) et automatique (tiers soldés), délettrage.
+- Rapprochement bancaire du compte 5141 : import d'un relevé CSV (colonnes reconnues par leur titre, séparateurs,
+  dates et montants marocains, UTF-8 ou Windows-1252), pointage automatique (même montant à 7 jours près) et manuel,
+  état de rapprochement à la date du relevé comparé au solde saisi.
+- Bilan (actif brut / amortissements / net, passif avant répartition) et CPC en cascade (I à XIII), avec l'exercice
+  précédent, imprimables.
+- Clôture d'exercice : à-nouveaux (journal AN) au premier jour de l'exercice suivant, créé s'il n'existe pas ;
+  résultat en 1191 ou 1199 ; exercice verrouillé. Réouverture réservée à l'administrateur ; nouvelle clôture : seuls
+  les écarts sont repris.
+- TVA : réglages (mensuel ou trimestriel, encaissement ou débits, prorata), calcul de la période (collectée par taux,
+  déductible services / achats / immobilisations, exclusions art. 106, prorata, crédit reporté), relevé des
+  déductions au format XML SIMPL de la DGI (zippé), enregistrement de la déclaration déposée avec son écriture OD.
+- Sous-menu de la comptabilité, entrée « TVA » dans le menu, droits par rôle (`accounting.entries.create`,
+  `accounting.lettering.*`, `accounting.bank.*`, `accounting.vat.*`, `settings.fiscal_years.cancel`), libellés en
+  français, arabe et anglais.
+- Migrations : `20261230100000_comptabilite_tva` (5 tables avec isolation par entreprise, colonnes avec valeur par
+  défaut, valeur d'enum AN, 830 comptes ajoutés sans toucher aux existants ; aucune donnée modifiée ni supprimée) et
+  `20261230100100_accounting_vat_permissions`.
+
+### Vérification complète — sortie réelle du 2026-12-23
+
+- `npm run lint` : propre ; `npx tsc --noEmit` : propre.
+- `npx vitest run` : 63 fichiers, 474 tests sur 474 réussis (dont 20 tests d'intégration de la comptabilité et de la TVA).
+- `npm run build` : réussi.
+- `E2E=1 npx playwright test` : 34 tests sur 34 réussis (dont le parcours comptable : saisie, contre-passation, grand
+  livre, plan comptable, relevé bancaire, états, TVA en français et en arabe).
+
+### Points ouverts
+
+- Comptes propres à une entreprise (sous-comptes) : non faits, le plan comptable reste commun.
+- Pas de déclaration rectificative ; pas de module d'immobilisations (ligne « immobilisations » toujours à zéro) ;
+  plafond mensuel de 50 000 DH en espèces non contrôlé.
+- États de synthèse : colonnes « exercice » et « exercice précédent » seulement ; ESG, tableau de financement et ETIC
+  non produits ; variation de stock par écriture d'inventaire manuelle.
+- Libellés arabes et anglais des comptes : repris du français.
+
+## Vague A — Achats et dépenses (23/12/2026, en ligne : PR #13 fusionnée et migrations appliquées en production le 23/12/2026)
 
 Plan validé : vagues A à D (`plan-for-review.md` de la session). Comptes et règles : voir
 `docs/conformite/registre-reglementaire.md`, section « Achats et dépenses ».
@@ -25,8 +74,8 @@ Plan validé : vagues A à D (`plan-for-review.md` de la session). Comptes et r�
 - Corrigé au passage : libellés manquants des mouvements de caisse et de stock du point de vente, sens des
   remboursements au comptoir sur l'écran de session de caisse.
 - Migrations : `20261229100000_achats_depenses` (7 tables, colonnes ajoutées, comptes et séquences pour les exercices
-  existants, aucune donnée modifiée ni supprimée) et `20261229100100_purchases_permissions`. **Non appliquées en
-  production.**
+  existants, aucune donnée modifiée ni supprimée) et `20261229100100_purchases_permissions`. Appliquées en
+  production le 23/12/2026 (PR #13 ; aucun changement hors du schéma de l'ERP).
 
 ### Vérification complète — sortie réelle du 2026-12-23
 

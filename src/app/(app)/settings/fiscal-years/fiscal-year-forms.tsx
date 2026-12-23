@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ActionForm } from "@/components/ui/action-form";
 import { FormField, Input } from "@/components/ui/form-field";
 import { ConfirmAction } from "@/components/ui/confirm-action";
-import { closeFiscalYearAction, createFiscalYearAction } from "@/modules/settings/fiscal-years/actions";
+import { closeFiscalYearAction, createFiscalYearAction, reopenFiscalYearAction } from "@/modules/settings/fiscal-years/actions";
 
 export function FiscalYearDialog() {
   const t = useTranslations("fiscalYears");
@@ -34,4 +34,9 @@ export function FiscalYearDialog() {
 export function CloseFiscalYearButton({ id, code }: { id: string; code: string }) {
   const t = useTranslations("fiscalYears");
   return <ConfirmAction label={t("close")} title={t("close")} message={t("closeConfirm", { code })} action={closeFiscalYearAction} payload={{ id }} successMessage={t("closedDone")} />;
+}
+
+export function ReopenFiscalYearButton({ id, code }: { id: string; code: string }) {
+  const t = useTranslations("fiscalYears");
+  return <ConfirmAction label={t("reopen")} title={t("reopen")} message={t("reopenConfirm", { code })} action={reopenFiscalYearAction} payload={{ id }} successMessage={t("reopened")} />;
 }
