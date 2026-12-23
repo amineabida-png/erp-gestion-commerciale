@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { formatDateTime, formatMoney } from "@/platform/i18n/format";
+import { formatDate, formatMoney } from "@/platform/i18n/format";
 import type { Locale } from "@/platform/i18n/config";
 import type { SellerSnapshot } from "@/modules/sales/documents/seller";
 
@@ -17,6 +17,8 @@ export type ReceiptData = {
 };
 
 const qty = (q: string) => new Decimal(q).toString();
+/** Time of sale in Casablanca, latin digits (date and time kept in a fixed order, also in Arabic). */
+const time = (d: Date) => new Intl.DateTimeFormat("fr-MA", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" }).format(d);
 
 /**
  * Till ticket, 80 mm wide (CGI 2026 art. 145-III, last paragraph): date, seller identity, product, quantity and price
@@ -35,7 +37,7 @@ export function TicketReceipt({ ticket: t, locale, tr }: { ticket: ReceiptData; 
       <header className="text-center">
         <p className="text-[14px] font-bold">{s?.tradeName || s?.legalName || "—"}</p>
         {s?.tradeName && s.legalName ? <p>{s.legalName}{s.legalForm ? ` (${s.legalForm})` : ""}</p> : null}
-        {s?.address ? <p>{s.address}{s.city ? `, ${s.city}` : ""}</p> : null}
+        {s?.address ? <p><bdi>{s.address}{s.city ? `, ${s.city}` : ""}</bdi></p> : null}
         {s?.phone ? <p dir="ltr">{s.phone}</p> : null}
         <p><bdi>{tr("ice")} {s?.ice ?? "—"}</bdi> · <bdi>{tr("ifNumber")} {s?.ifNumber ?? "—"}</bdi></p>
         <p><bdi>{tr("tp")} {s?.tpNumber ?? "—"}</bdi>{s?.rcNumber ? <> · <bdi>{tr("rc")} {s.rcNumber}{s.rcCity ? ` ${s.rcCity}` : ""}</bdi></> : null}</p>
@@ -43,7 +45,7 @@ export function TicketReceipt({ ticket: t, locale, tr }: { ticket: ReceiptData; 
       <hr className="my-2 border-dashed border-black" />
       <p className="text-center text-[13px] font-bold">{tr("receiptHeading")}</p>
       <p className="flex justify-between"><span>{tr("number")}</span><bdi dir="ltr">{t.number}</bdi></p>
-      <p className="flex justify-between"><span>{tr("date")}</span><bdi dir="ltr">{formatDateTime(t.soldAt, locale)}</bdi></p>
+      <p className="flex justify-between"><span>{tr("date")}</span><bdi dir="ltr">{formatDate(t.soldAt, locale).replace(/[\u200e\u200f\u061c]/g, "")} {time(t.soldAt)}</bdi></p>
       {t.status === "CANCELLED" ? <p className="my-1 border border-black text-center font-bold">{tr("cancelledStamp")}</p> : null}
       <hr className="my-2 border-dashed border-black" />
       <ul className="space-y-1">
