@@ -5,14 +5,14 @@ import { percentSchema, quantitySchema } from "@/modules/sales/documents/schemas
 import Decimal from "decimal.js";
 import { ActionError } from "@/platform/actions/errors";
 import { recordAudit } from "@/platform/audit/audit";
-import { casablancaToday } from "@/platform/fiscal/rates";
+import { casablancaToday, getApplicableVatRates, getCashStampRule } from "@/platform/fiscal/rates";
 import { nextNumber, SequenceNotFoundError } from "@/platform/sequences/sequences";
 import { expectedCash, lockOpenSession } from "@/modules/cash/specs";
 import { applyMove } from "@/modules/inventory/stock";
 import { postPosTicketCancel } from "@/modules/accounting/posting";
 import { assertCustomer } from "@/modules/sales/documents/specs";
 import { sellerSnapshot, type SellerSnapshot } from "@/modules/sales/documents/seller";
-import { recordTicket } from "./record";
+import { peekNextSeq, recordTicket } from "./record";
 
 const optionalRef = z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), z.string().trim().max(60).optional());
 const lineInput = z.object({ productId: z.uuid(), quantity: quantitySchema, discountPercent: percentSchema });
@@ -196,5 +196,100 @@ export const resolveShortageSpec: ActionSpec<{ lineId: string }, { id: string }>
     await tx.posTicketLine.update({ where: { id: l.id }, data: { shortageResolvedAt: new Date(), shortageResolvedById: ctx.membershipId || null } });
     await recordAudit(tx, ctx, { action: "pos.shortage_resolve", entity: "pos_ticket_line", entityId: l.id, after: { reference: l.reference, shortage: l.stockShortage.toFixed(3) } });
     return { id: l.id };
+  },
+};
+
+// ── Poste de vente (caisse hors connexion autorisée) ──
+export type PosProduct = { id: string; reference: string; name: string; barcode: string | null; unit: string; kind: "STOCK" | "SERVICE"; salePriceHt: string; vatCode: string; vatRate: string; priceTtc: string };
+export type PosBootstrap = {
+  register: { id: string; code: string; name: string; offlineAllowed: boolean };
+  session: { id: string; openedAt: Date } | null;
+  /** Next number of the register's series for an offline-capable register (the device numbers from it); else null. */
+  nextSeq: number | null;
+  fiscalYear: { id: string; year: number } | null;
+  products: PosProduct[];
+  stamp: { ratePercent: string | null; status: string | null };
+  seller: SellerSnapshot | null;
+};
+
+const bootstrapInput = z.object({ registerId: z.uuid({ message: "errors.required" }), deviceId: z.uuid() });
+/**
+ * Everything the sales screen needs, also kept on the device for offline sales: the register, its open session, the
+ * active catalogue with prices and VAT in force, the cash stamp and the seller identity. For an offline-capable register
+ * the open session is bound to the first device that loads it; another device is refused until a manager releases it.
+ */
+export const getPosBootstrapSpec: ActionSpec<z.infer<typeof bootstrapInput>, PosBootstrap> = {
+  permission: "pos.tickets.create", module: "cash", input: bootstrapInput,
+  handler: async ({ ctx, input, tx }) => {
+    const r = await tx.cashRegister.findUnique({ where: { id: input.registerId } });
+    if (!r || !r.active) throw new ActionError("NOT_FOUND", "errors.notFound");
+    const open = await tx.cashSession.findFirst({ where: { registerId: r.id, status: "OPEN" }, select: { id: true, openedAt: true, posDeviceId: true } });
+    let nextSeq: number | null = null;
+    const today = casablancaToday();
+    if (open && r.offlineAllowed) {
+      await tx.$queryRaw`SELECT id FROM cash_session WHERE id = ${open.id}::uuid FOR UPDATE`;
+      const bound = await tx.cashSession.findUniqueOrThrow({ where: { id: open.id }, select: { posDeviceId: true } });
+      if (bound.posDeviceId && bound.posDeviceId !== input.deviceId) throw new ActionError("CONFLICT", "errors.pos_device_mismatch");
+      if (!bound.posDeviceId) {
+        await tx.cashSession.update({ where: { id: open.id }, data: { posDeviceId: input.deviceId } });
+        await recordAudit(tx, ctx, { action: "pos.device_bind", entity: "cash_session", entityId: open.id, after: { deviceId: input.deviceId } });
+      }
+      nextSeq = await peekNextSeq(tx, r.id, today);
+    }
+    const fy = await tx.fiscalYear.findFirst({ where: { startDate: { lte: today }, endDate: { gte: today }, status: "OPEN" }, select: { id: true, startDate: true } });
+    const rates = new Map((await getApplicableVatRates(tx, today)).map((v) => [v.code, v.ratePercent]));
+    const products = (await tx.product.findMany({ where: { active: true }, orderBy: { name: "asc" }, take: 5000 }))
+      .filter((p) => rates.has(p.vatCode))
+      .map((p) => {
+        const vatRate = rates.get(p.vatCode)!;
+        const ht = new Decimal(p.salePriceHt.toString());
+        return { id: p.id, reference: p.reference, name: p.name, barcode: p.barcode, unit: p.unit, kind: p.kind, salePriceHt: ht.toFixed(2), vatCode: p.vatCode, vatRate, priceTtc: ht.plus(ht.times(vatRate).dividedBy(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP)).toFixed(2) };
+      });
+    const settings = await tx.tenantSettings.findUnique({ where: { tenantId: ctx.tenantId }, select: { cashStampExemption: true } });
+    const rule = settings?.cashStampExemption ? null : await getCashStampRule(tx, today);
+    return {
+      register: { id: r.id, code: r.code, name: r.name, offlineAllowed: r.offlineAllowed },
+      session: open ? { id: open.id, openedAt: open.openedAt } : null,
+      nextSeq, fiscalYear: fy ? { id: fy.id, year: fy.startDate.getUTCFullYear() } : null, products,
+      stamp: { ratePercent: rule?.ratePercent ?? null, status: rule?.status ?? null },
+      seller: await sellerSnapshot(tx, ctx.tenantId),
+    };
+  },
+};
+
+const deviceLine = lineInput.extend({ unitPriceHt: madAmountSchema(), vatCode: z.string().trim().min(1).max(40), vatRate: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/) });
+const syncInput = ticketInput.extend({
+  lines: z.array(deviceLine).min(1, { message: "errors.pos_empty_ticket" }).max(200),
+  soldAt: z.iso.datetime({ offset: true }).transform((v) => new Date(v)),
+  deviceId: z.uuid(),
+  seq: z.number().int().min(1),
+});
+type SyncInput = z.output<typeof syncInput>;
+
+/**
+ * Ticket sent by an offline-capable device (made online or offline): numbered by the device in order, priced as shown
+ * on the device. A ticket already received is answered as such; a number out of order is refused with the expected one.
+ */
+export const syncTicketSpec: ActionSpec<SyncInput, { id: string; number: string; replayed: boolean }> = {
+  permission: "pos.tickets.create", module: "cash", input: syncInput as unknown as z.ZodType<SyncInput>,
+  audit: { action: "pos.ticket_sync", entity: "pos_ticket" },
+  handler: async ({ ctx, input, tx }) => {
+    const known = await tx.posTicket.findUnique({ where: { id: input.id }, select: { id: true, number: true } });
+    if (known) return { ...known, replayed: true };
+    const s = await tx.cashSession.findUnique({ where: { id: input.sessionId }, select: { openedAt: true } });
+    if (!s) throw new ActionError("NOT_FOUND", "errors.notFound");
+    if (input.soldAt.getTime() < s.openedAt.getTime() - 60_000 || input.soldAt.getTime() > Date.now() + 5 * 60_000) throw new ActionError("VALIDATION", "errors.pos_sold_at_invalid");
+    const { deviceId, seq, ...rest } = input;
+    return recordTicket(tx, ctx, { ...rest, device: { deviceId, seq } });
+  },
+};
+
+export const releaseDeviceSpec: ActionSpec<{ sessionId: string }, { id: string }> = {
+  permission: "cash.sessions.update", module: "cash", input: z.object({ sessionId: z.uuid() }),
+  handler: async ({ ctx, input, tx }) => {
+    const s = await lockOpenSession(tx, input.sessionId);
+    await tx.cashSession.update({ where: { id: s.id }, data: { posDeviceId: null } });
+    await recordAudit(tx, ctx, { action: "pos.device_release", entity: "cash_session", entityId: s.id, before: { deviceId: s.posDeviceId } });
+    return { id: s.id };
   },
 };
