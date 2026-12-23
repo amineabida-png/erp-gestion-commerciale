@@ -216,7 +216,8 @@
     "pos_close_from_device": "This session is closed from its sales device (or release the device).",
     "pos_empty_ticket": "The ticket is empty.",
     "pos_vat_mismatch": "An item's VAT no longer matches the catalogue (rate changed since it was downloaded to the device): the ticket is refused.",
-    "bankName_required": "Enter the bank of the RIB."
+    "bankName_required": "Enter the bank of the RIB.",
+    "cash_mode_over_limit": "Cash payment is only possible up to 5,000 DH incl. VAT: choose transfer, cheque, bill of exchange or card."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1086,7 +1087,8 @@
     "ifNumber": "Tax ID (IF)",
     "tpNumber": "Business tax (TP)",
     "rc": "Trade register (RC)",
-    "address": "Address"
+    "address": "Address",
+    "cashModeOverLimit": "Cash: up to 5,000 DH incl. VAT only (CGI art. 11-II and 106-II)."
   },
   "vouchers": {
     "title": "Payment vouchers",

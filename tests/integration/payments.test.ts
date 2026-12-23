@@ -98,7 +98,7 @@ describe("encaissements", () => {
 
   it("art. 193 : société, espèces, facture ≥ 20 000 DH → confirmation exigée puis tracée", async () => {
     const company = dataOf(await runAction(createCustomerSpec, A.ctx, { kind: "COMPANY", name: "Société B2B", ice: "001525362000088", billingAddress: "Zone ind.", billingCity: "Fès" })).id;
-    const inv = await validatedInvoice(A.ctx, company, A.product, "250"); // 24 000,00 TTC
+    const inv = await validatedInvoice(A.ctx, company, A.product, "250", "80", "CHEQUE"); // 24 000,00 TTC, mode prévu : chèque (espèces > 5 000 DH refusées)
     const input = { customerId: company, method: "ESPECES", reference: "", cashSessionId: session, amount: "1000", allocations: [{ invoiceId: inv, amount: "1000" }] };
     expect(msg(await pay(input))).toBe("errors.cash_limit_ack_required");
     const p = dataOf(await pay({ ...input, acknowledgeCashLimit: true }));

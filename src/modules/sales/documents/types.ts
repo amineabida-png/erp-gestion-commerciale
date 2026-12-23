@@ -13,6 +13,13 @@ export const SALES_DOC_CONFIG = {
 } as const satisfies Record<SalesDocType, { resource: string; slug: string; sequence: DocType; cancellable: boolean }>;
 
 export const PAYMENT_MODES = ["ESPECES", "CHEQUE", "EFFET", "VIREMENT", "CARTE", "ESPECES_CARTE"] as const;
+/**
+ * Cash modes are offered only up to 5 000 DH TTC: above it a professional customer loses the deduction of the expense
+ * (CGI art. 11-II: 5 000 DH per day and per supplier) and of its VAT (art. 106-II). Owner's choice: applied to every customer.
+ */
+export const CASH_MODE_LIMIT_TTC = 5000;
+export const CASH_MODES: readonly string[] = ["ESPECES", "ESPECES_CARTE"];
+export const cashModeAllowed = (totalTtc: number | string) => Number(totalTtc) <= CASH_MODE_LIMIT_TTC;
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 
 export function salesTypeFromSlug(slug: string): SalesDocType | null {

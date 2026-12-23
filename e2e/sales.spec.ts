@@ -60,6 +60,14 @@ test("ventes : devis → commande → livraison partielle → facture → avoir"
   await page.getByLabel("TVA — ligne 2").selectOption("VAT_10");
   await expect(totals(page)).toContainText("1.700,00");
   await expect(totals(page)).toContainText("2.020,00"); // 1 700 HT + 300 (20 % de 1 500) + 20 (10 % de 200)
+  // Espèces proposées jusqu'à 5 000 DH TTC seulement (CGI art. 11-II et 106-II).
+  const cash = page.getByLabel("Mode de paiement").locator('option[value="ESPECES"]');
+  await expect(cash).toBeEnabled();
+  await page.getByLabel("Quantité — ligne 1").fill("40"); // 6 200 HT → 7 220 TTC
+  await expect(cash).toBeDisabled();
+  await expect(page.getByText("Espèces : jusqu'à 5 000 DH TTC seulement")).toBeVisible();
+  await page.getByLabel("Quantité — ligne 1").fill("10");
+  await expect(cash).toBeEnabled();
   await page.getByRole("button", { name: "Enregistrer le brouillon" }).click();
 
   // Brouillon : pas de numéro ; validation

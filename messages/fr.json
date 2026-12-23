@@ -216,7 +216,8 @@
     "pos_close_from_device": "Cette session se clôture depuis son poste de vente (ou libérez le poste).",
     "pos_empty_ticket": "Le ticket est vide.",
     "pos_vat_mismatch": "La TVA d'un article ne correspond plus au catalogue (taux modifié depuis le téléchargement sur le poste) : le ticket est refusé.",
-    "bankName_required": "Indiquez le nom de la banque du RIB."
+    "bankName_required": "Indiquez le nom de la banque du RIB.",
+    "cash_mode_over_limit": "Paiement en espèces possible jusqu'à 5 000 DH TTC seulement : choisissez virement, chèque, effet ou carte."
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -1086,7 +1087,8 @@
     "ifNumber": "Identifiant fiscal (IF)",
     "tpNumber": "Taxe professionnelle",
     "rc": "Registre du commerce",
-    "address": "Adresse"
+    "address": "Adresse",
+    "cashModeOverLimit": "Espèces : jusqu'à 5 000 DH TTC seulement (CGI art. 11-II et 106-II)."
   },
   "vouchers": {
     "title": "Bons pour",

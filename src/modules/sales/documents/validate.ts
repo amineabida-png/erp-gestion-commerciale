@@ -9,7 +9,7 @@ import { nextNumber, SequenceNotFoundError } from "@/platform/sequences/sequence
 import { idSchema } from "@/modules/settings/shared";
 import { salesPermission } from "./specs";
 import { checkDerivedConstraints } from "./constraints";
-import { SALES_DOC_CONFIG, SALES_DOC_TYPES, type SalesDocType } from "./types";
+import { CASH_MODES, SALES_DOC_CONFIG, SALES_DOC_TYPES, cashModeAllowed, type SalesDocType } from "./types";
 import { postSalesDocument } from "@/modules/accounting/posting";
 import { stockBackForDelivery, stockOutForDelivery } from "@/modules/inventory/stock";
 
@@ -53,6 +53,8 @@ function makeWorkflow(type: SalesDocType) {
         const inForce = new Map((await getApplicableVatRates(tx, d.date)).map((r) => [r.code, r.ratePercent]));
         if (d.lines.some((l) => inForce.get(l.vatCode) !== l.vatRate.toFixed(2))) throw new ActionError("CONFLICT", "errors.vat_rate_not_applicable");
       }
+
+      if (d.paymentMode && CASH_MODES.includes(d.paymentMode) && !cashModeAllowed(d.totalTtc.toString())) throw new ActionError("CONFLICT", "errors.cash_mode_over_limit");
 
       const profile = await tx.companyProfile.findUnique({ where: { tenantId: ctx.tenantId } });
       if (LEGAL_TYPES.includes(type)) {

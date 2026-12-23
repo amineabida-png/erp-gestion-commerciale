@@ -1,5 +1,11 @@
 # État d'avancement
 
+## Mode de paiement : espèces limitées à 5 000 DH TTC (23/12/2026)
+
+- Devis, commande, facture : virement, chèque, effet, carte au choix ; « Espèces » et « Espèces et carte » grisés au-delà
+  de 5 000 DH TTC et refusés à la validation (CGI art. 11-II et 106-II, choix du propriétaire : tous clients). Les
+  encaissements réels restent régis par l'art. 193 (confirmation au-delà de 20 000 DH entre professionnels).
+
 ## Documents : RIB, signatures, message du ticket (23/12/2026)
 
 - Paramètres → Entreprise : banque et RIB (24 chiffres : banque, localité, compte, clé ; espaces retirés), message de
@@ -8,7 +14,7 @@
 - RIB imprimé sur le devis, le bon de commande et la facture ; zone « Bon pour accord » du client sur le devis, zone
   « Signature et cachet du vendeur » sur tous les documents A4.
 - Migration `20261228100000_rib_message_ticket` (3 colonnes facultatives sur `company_profile`, aucune donnée modifiée) :
-  à appliquer en production après accord du propriétaire.
+  appliquée en production le 23/12/2026 (PR #11).
 
 ## Documents imprimés : montant en lettres et impression (23/12/2026)
 
