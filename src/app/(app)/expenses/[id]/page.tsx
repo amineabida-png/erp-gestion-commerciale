@@ -24,7 +24,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
       <PageHeader title={`${t("expense")} ${x.number}`} description={x.label} actions={canCancel ? <CancelWithReason kind="expense" id={x.id} number={x.number} /> : null} />
       <p className="mb-4 flex flex-wrap gap-3 text-sm">
         <Badge tone={x.status === "VALIDATED" ? "success" : "danger"}>{tp(`status_${x.status}`)}</Badge>
-        <Link href="/expenses" className="text-accent hover:underline">{tp("backToList")}</Link>
+        <Link href="/expenses" className="text-accent hover:underline">{t("backToList")}</Link>
       </p>
       {x.status === "CANCELLED" ? (
         <p className="mb-4 flex items-start gap-2 rounded-md border border-danger/40 bg-danger-subtle p-3 text-sm text-danger" role="note">

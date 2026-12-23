@@ -24,7 +24,7 @@ export default async function SupplierPaymentPage({ params }: { params: Promise<
       <PageHeader title={`${t("payment")} ${p.number}`} actions={canCancel ? <CancelWithReason kind="payment" id={p.id} number={p.number} /> : null} />
       <p className="mb-4 flex flex-wrap gap-3 text-sm">
         <Badge tone={p.status === "VALIDATED" ? "success" : "danger"}>{tp(`status_${p.status}`)}</Badge>
-        <Link href="/purchases/payments" className="text-accent hover:underline">{tp("backToList")}</Link>
+        <Link href="/purchases/payments" className="text-accent hover:underline">{t("backToList")}</Link>
       </p>
       {p.status === "CANCELLED" ? (
         <p className="mb-4 flex items-start gap-2 rounded-md border border-danger/40 bg-danger-subtle p-3 text-sm text-danger" role="note">

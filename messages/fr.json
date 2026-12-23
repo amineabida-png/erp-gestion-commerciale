@@ -1734,7 +1734,14 @@
     "paidTo": "Payé à",
     "cancelHelp": "L'annulation passe une écriture inverse ; un montant payé en espèces revient dans la caisse, qui doit être ouverte.",
     "record": "Enregistrer le paiement",
-    "recorded": "Paiement enregistré."
+    "recorded": "Paiement enregistré.",
+    "backToList": "Retour aux paiements fournisseurs",
+    "invoicesHelp": "Saisissez le montant à affecter à chaque facture ; le total payé en découle.",
+    "total": "{count, plural, =0 {aucun paiement} one {# paiement} other {# paiements}}",
+    "noOpenInvoice": "Ce fournisseur n'a aucune facture à payer.",
+    "cancel": "Annuler le paiement",
+    "cancelTitle": "Annuler le paiement {number}",
+    "cancelled": "Paiement annulé."
   },
   "expenses": {
     "title": "Dépenses",
@@ -1777,6 +1784,12 @@
     "emptyText": "Les dépenses enregistrées apparaîtront ici.",
     "cashLimitAcknowledged": "Paiement en espèces au-delà de 5 000 DH par jour, confirmé par l'utilisateur.",
     "record": "Enregistrer la dépense",
-    "recorded": "Dépense enregistrée."
+    "recorded": "Dépense enregistrée.",
+    "total": "{count, plural, =0 {aucune dépense} one {# dépense} other {# dépenses}}",
+    "backToList": "Retour aux dépenses",
+    "emptySearch": "Aucune dépense dans cette catégorie.",
+    "cancel": "Annuler la dépense",
+    "cancelTitle": "Annuler la dépense {number}",
+    "cancelled": "Dépense annulée."
   }
 }

@@ -9,12 +9,11 @@ import { ExpenseForm } from "./expense-form";
 export default async function NewExpensePage() {
   const ctx = await pageContext("/expenses/new");
   const t = await getTranslations("expenses");
-  const tp = await getTranslations("payments");
   const options = await loadForPage(expenseOptionsSpec, {}, ctx);
   return (
     <>
       <PageHeader title={t("new")} description={t("newDescription")} />
-      <p className="mb-4 text-sm"><Link href="/expenses" className="text-accent hover:underline">{tp("backToList")}</Link></p>
+      <p className="mb-4 text-sm"><Link href="/expenses" className="text-accent hover:underline">{t("backToList")}</Link></p>
       <ExpenseForm options={options} today={casablancaToday().toISOString().slice(0, 10)} />
     </>
   );

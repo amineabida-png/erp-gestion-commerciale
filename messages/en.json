@@ -1734,7 +1734,14 @@
     "paidTo": "Paid to",
     "cancelHelp": "Cancelling posts a reversing entry; an amount paid in cash comes back into the till, which must be open.",
     "record": "Record the payment",
-    "recorded": "Payment recorded."
+    "recorded": "Payment recorded.",
+    "backToList": "Back to supplier payments",
+    "invoicesHelp": "Enter the amount to apply to each invoice; the total paid follows.",
+    "total": "{count, plural, =0 {no payments} one {# payment} other {# payments}}",
+    "noOpenInvoice": "This supplier has no invoice to pay.",
+    "cancel": "Cancel payment",
+    "cancelTitle": "Cancel payment {number}",
+    "cancelled": "Payment cancelled."
   },
   "expenses": {
     "title": "Expenses",
@@ -1777,6 +1784,12 @@
     "emptyText": "Recorded expenses will appear here.",
     "cashLimitAcknowledged": "Cash payment above 5,000 MAD a day, confirmed by the user.",
     "record": "Record the expense",
-    "recorded": "Expense recorded."
+    "recorded": "Expense recorded.",
+    "total": "{count, plural, =0 {no expenses} one {# expense} other {# expenses}}",
+    "backToList": "Back to expenses",
+    "emptySearch": "No expenses in this category.",
+    "cancel": "Cancel expense",
+    "cancelTitle": "Cancel expense {number}",
+    "cancelled": "Expense cancelled."
   }
 }

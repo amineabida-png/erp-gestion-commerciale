@@ -33,7 +33,7 @@ export function SupplierPaymentForm({ supplierId, invoices, preselected, session
   const total = useMemo(() => Object.values(alloc).reduce((a, v) => a.plus(parse(v) ?? 0), new Decimal(0)), [alloc]);
   const cash = method === "ESPECES";
 
-  if (invoices.length === 0) return <Card><CardBody><p className="text-sm text-muted">{tp("noOpenInvoice")}</p></CardBody></Card>;
+  if (invoices.length === 0) return <Card><CardBody><p className="text-sm text-muted">{t("noOpenInvoice")}</p></CardBody></Card>;
   return (
     <ActionForm
       action={createSupplierPaymentAction} submitLabel={t("record")} successMessage={t("recorded")} booleans={["acknowledgeCashLimit"]}
@@ -46,7 +46,7 @@ export function SupplierPaymentForm({ supplierId, invoices, preselected, session
       {(errors) => (
         <div className="space-y-4">
           <Card className="overflow-x-auto">
-            <CardHeader title={t("invoicesToPay")} description={tp("invoicesHelp")} />
+            <CardHeader title={t("invoicesToPay")} description={t("invoicesHelp")} />
             <Table>
               <thead><Tr><Th>{tp("invoice")}</Th><Th>{t("supplierReference")}</Th><Th className="text-end">{tp("totalTtc")}</Th><Th className="text-end">{tp("remaining")}</Th><Th className="text-end">{tp("amountToApply")}</Th><Th><span className="sr-only">{tp("settleAll")}</span></Th></Tr></thead>
               <tbody>

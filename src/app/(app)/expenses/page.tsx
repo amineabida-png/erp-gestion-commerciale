@@ -40,7 +40,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         <Button type="submit" variant="secondary">{tp("filter")}</Button>
       </form>
       {rows.length === 0 ? (
-        <EmptyState icon={<ReceiptText className="h-8 w-8" />} title={t("emptyTitle")} description={category ? tp("emptySearch") : t("emptyText")} />
+        <EmptyState icon={<ReceiptText className="h-8 w-8" />} title={t("emptyTitle")} description={category ? t("emptySearch") : t("emptyText")} />
       ) : (
         <Card className="overflow-x-auto">
           <Table>
@@ -62,7 +62,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
           </Table>
           <div className="flex items-center justify-between border-t border-border p-3 text-sm">
             {page > 1 ? <Link href={href(page - 1)} className="text-accent hover:underline">{tc("previous")}</Link> : <span />}
-            <span className="text-muted">{tp("total", { count: total })} · {tc("pageOf", { page, pages })}</span>
+            <span className="text-muted">{t("total", { count: total })} · {tc("pageOf", { page, pages })}</span>
             {page < pages ? <Link href={href(page + 1)} className="text-accent hover:underline">{tc("next")}</Link> : <span />}
           </div>
         </Card>

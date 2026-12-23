@@ -11,16 +11,17 @@ import { cancelExpenseAction } from "@/modules/expenses/actions";
 
 /** Cancels a supplier payment or an expense (never deleted): a reversal entry is generated and cash comes back into the session. */
 export function CancelWithReason({ kind, id, number }: { kind: "payment" | "expense"; id: string; number: string }) {
-  const t = useTranslations("supplierPayments");
+  const tsp = useTranslations("supplierPayments");
+  const t = useTranslations(kind === "payment" ? "supplierPayments" : "expenses");
   const tp = useTranslations("payments");
   const [open, setOpen] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={setOpen} title={tp("cancelTitle", { number })} trigger={<Button variant="danger">{tp("cancel")}</Button>}>
-      <ActionForm action={kind === "payment" ? cancelSupplierPaymentAction : cancelExpenseAction} submitLabel={tp("cancel")} submitVariant="danger" successMessage={tp("cancelled")}
+    <Dialog open={open} onOpenChange={setOpen} title={t("cancelTitle", { number })} trigger={<Button variant="danger">{t("cancel")}</Button>}>
+      <ActionForm action={kind === "payment" ? cancelSupplierPaymentAction : cancelExpenseAction} submitLabel={t("cancel")} submitVariant="danger" successMessage={t("cancelled")}
         onSuccess={() => setOpen(false)} transform={(o) => ({ ...o, id })}>
         {(errors) => (
           <>
-            <p className="text-sm text-muted">{t("cancelHelp")}</p>
+            <p className="text-sm text-muted">{tsp("cancelHelp")}</p>
             <FormField id="reason" label={tp("cancelReason")} errors={errors.reason} required>{(p) => <Textarea {...p} name="reason" rows={3} />}</FormField>
           </>
         )}

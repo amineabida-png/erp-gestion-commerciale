@@ -24,7 +24,7 @@ export default async function NewSupplierPaymentPage({ searchParams }: { searchP
   return (
     <>
       <PageHeader title={t("new")} description={t("newDescription")} />
-      <p className="mb-4 text-sm"><Link href="/purchases/payments" className="text-accent hover:underline">{tp("backToList")}</Link></p>
+      <p className="mb-4 text-sm"><Link href="/purchases/payments" className="text-accent hover:underline">{t("backToList")}</Link></p>
       <Card className="mb-4">
         <CardBody>
           {suppliers.length === 0 ? <p className="text-sm text-muted">{t("noSupplierOwed")}</p> : (
