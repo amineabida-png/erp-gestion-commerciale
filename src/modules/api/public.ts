@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
-import { platformDb } from "@/platform/admin/db";
+import { appDb } from "@/platform/db/client";
 import { withTenant, type Tx } from "@/platform/db/tenant";
-import { effectiveTenantStatus } from "@/platform/tenancy/status";
+import { loadTenantStatus } from "@/platform/tenancy/status";
 import { isModuleEnabled, type ModuleKey } from "@/platform/tenancy/modules";
 import { hitRateLimit } from "@/platform/security/rate-limit";
 import { API_SCOPES, hashKey, type ApiScope } from "./specs";
@@ -21,7 +21,11 @@ const err = (status: number, code: string, message: string): ApiResult => ({ sta
 async function findKey(authorization: string | null): Promise<Key | null> {
   const m = /^Bearer\s+(erp_([0-9a-f]{12})_[A-Za-z0-9_-]{32})$/.exec(authorization?.trim() ?? "");
   if (!m) return null;
-  const k = await platformDb.apiKey.findUnique({ where: { prefix: m[2] }, select: { id: true, tenantId: true, scopes: true, hash: true, revokedAt: true } });
+  // The RLS policy api_key_prefix_lookup shows only the row of the declared prefix (no tenant is known yet).
+  const k = await appDb.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT set_config('app.api_key_prefix', ${m[2]}, true)`;
+    return tx.apiKey.findUnique({ where: { prefix: m[2] }, select: { id: true, tenantId: true, scopes: true, hash: true, revokedAt: true } });
+  });
   if (!k || k.revokedAt) return null;
   const a = Buffer.from(hashKey(m[1]), "hex"), b = Buffer.from(k.hash, "hex");
   return a.length === b.length && timingSafeEqual(a, b) ? { id: k.id, tenantId: k.tenantId, scopes: k.scopes } : null;
@@ -87,13 +91,14 @@ export async function handleApiRequest(resource: string, req: { method: string; 
   if (!(API_SCOPES as readonly string[]).includes(resource)) return done(err(404, "not_found", "Unknown resource."));
   const scope = resource as ApiScope;
   if (!key.scopes.includes(scope)) return done(err(403, "forbidden_scope", `This key cannot read ${scope}.`));
-  const tenant = await platformDb.tenant.findUniqueOrThrow({ where: { id: key.tenantId }, select: { status: true, trialEndsAt: true } });
-  if (effectiveTenantStatus(tenant, new Date()).status === "SUSPENDED") return done(err(403, "suspended", "The company account is suspended."));
   const p = paging(req.params);
   const out = await withTenant({ tenantId: key.tenantId, userId: null }, async (tx) => {
-    if (!(await isModuleEnabled(tx, MODULE[scope]))) return null;
+    const status = await loadTenantStatus(tx, key.tenantId);
+    if (!status || status.status === "SUSPENDED") return "suspended" as const;
+    if (!(await isModuleEnabled(tx, MODULE[scope]))) return "module_disabled" as const;
     return READERS[scope](tx, p);
   });
-  if (!out) return done(err(403, "module_disabled", "This module is not enabled for the company."));
+  if (out === "suspended") return done(err(403, "suspended", "The company account is suspended."));
+  if (out === "module_disabled") return done(err(403, "module_disabled", "This module is not enabled for the company."));
   return done({ status: 200, body: { data: out.data, page: p.page, pageSize: p.pageSize, total: out.total } });
 }

@@ -67,3 +67,19 @@ describe("API publique en lecture", () => {
     expect(r.ok ? null : r.error.fieldErrors?.scopes).toEqual(["errors.api_scope_required"]);
   });
 });
+
+describe("isolation des clés d'API", () => {
+  it("sans préfixe déclaré, aucune clé n'est visible hors de son entreprise ; avec un préfixe, seulement celle-là", async () => {
+    const { appDb } = await import("@/platform/db/client");
+    const { withTenant } = await import("@/platform/db/tenant");
+    const a = dataOf(await runAction(createApiKeySpec, A.ctx, { name: "A", scopes: ["stock"] }));
+    const prefix = (await platformDb.apiKey.findUniqueOrThrow({ where: { id: a.id } })).prefix;
+    expect(await appDb.$transaction((tx) => tx.apiKey.count())).toBe(0);
+    expect(await withTenant({ tenantId: B.tenantId, userId: null }, (tx) => tx.apiKey.count({ where: { id: a.id } }))).toBe(0);
+    const seen = await appDb.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.api_key_prefix', ${prefix}, true)`;
+      return tx.apiKey.findMany({ select: { id: true } });
+    });
+    expect(seen).toEqual([{ id: a.id }]);
+  });
+});
