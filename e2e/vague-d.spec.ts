@@ -201,7 +201,12 @@ test("société de services sans stock : choix dans les paramètres, menus adapt
   await expect(page.getByText("Enregistré").first()).toBeVisible();
   await page.reload();
   await expect(page.getByRole("checkbox", { name: /Avec gestion du stock/ })).not.toBeChecked();
-  for (const name of ["Livraisons", "Réceptions", "Stock"]) await expect(nav.getByRole("link", { name, exact: true })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Stock", exact: true })).toHaveCount(0);
+  // Les réceptions fournisseurs restent disponibles, comme les bons de livraison (décision du 24/12/2026).
+  await expect(nav.getByRole("link", { name: "Réceptions", exact: true })).toBeVisible();
+  // Le bon de livraison reste disponible pour une société de services sans stock.
+  await nav.getByRole("link", { name: "Livraisons", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Nouveau bon de livraison" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Factures", exact: true })).toBeVisible();
   await page.goto("/products/new");
   await expect(page.locator("select[name=kind]")).toHaveValue("SERVICE");

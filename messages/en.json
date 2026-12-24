@@ -445,7 +445,7 @@
     "activity_OTHER": "Other activity",
     "stockLabel": "Stock management",
     "stockCheckbox": "With stock management",
-    "stockHelp": "Untick if the company does not work with a stock: the Stock, Deliveries and Receipts menus are hidden and no quantity is tracked. Stock data already entered is kept and comes back if you tick it again.",
+    "stockHelp": "Untick if the company does not work with a stock: the Stock menu is hidden and no quantity is tracked. Delivery notes and supplier receipts stay available (with no effect on any stock). Stock data already entered is kept and comes back if you tick it again.",
     "withStock": "With stock",
     "withoutStock": "Without stock",
     "stockNotInPlan": "Stock management is not included in your plan.",

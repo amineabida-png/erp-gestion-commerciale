@@ -45,10 +45,10 @@ describe("navigation", () => {
     expect(keys).toEqual(NAV_ITEMS.map((i) => i.key));
   });
 
-  it("sans stock : ni livraisons, ni réceptions, ni stock ; les factures restent", () => {
+  it("sans stock : bons de livraison et réceptions restent (société de services) ; seul le menu Stock disparaît", () => {
     const keys = buildNav(perms("admin"), new Set(["crm", "catalog", "sales", "purchases", "expenses", "cash", "accounting"])).flatMap((s) => s.items.map((i) => i.key));
-    expect(keys).not.toContain("deliveries");
-    expect(keys).not.toContain("purchaseReceipts");
+    expect(keys).toContain("deliveries");
+    expect(keys).toContain("purchaseReceipts");
     expect(keys).not.toContain("stock");
     expect(keys).toEqual(expect.arrayContaining(["quotes", "orders", "invoices", "creditNotes", "purchaseInvoices"]));
   });
