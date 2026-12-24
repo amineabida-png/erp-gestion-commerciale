@@ -16,7 +16,10 @@ export default async function AdminFiscalPage() {
   const tf = await getTranslations("fiscal");
   const locale = await getLocale();
   const f = await getFormatter();
-  const { vat, stamp, mentions } = await listFiscalRules();
+  const { vat: taxRules, stamp, mentions } = await listFiscalRules();
+  const vat = taxRules.filter((r) => r.kind === "VAT");
+  // Loi 69-21, art. 78-3 : taux directeur de Bank Al-Maghrib, base de l'amende de retard de paiement.
+  const bam = taxRules.filter((r) => r.kind === "BAM_POLICY_RATE");
   const d = (x: Date | null) => (x ? f.dateTime(x, { dateStyle: "short", timeZone: "UTC" }) : "—");
   const statusCell = (r: Rule) => (
     <div className="space-y-1">
@@ -43,6 +46,19 @@ export default async function AdminFiscalPage() {
             <tbody>{vat.map((r) => (
               <Tr key={r.id}>
                 <Td className="font-medium">{(r.label as Record<string, string>)[locale] ?? r.code}</Td>
+                <Td dir="ltr" className="text-start tabular-nums">{r.ratePercent.toFixed(2)} %</Td>
+                <Td dir="ltr" className="text-start text-xs">{d(r.effectiveFrom)} → {d(r.effectiveTo)}</Td>
+                <Td>{sourceCell(r)}</Td><Td>{statusCell(r)}</Td><Td className="text-end">{action("tax", r)}</Td>
+              </Tr>
+            ))}</tbody>
+          </Table>
+        </Card>
+        <Card>
+          <CardHeader title={tt("bamTitle")} description={tt("bamHelp")} />
+          <Table>
+            <thead><tr><Th>{tt("rate")}</Th><Th>{t("period")}</Th><Th>{tt("source")}</Th><Th>{tt("status")}</Th><Th /></tr></thead>
+            <tbody>{bam.map((r) => (
+              <Tr key={r.id}>
                 <Td dir="ltr" className="text-start tabular-nums">{r.ratePercent.toFixed(2)} %</Td>
                 <Td dir="ltr" className="text-start text-xs">{d(r.effectiveFrom)} → {d(r.effectiveTo)}</Td>
                 <Td>{sourceCell(r)}</Td><Td>{statusCell(r)}</Td><Td className="text-end">{action("tax", r)}</Td>

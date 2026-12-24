@@ -28,6 +28,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
   const ctx = await pageContext(`/purchases/suppliers/${id}`);
   const t = await getTranslations("suppliers");
   const tc = await getTranslations("common");
+  const tp = await getTranslations("paymentTerms");
   const locale = (await getLocale()) as Locale;
   const s = await loadForPage(getSupplierSpec, { id }, ctx);
   const canUpdate = ctx.permissions.has("purchases.suppliers.update") && s.active;
@@ -76,7 +77,8 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
             <dl className="grid gap-4 sm:grid-cols-2">
               <Item label={t("bankName")} value={s.bankName} />
               <Item label={t("rib")} value={s.rib} ltr />
-              <div className="sm:col-span-2"><dt className="text-xs text-muted">{t("paymentTermDays")}</dt><dd className="mt-0.5 text-sm"><PaymentTermState term={s.term} target="supplier" id={s.id} canDecide={ctx.permissions.has("purchases.suppliers.validate")} /></dd></div>
+              <div className="sm:col-span-2"><dt className="text-xs text-muted">{t("paymentTermDays")}</dt><dd className="mt-0.5 text-sm"><PaymentTermState term={s.term} target="supplier" id={s.id} canDecide={ctx.permissions.has("purchases.suppliers.validate")} />
+                {s.periodicBilling ? <p className="mt-1 text-xs text-muted">{tp("periodicOn")}</p> : null}</dd></div>
               <Item label={t("notes")} value={s.notes} />
             </dl>
           </CardBody>

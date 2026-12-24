@@ -511,6 +511,12 @@ model TenantSettings {
   vatProrata         Decimal       @default(100) @map("vat_prorata") @db.Decimal(5, 2)
   /// Type d'activité déclaré par l'entreprise (services, commerce...) ; null = non renseigné
   activityType       ActivityType? @map("activity_type")
+  /// Loi 69-21 : chiffre d'affaires annuel HT du dernier exercice clos (champ d'application, amende, déclaration)
+  annualTurnoverHt   Decimal?      @map("annual_turnover_ht") @db.Decimal(16, 2)
+  turnoverYear       Int?          @map("turnover_year")
+  /// Loi 69-21, art. 78-2 al. 6 : décret sectoriel permettant un délai convenu jusqu'à 180 jours
+  sectorDecreeRef    String?       @map("sector_decree_ref")
+  sectorMaxDays      Int?          @map("sector_max_days")
   updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
   tenant             Tenant        @relation(fields: [tenantId], references: [id])
 
@@ -717,6 +723,10 @@ model Customer {
   paymentTermDeclaredAt   DateTime?         @map("payment_term_declared_at") @db.Timestamptz(6)
   paymentTermDecidedBy    String?           @map("payment_term_decided_by") @db.Uuid
   paymentTermDecidedAt    DateTime?         @map("payment_term_decided_at") @db.Timestamptz(6)
+  /// Loi 69-21, art. 78-2 al. 3 : établissement public (délai à compter du constat du service fait)
+  isPublicEntity          Boolean           @default(false) @map("is_public_entity")
+  /// Loi 69-21, art. 78-2 al. 5 : transactions périodiques d'un mois au plus (délai à compter du 1er du mois suivant)
+  periodicBilling         Boolean           @default(false) @map("periodic_billing")
   creditLimitMad          Decimal?          @map("credit_limit_mad") @db.Decimal(14, 2)
   categoryId              String?           @map("category_id") @db.Uuid
   category                CustomerCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -829,44 +839,49 @@ enum SalesDocStatus {
 /// Devis, commande, bon de livraison, facture ou avoir. Immuable une fois validé (déclencheur en base).
 /// Unicité du numéro : index partiel (tenant_id, type, number) WHERE number IS NOT NULL, écrit dans la migration.
 model SalesDocument {
-  id               String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId         String                  @map("tenant_id") @db.Uuid
-  type             SalesDocType
-  status           SalesDocStatus          @default(DRAFT)
-  number           String?
-  date             DateTime                @db.Date
-  validUntil       DateTime?               @map("valid_until") @db.Date
-  dueDate          DateTime?               @map("due_date") @db.Date
-  customerId       String                  @map("customer_id") @db.Uuid
+  id                String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String                  @map("tenant_id") @db.Uuid
+  type              SalesDocType
+  status            SalesDocStatus          @default(DRAFT)
+  number            String?
+  date              DateTime                @db.Date
+  validUntil        DateTime?               @map("valid_until") @db.Date
+  dueDate           DateTime?               @map("due_date") @db.Date
+  /// Loi 69-21 : date de livraison ou d'exécution, constat du service fait (établissement public), départ du délai, litige
+  deliveryDate      DateTime?               @map("delivery_date") @db.Date
+  serviceVerifiedAt DateTime?               @map("service_verified_at") @db.Date
+  termStart         DateTime?               @map("term_start") @db.Date
+  inDispute         Boolean                 @default(false) @map("in_dispute")
+  customerId        String                  @map("customer_id") @db.Uuid
   /// Client (raison sociale, ICE, IF, RC, adresse) figé à la validation (CGI art. 145-III-4°)
-  customerSnapshot Json?                   @map("customer_snapshot")
+  customerSnapshot  Json?                   @map("customer_snapshot")
   /// Profil de l'entreprise (identité, IF, TP, ICE) figé à la validation (CGI art. 145-III-1°, 2° et VIII)
-  sellerSnapshot   Json?                   @map("seller_snapshot")
-  sourceDocumentId String?                 @map("source_document_id") @db.Uuid
+  sellerSnapshot    Json?                   @map("seller_snapshot")
+  sourceDocumentId  String?                 @map("source_document_id") @db.Uuid
   /// Mode de paiement prévu (CGI art. 145-III-7°)
-  paymentMode      String?                 @map("payment_mode")
+  paymentMode       String?                 @map("payment_mode")
   /// Facture tirée d'un ticket de caisse : réglée par le ticket, sans écriture de vente
-  posTicketId      String?                 @unique @map("pos_ticket_id") @db.Uuid
+  posTicketId       String?                 @unique @map("pos_ticket_id") @db.Uuid
   /// Commercial de la facture : celui de la fiche client, figé à la validation
-  salesRepId       String?                 @map("sales_rep_id") @db.Uuid
-  notes            String?
-  totalHt          Decimal                 @default(0) @map("total_ht") @db.Decimal(14, 2)
-  totalVat         Decimal                 @default(0) @map("total_vat") @db.Decimal(14, 2)
-  totalTtc         Decimal                 @default(0) @map("total_ttc") @db.Decimal(14, 2)
-  createdById      String?                 @map("created_by_id") @db.Uuid
-  validatedById    String?                 @map("validated_by_id") @db.Uuid
-  validatedAt      DateTime?               @map("validated_at") @db.Timestamptz(6)
-  cancelledAt      DateTime?               @map("cancelled_at") @db.Timestamptz(6)
-  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
-  tenant           Tenant                  @relation(fields: [tenantId], references: [id])
-  customer         Customer                @relation(fields: [customerId], references: [id])
-  sourceDocument   SalesDocument?          @relation("SalesDocumentSource", fields: [sourceDocumentId], references: [id])
-  derivedDocuments SalesDocument[]         @relation("SalesDocumentSource")
-  createdBy        Membership?             @relation("SalesDocumentCreatedBy", fields: [createdById], references: [id])
-  validatedBy      Membership?             @relation("SalesDocumentValidatedBy", fields: [validatedById], references: [id])
-  lines            SalesDocumentLine[]
-  vatTotals        SalesDocumentVatTotal[]
+  salesRepId        String?                 @map("sales_rep_id") @db.Uuid
+  notes             String?
+  totalHt           Decimal                 @default(0) @map("total_ht") @db.Decimal(14, 2)
+  totalVat          Decimal                 @default(0) @map("total_vat") @db.Decimal(14, 2)
+  totalTtc          Decimal                 @default(0) @map("total_ttc") @db.Decimal(14, 2)
+  createdById       String?                 @map("created_by_id") @db.Uuid
+  validatedById     String?                 @map("validated_by_id") @db.Uuid
+  validatedAt       DateTime?               @map("validated_at") @db.Timestamptz(6)
+  cancelledAt       DateTime?               @map("cancelled_at") @db.Timestamptz(6)
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant            Tenant                  @relation(fields: [tenantId], references: [id])
+  customer          Customer                @relation(fields: [customerId], references: [id])
+  sourceDocument    SalesDocument?          @relation("SalesDocumentSource", fields: [sourceDocumentId], references: [id])
+  derivedDocuments  SalesDocument[]         @relation("SalesDocumentSource")
+  createdBy         Membership?             @relation("SalesDocumentCreatedBy", fields: [createdById], references: [id])
+  validatedBy       Membership?             @relation("SalesDocumentValidatedBy", fields: [validatedById], references: [id])
+  lines             SalesDocumentLine[]
+  vatTotals         SalesDocumentVatTotal[]
 
   paymentAllocations PaymentAllocation[]
   posTicket          PosTicket?          @relation(fields: [posTicketId], references: [id])
@@ -1394,6 +1409,8 @@ model Supplier {
   paymentTermDeclaredAt   DateTime?          @map("payment_term_declared_at") @db.Timestamptz(6)
   paymentTermDecidedBy    String?            @map("payment_term_decided_by") @db.Uuid
   paymentTermDecidedAt    DateTime?          @map("payment_term_decided_at") @db.Timestamptz(6)
+  /// Loi 69-21, art. 78-2 al. 5 : transactions périodiques d'un mois au plus
+  periodicBilling         Boolean            @default(false) @map("periodic_billing")
   notes                   String?
   active                  Boolean            @default(true)
   createdAt               DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -1429,6 +1446,10 @@ model PurchaseDocument {
   supplierReference String?                     @map("supplier_reference")
   date              DateTime                    @db.Date
   dueDate           DateTime?                   @map("due_date") @db.Date
+  /// Loi 69-21 : date de livraison ou d'exécution, départ du délai, facture en litige devant le tribunal
+  deliveryDate      DateTime?                   @map("delivery_date") @db.Date
+  termStart         DateTime?                   @map("term_start") @db.Date
+  inDispute         Boolean                     @default(false) @map("in_dispute")
   supplierId        String                      @map("supplier_id") @db.Uuid
   supplierSnapshot  Json?                       @map("supplier_snapshot")
   sourceDocumentId  String?                     @map("source_document_id") @db.Uuid

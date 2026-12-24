@@ -37,6 +37,7 @@ export function PurchaseEditor({ type, options, doc, today }: { type: PurchaseDo
   const [supplierId, setSupplierId] = useState(doc?.supplierId ?? "");
   const [date, setDate] = useState(doc?.date ?? today);
   const [supplierReference, setSupplierReference] = useState(doc?.supplierReference ?? "");
+  const [deliveryDate, setDeliveryDate] = useState(doc?.deliveryDate ?? "");
   const [paymentMode, setPaymentMode] = useState(doc?.paymentMode ?? "");
   const [notes, setNotes] = useState(doc?.notes ?? "");
   const [lines, setLines] = useState<Line[]>(() => (doc?.lines ?? []).map((l) => ({
@@ -72,7 +73,7 @@ export function PurchaseEditor({ type, options, doc, today }: { type: PurchaseDo
     setErrors({});
     setFormError(undefined);
     const payload = {
-      ...(doc ? { id: doc.id } : {}), supplierId, date, supplierReference, paymentMode, notes,
+      ...(doc ? { id: doc.id } : {}), supplierId, date, supplierReference, deliveryDate: type === "INVOICE" ? deliveryDate : "", paymentMode, notes,
       lines: lines.map((l) => ({ productId: l.productId, description: l.description, unit: l.unit, quantity: l.quantity, unitPriceHt: l.unitPriceHt, discountPercent: l.discountPercent, vatCode: l.vatCode, sourceLineId: l.sourceLineId })),
     };
     try {
@@ -112,6 +113,11 @@ export function PurchaseEditor({ type, options, doc, today }: { type: PurchaseDo
             required={supplierDoc} errors={errors.supplierReference}>
             {(p) => <Input {...p} value={supplierReference} onChange={(e) => setSupplierReference(e.target.value)} maxLength={60} dir="ltr" />}
           </FormField>
+          {type === "INVOICE" ? (
+            <FormField id="deliveryDate" label={ts("deliveryDate")} help={ts("deliveryDateHelpPurchase")} errors={errors.deliveryDate}>
+              {(p) => <Input {...p} type="date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} dir="ltr" />}
+            </FormField>
+          ) : null}
           <FormField id="paymentMode" label={ts("paymentMode")} errors={errors.paymentMode}>
             {(p) => (
               <Select {...p} value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)}>

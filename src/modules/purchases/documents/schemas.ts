@@ -24,6 +24,8 @@ const draftFields = {
   supplierId: z.uuid({ message: "errors.required" }),
   date: dateSchema,
   supplierReference: opt(z.string().trim().max(60)),
+  /** Invoice: date of delivery or of the service (loi 69-21, art. 78-2 al. 4); default: date of the receipt. */
+  deliveryDate: opt(dateSchema),
   paymentMode: opt(z.enum(PAYMENT_MODES)),
   notes: opt(z.string().trim().max(2000)),
   lines: z.array(purchaseLineSchema).max(MAX_LINES, { message: "errors.too_many_lines" }),

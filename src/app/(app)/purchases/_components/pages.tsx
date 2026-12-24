@@ -22,6 +22,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { PdfLinks } from "@/components/ui/pdf-links";
 import { PurchaseEditor } from "./purchase-editor";
 import { PurchaseActions } from "./purchase-actions";
+import { InvoiceLawCard } from "@/components/payment-terms/invoice-law-card";
 
 const STATUSES = ["DRAFT", "VALIDATED", "CANCELLED"] as const;
 type Status = (typeof STATUSES)[number];
@@ -200,6 +201,9 @@ export async function PurchaseDetailPage({ type, id }: { type: PurchaseDocType; 
               </CardBody>
             </Card>
           </div>
+          {type === "INVOICE" && d.status === "VALIDATED" ? (
+            <InvoiceLawCard side="purchases" canEdit={can("update")} invoice={{ id: d.id, date: d.date, deliveryDate: d.deliveryDate, termStart: d.termStart, dueDate: d.dueDate, inDispute: d.inDispute }} />
+          ) : null}
           <Card className="overflow-x-auto">
             <Table>
               <thead>

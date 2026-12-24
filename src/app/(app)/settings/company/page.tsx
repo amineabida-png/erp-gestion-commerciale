@@ -7,6 +7,8 @@ import { CashStampForm } from "./cash-stamp-form";
 import { getCashStampSettingSpec } from "@/modules/settings/company/cash-stamp";
 import { getActivitySettingSpec } from "@/modules/settings/company/activity";
 import { ActivityForm } from "./activity-form";
+import { PaymentLawForm } from "./payment-law-form";
+import { getPaymentLawSettingSpec } from "@/modules/payment-terms/settings";
 
 export default async function CompanyPage() {
   const ctx = await pageContext();
@@ -15,6 +17,7 @@ export default async function CompanyPage() {
   const canEdit = ctx.permissions.has("settings.company.update");
   const stamp = await loadForPage(getCashStampSettingSpec, {}, ctx);
   const activity = await loadForPage(getActivitySettingSpec, {}, ctx);
+  const paymentLaw = await loadForPage(getPaymentLawSettingSpec, {}, ctx);
   const profile = {
     legalName: p.legalName, tradeName: p.tradeName ?? "", legalForm: p.legalForm ?? "", ice: p.ice, ifNumber: p.ifNumber ?? "",
     rcNumber: p.rcNumber ?? "", rcCity: p.rcCity ?? "", tpNumber: p.tpNumber ?? "", cnssNumber: p.cnssNumber ?? "",
@@ -28,6 +31,7 @@ export default async function CompanyPage() {
         <CompanyForm profile={profile} canEdit={canEdit} />
         <div className="space-y-6">
           <ActivityForm setting={activity} canEdit={canEdit} canToggleStock={ctx.permissions.has("settings.modules.update")} />
+          <PaymentLawForm setting={paymentLaw} canEdit={canEdit} />
           <LogoForm hasLogo={!!p.logoFileKey} canEdit={canEdit} />
           <CashStampForm exemption={stamp.exemption} canEdit={canEdit} />
         </div>

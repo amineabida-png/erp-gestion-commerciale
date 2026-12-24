@@ -53,7 +53,7 @@ const listInput = z.object({
 export type SupplierRow = { id: string; code: string; name: string; ice: string | null; phone: string | null; city: string | null; active: boolean };
 export type SupplierDetail = SupplierRow & {
   tradeName: string | null; ifNumber: string | null; rcNumber: string | null; rcCity: string | null; email: string | null;
-  address: string | null; contactName: string | null; bankName: string | null; rib: string | null; paymentTermDays: number; term: TermView; notes: string | null;
+  address: string | null; contactName: string | null; bankName: string | null; rib: string | null; paymentTermDays: number; term: TermView; periodicBilling: boolean; notes: string | null;
 };
 
 async function assertIceFree(tx: Tx, ice: string | undefined, exceptId?: string) {
@@ -73,7 +73,7 @@ const data = (i: Omit<UpdateInput, "id">) => ({
   name: i.name, tradeName: i.tradeName ?? null, ice: i.ice ?? null, ifNumber: i.ifNumber ?? null,
   rcNumber: i.rcNumber ?? null, rcCity: i.rcNumber ? (i.rcCity ?? null) : null, phone: i.phone ?? null, email: i.email ?? null,
   address: i.address ?? null, city: i.city ?? null, contactName: i.contactName ?? null, bankName: i.bankName ?? null, rib: i.rib ?? null,
-  notes: i.notes ?? null,
+  notes: i.notes ?? null, periodicBilling: i.periodicBilling,
 });
 
 export const listSuppliersSpec: ActionSpec<z.output<typeof listInput>, { rows: SupplierRow[]; total: number; pageSize: number }> = {
@@ -106,7 +106,7 @@ export const getSupplierSpec: ActionSpec<z.infer<typeof idSchema>, SupplierDetai
     return {
       id: s.id, code: s.code, name: s.name, ice: s.ice, phone: s.phone, city: s.city, active: s.active, tradeName: s.tradeName,
       ifNumber: s.ifNumber, rcNumber: s.rcNumber, rcCity: s.rcCity, email: s.email, address: s.address, contactName: s.contactName,
-      bankName: s.bankName, rib: s.rib, paymentTermDays: s.paymentTermDays, term: await termView(tx, ctx.tenantId, s), notes: s.notes,
+      bankName: s.bankName, rib: s.rib, paymentTermDays: s.paymentTermDays, term: await termView(tx, ctx.tenantId, s), periodicBilling: s.periodicBilling, notes: s.notes,
     };
   },
 };

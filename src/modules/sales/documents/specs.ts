@@ -26,6 +26,8 @@ export type SalesLine = {
 };
 export type SalesDocDetail = SalesDocRow & {
   validUntil: string | null; dueDate: string | null; paymentMode: string | null; notes: string | null;
+  /** Loi 69-21: delivery date, start of the term, verification of the service (public establishment), dispute. */
+  deliveryDate: string | null; termStart: string | null; serviceVerifiedAt: string | null; inDispute: boolean;
   totalHt: string; totalVat: string; sourceDocumentId: string | null; sourceDocument: { id: string; type: SalesDocType; number: string | null } | null;
   customerSnapshot: Record<string, unknown> | null; sellerSnapshot: Record<string, unknown> | null;
   validatedAt: Date | null; cancelledAt: Date | null; lines: SalesLine[];
@@ -99,7 +101,7 @@ export async function writeLines(
 }
 
 const headerData = (i: DraftInput) => ({
-  customerId: i.customerId, date: i.date, validUntil: i.validUntil ?? null, paymentMode: i.paymentMode ?? null, notes: i.notes ?? null,
+  customerId: i.customerId, date: i.date, validUntil: i.validUntil ?? null, deliveryDate: i.deliveryDate ?? null, paymentMode: i.paymentMode ?? null, notes: i.notes ?? null,
 });
 
 /** Loads a document of the given type (through RLS); NOT_FOUND for another type or another company. */
@@ -170,6 +172,8 @@ function makeSpecs(type: SalesDocType) {
         id: d.id, type: d.type, status: d.status, number: d.number, date: ymd(d.date), customerId: d.customerId, customerName: d.customer.name,
         totalTtc: d.totalTtc.toFixed(2), totalHt: d.totalHt.toFixed(2), totalVat: d.totalVat.toFixed(2),
         validUntil: d.validUntil ? ymd(d.validUntil) : null, dueDate: d.dueDate ? ymd(d.dueDate) : null,
+        deliveryDate: d.deliveryDate ? ymd(d.deliveryDate) : null, termStart: d.termStart ? ymd(d.termStart) : null,
+        serviceVerifiedAt: d.serviceVerifiedAt ? ymd(d.serviceVerifiedAt) : null, inDispute: d.inDispute,
         paymentMode: d.paymentMode, notes: d.notes, sourceDocumentId: d.sourceDocumentId, sourceDocument: d.sourceDocument,
         customerSnapshot: d.customerSnapshot as Record<string, unknown> | null, sellerSnapshot: d.sellerSnapshot as Record<string, unknown> | null,
         validatedAt: d.validatedAt, cancelledAt: d.cancelledAt,

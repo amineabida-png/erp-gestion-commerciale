@@ -25,6 +25,8 @@ export type PurchaseLine = {
 };
 export type PurchaseDocDetail = PurchaseDocRow & {
   dueDate: string | null; paymentMode: string | null; notes: string | null; totalHt: string; totalVat: string;
+  /** Loi 69-21: delivery date, start of the term, invoice in dispute before the court. */
+  deliveryDate: string | null; termStart: string | null; inDispute: boolean;
   sourceDocumentId: string | null; sourceDocument: { id: string; type: PurchaseDocType; number: string | null } | null;
   supplierSnapshot: Record<string, unknown> | null; validatedAt: Date | null; cancelledAt: Date | null;
   attachmentName: string | null; lines: PurchaseLine[];
@@ -87,7 +89,7 @@ export async function writePurchaseLines(
 }
 
 const headerData = (i: PurchaseDraftInput) => ({
-  supplierId: i.supplierId, date: i.date, supplierReference: i.supplierReference ?? null, paymentMode: i.paymentMode ?? null, notes: i.notes ?? null,
+  supplierId: i.supplierId, date: i.date, supplierReference: i.supplierReference ?? null, deliveryDate: i.deliveryDate ?? null, paymentMode: i.paymentMode ?? null, notes: i.notes ?? null,
 });
 
 export async function loadOwnPurchase(tx: Tx, type: PurchaseDocType, id: string) {
@@ -153,6 +155,7 @@ function makeSpecs(type: PurchaseDocType) {
         id: d.id, type: d.type, status: d.status, number: d.number, supplierReference: d.supplierReference, date: ymd(d.date),
         supplierId: d.supplierId, supplierName: supplier.name, totalTtc: d.totalTtc.toFixed(2), totalHt: d.totalHt.toFixed(2), totalVat: d.totalVat.toFixed(2),
         dueDate: d.dueDate ? ymd(d.dueDate) : null, paymentMode: d.paymentMode, notes: d.notes,
+        deliveryDate: d.deliveryDate ? ymd(d.deliveryDate) : null, termStart: d.termStart ? ymd(d.termStart) : null, inDispute: d.inDispute,
         sourceDocumentId: d.sourceDocumentId, sourceDocument, supplierSnapshot: d.supplierSnapshot as Record<string, unknown> | null,
         validatedAt: d.validatedAt, cancelledAt: d.cancelledAt, attachmentName: d.attachmentName,
         lines: lines.map((l) => ({

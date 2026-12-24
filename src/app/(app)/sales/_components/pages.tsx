@@ -22,6 +22,7 @@ import { DocumentEditor } from "./document-editor";
 import { PdfLinks } from "@/components/ui/pdf-links";
 import { DocumentActions } from "./document-actions";
 import { InvoicePayments } from "./invoice-payments";
+import { InvoiceLawCard } from "@/components/payment-terms/invoice-law-card";
 
 const STATUSES = ["DRAFT", "VALIDATED", "CANCELLED"] as const;
 type Status = (typeof STATUSES)[number];
@@ -190,6 +191,12 @@ export async function SalesDetailPage({ type, id }: { type: SalesDocType; id: st
               </CardBody>
             </Card>
           </div>
+          {type === "INVOICE" && d.status === "VALIDATED" ? (
+            <InvoiceLawCard side="sales" canEdit={can("update")} invoice={{
+              id: d.id, date: d.date, deliveryDate: d.deliveryDate, termStart: d.termStart, dueDate: d.dueDate, inDispute: d.inDispute,
+              isPublicEntity: (d.customerSnapshot as { isPublicEntity?: boolean } | null)?.isPublicEntity === true, serviceVerifiedAt: d.serviceVerifiedAt,
+            }} />
+          ) : null}
           <Card className="overflow-x-auto">
             <Table>
               <thead>
