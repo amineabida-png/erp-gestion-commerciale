@@ -121,3 +121,47 @@ describe("pièces jointes", () => {
     expect((await runAction(attachmentSpecs.customer.upload, acc.ctx, { entityId: c, file: png })).ok).toBe(false);
   });
 });
+
+describe("fiches existantes au-delà de 60 jours (avant la vague D)", () => {
+  it("restent archivables et modifiables hors délai ; le délai ne se ressaisit pas sans convention", async () => {
+    const { Client } = await import("pg");
+    const { loadTestEnv } = await import("../setup/test-env");
+    const { archiveCustomerSpec } = await import("@/modules/crm/customers/specs");
+    const { setSupplierActiveSpec } = await import("@/modules/purchases/suppliers/specs");
+    const c = dataOf(await runAction(createCustomerSpec, A.ctx, { ...base, name: "Client ancien", paymentTermDays: "30" })).id;
+    const s = dataOf(await runAction(createSupplierSpec, A.ctx, { name: "Fournisseur ancien", paymentTermDays: "30" })).id;
+    // Simule une fiche saisie avant la loi appliquée par l'application : 90 jours sans convention.
+    const owner = new Client({ connectionString: loadTestEnv().DATABASE_URL_OWNER });
+    await owner.connect();
+    try {
+      await owner.query("BEGIN");
+      await owner.query("SELECT set_config('app.tenant_id', $1, true)", [A.tenantId]);
+      await owner.query("ALTER TABLE customer DISABLE TRIGGER customer_payment_term_69_21");
+      await owner.query("ALTER TABLE supplier DISABLE TRIGGER supplier_payment_term_69_21");
+      await owner.query("UPDATE customer SET payment_term_days = 90 WHERE id = $1", [c]);
+      await owner.query("UPDATE supplier SET payment_term_days = 90 WHERE id = $1", [s]);
+      await owner.query("ALTER TABLE customer ENABLE TRIGGER customer_payment_term_69_21");
+      await owner.query("ALTER TABLE supplier ENABLE TRIGGER supplier_payment_term_69_21");
+      await owner.query("COMMIT");
+    } finally {
+      await owner.end();
+    }
+    expect(dataOf(await runAction(getCustomerSpec, A.ctx, { id: c })).term).toMatchObject({ days: 90, effectiveDays: 60, mode: "LEGAL" });
+    dataOf(await runAction(archiveCustomerSpec, A.ctx, { id: c }));
+    dataOf(await runAction(setSupplierActiveSpec, A.ctx, { id: s, active: false }));
+    // La base elle-même refuse de saisir plus de 60 jours sans convention, ou plus de 120 jours.
+    const db = new Client({ connectionString: loadTestEnv().DATABASE_URL_OWNER });
+    await db.connect();
+    try {
+      await db.query("SELECT set_config('app.tenant_id', $1, false)", [A.tenantId]);
+      await expect(db.query("UPDATE customer SET payment_term_days = 90 WHERE id = $1", [c])).rejects.toThrow(/69-21/);
+      await expect(db.query("UPDATE supplier SET payment_term_days = 130, payment_term_mode = 'DECLARED' WHERE id = $1", [s])).rejects.toThrow(/69-21/);
+      await expect(db.query("UPDATE customer SET payment_term_days = 45 WHERE id = $1", [c])).resolves.toMatchObject({ rowCount: 1 });
+    } finally {
+      await db.end();
+    }
+    // Ressaisir 90 jours exige une convention.
+    const again = await runAction(updateCustomerSpec, A.ctx, { id: c, ...base, name: "Client ancien", paymentTermDays: "90" });
+    expect(fe(again)?.paymentTermMode).toEqual(["errors.payment_term_convention_required"]);
+  });
+});

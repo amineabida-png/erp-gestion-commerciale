@@ -1,5 +1,38 @@
 # État d'avancement
 
+## Vague D — Rapports et confort (branche `feat/vague-d-rapports-confort`, 24/12/2026)
+
+Règles et choix : `docs/conformite/registre-reglementaire.md`, section « Rapports, délais de paiement et confort ».
+
+### Fait
+
+- Délais de paiement (loi 69-21, décision du propriétaire du 24/12/2026) : 60 jours au plus sans convention ; de 61 à
+  120 jours, convention scannée et jointe (60 jours appliqués jusqu'à sa validation par un membre habilité) ou
+  déclarée par l'utilisateur sous sa responsabilité ; jamais plus de 120 jours. Contrôlé par l'application et par un
+  déclencheur en base limité à la saisie du délai (une fiche ancienne reste archivable).
+- Pièces jointes (PDF, PNG, JPEG, 5 Mo) sur les clients, fournisseurs, produits, documents de vente et d'achat,
+  encaissements, paiements, dépenses et transferts ; conservées en base ; ouverture protégée.
+- Rapports : chiffre d'affaires et marge par client, produit, famille, commercial ou mois (marge visible avec le
+  droit sur les coûts), ancienneté des créances clients et des dettes fournisseurs ; export Excel et CSV.
+- Export comptable des écritures en CSV ou Excel (tiers et lettrage inclus).
+- Import de clients, fournisseurs et produits depuis Excel ou CSV : modèle téléchargeable, aperçu ligne par ligne,
+  rien n'est enregistré s'il reste une erreur, 2 000 lignes au plus.
+- Tarifs : catégories de clients, prix fixe ou remise par client ou par catégorie, appliqués à la saisie des
+  documents de vente.
+- Relances : impayés échus par client, lettres de niveau 1 à 3 en français, arabe ou anglais, imprimables,
+  historique non modifiable.
+- API publique en lecture : clés par entreprise (affichées une fois, empreinte seule conservée, données lisibles
+  choisies, révocables), `/api/v1/{customers,products,stock,invoices}`, 120 appels par minute, appels journalisés.
+- Migrations additives : `20270101100000_pieces_jointes_delais`, `20270101100100_payment_term_permissions`,
+  `20270101100200_rapports_tarifs_relances_api`, `20270101100300_api_key_lookup`,
+  `20270101100400_payment_term_trigger`. Aucune donnée existante modifiée ni supprimée.
+
+### Reste
+
+- Paiement en ligne CMI : non développé tant qu'aucun contrat n'est signé.
+- Loi 69-21 : confirmer sur le texte du Bulletin officiel (sources secondaires seulement à ce jour).
+- Mise en ligne : sur autorisation explicite uniquement.
+
 ## Vague C — Stock avancé et commerciaux (branche `feat/vague-c-stock-commerciaux`, 24/12/2026)
 
 Conception : `docs/superpowers/specs/2026-12-24-vague-c-stock-commerciaux-design.md`. Règles et choix :

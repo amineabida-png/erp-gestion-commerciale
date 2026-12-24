@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 const PDF = { name: "convention-specimen.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% convention spécimen\n%%EOF\n") };
 async function expectNoRawKeys(page: Page) {
   const text = await page.locator("main").innerText();
-  expect(text).not.toMatch(/\b(paymentTerms|attachments|customers|suppliers|errors|products)\.[a-zA-Z_]+\b/);
+  expect(text).not.toMatch(/\b(paymentTerms|attachments|customers|suppliers|errors|products|reports|imports|prices|dunning|apiKeys)\.[a-zA-Z_]+\b/);
 }
 async function confirm(page: Page, button: string) {
   await page.getByRole("button", { name: button }).first().click();
@@ -79,4 +79,111 @@ test("délais de paiement : 60 jours, convention déclarée ou scannée puis val
   await confirm(page, "Retirer");
   await expect(page.getByText("Fichier retiré").first()).toBeVisible();
   await expect(page.getByText("Aucune pièce jointe.")).toBeVisible();
+});
+
+test("import, tarifs clients, rapports et exports, relances, clés d'API", async ({ page }) => {
+  test.setTimeout(300_000);
+  const s = randomUUID().slice(0, 8);
+  const company = `Atlas Rapports ${s}`;
+  await signupCompany(page, { email: `rapports-${s}@test.ma`, password: "MotDePasse-Rapports-2026", company });
+  await page.goto("/settings/company");
+  await page.getByLabel("Identifiant fiscal (IF)").fill("12345678");
+  await page.getByLabel("Taxe professionnelle (TP)").fill("25789654");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(page.getByText("Enregistré").first()).toBeVisible();
+
+  // Import de clients : aperçu avec une erreur (rien d'enregistré), puis fichier corrigé
+  await page.goto("/imports");
+  await expect(page.getByRole("heading", { name: "Import de données" })).toBeVisible();
+  const csv = (rows: string[][]) => ({ name: "clients-specimen.csv", mimeType: "text/csv", buffer: Buffer.from("\uFEFF" + rows.map((r) => r.join(";")).join("\r\n")) });
+  await page.locator("input[name=file]").setInputFiles(csv([["Type", "Raison sociale", "ICE", "Ville"], ["Société", "Grossiste Spécimen SARL", "", "Casablanca"], ["Particulier", "Client Spécimen", "", "Rabat"]]));
+  await page.getByRole("button", { name: "Vérifier le fichier" }).click();
+  await expect(page.getByText("2 lignes lues : 1 correctes, 1 problèmes.")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "L'ICE est obligatoire pour une société." }).or(page.getByRole("cell", { name: /ICE/ })).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Importer/ })).toHaveCount(0);
+  await page.locator("input[name=file]").setInputFiles(csv([["Type", "Raison sociale", "ICE", "Adresse", "Ville"], ["Société", "Grossiste Spécimen SARL", "001523456000078", "1 rue Spécimen", "Casablanca"], ["Particulier", "Client Spécimen", "", "2 rue Spécimen", "Rabat"]]));
+  await page.getByRole("button", { name: "Vérifier le fichier" }).click();
+  await expect(page.getByText("Aucune erreur : vous pouvez lancer l'import.")).toBeVisible();
+  await page.getByRole("button", { name: "Importer 2 lignes" }).click();
+  await expect(page.getByText("2 lignes enregistrées.").first()).toBeVisible();
+  // Produit importé depuis le modèle Excel téléchargé
+  const tpl = await page.request.get("/imports/template?type=products");
+  expect(tpl.headers()["content-type"]).toContain("spreadsheetml");
+  await page.getByLabel("Que voulez-vous importer ?").selectOption("products");
+  await page.locator("input[name=file]").setInputFiles({ name: "produits.csv", mimeType: "text/csv", buffer: Buffer.from("Type;Référence;Désignation;Unité;TVA (%);Prix de vente HT\r\nStocké;CIM-35;Ciment spécimen 35 kg;unité;20;80") });
+  await page.getByRole("button", { name: "Vérifier le fichier" }).click();
+  await page.getByRole("button", { name: "Importer 1 ligne" }).click();
+  await expect(page.getByText("1 ligne enregistrée.").first()).toBeVisible();
+  await expectNoRawKeys(page);
+
+  // Tarifs : catégorie « Grossistes », prix fixe de 72,50 sur le ciment
+  await page.goto("/customers/prices");
+  await page.getByRole("button", { name: "Nouvelle catégorie" }).click();
+  await page.getByRole("dialog").locator("input[name=name]").fill("Grossistes");
+  await page.getByRole("dialog").getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("cell", { name: "Grossistes" })).toBeVisible();
+  await page.getByRole("button", { name: "Nouveau tarif" }).click();
+  const dlg = page.getByRole("dialog");
+  await dlg.locator("select[name=partyType]").selectOption("category");
+  await dlg.locator("select[name=customerCategoryId]").selectOption({ label: "Grossistes" });
+  await dlg.locator("select[name=productId]").selectOption({ label: "CIM-35 — Ciment spécimen 35 kg" });
+  await dlg.locator("input[name=value]").fill("72,50");
+  await dlg.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("cell", { name: "Catégorie : Grossistes" })).toBeVisible();
+  await page.goto("/customers");
+  await page.getByRole("link", { name: "Grossiste Spécimen SARL" }).first().click();
+  await page.getByRole("link", { name: "Modifier" }).click();
+  await page.getByLabel("Catégorie de clients").selectOption({ label: "Grossistes" });
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.locator("main")).toContainText("Grossistes");
+
+  // Facture : le prix du grossiste s'applique au choix du produit
+  await page.goto("/sales/invoices/new");
+  await page.getByLabel("Client").selectOption({ label: "Grossiste Spécimen SARL (CLI-000001)" });
+  await page.getByLabel("Mode de paiement").selectOption("VIREMENT");
+  await page.getByRole("button", { name: "Ajouter une ligne" }).click();
+  await page.getByLabel("Produit — ligne 1").selectOption({ label: "CIM-35 — Ciment spécimen 35 kg" });
+  await expect(page.getByLabel("Prix unitaire HT — ligne 1")).toHaveValue("72.50");
+  await page.getByLabel("Quantité — ligne 1").fill("10");
+  await page.getByRole("button", { name: "Enregistrer le brouillon" }).click();
+  await confirm(page, "Valider");
+  await expect(page.getByRole("heading", { name: /^Facture FA-\d{4}-00001$/ })).toBeVisible();
+
+  // Rapports : CA par client, export Excel et CSV, créances
+  await page.goto("/reports");
+  await expect(page.getByRole("heading", { name: "Chiffre d'affaires et marges" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Grossiste Spécimen SARL/ })).toContainText("725,00");
+  const xlsx = await page.request.get(await page.getByRole("link", { name: "Excel" }).getAttribute("href") as string);
+  expect([xlsx.status(), xlsx.headers()["content-type"]]).toEqual([200, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]);
+  expect((await xlsx.body()).subarray(0, 2).toString()).toBe("PK");
+  const csvRes = await page.request.get(await page.getByRole("link", { name: "CSV" }).getAttribute("href") as string);
+  expect(await csvRes.text()).toContain("Grossiste Spécimen SARL");
+  await page.getByLabel("Regrouper par").selectOption("product");
+  await page.getByRole("button", { name: "Afficher" }).click();
+  await expect(page.getByRole("row", { name: /Ciment spécimen 35 kg/ })).toContainText("10,000");
+  await page.getByRole("link", { name: "Créances clients" }).click();
+  await expect(page.getByRole("row", { name: /Grossiste Spécimen SARL/ })).toContainText("870,00");
+  await expectNoRawKeys(page);
+
+  // Relances : la facture n'est pas encore échue
+  await page.goto("/sales/dunning");
+  await expect(page.getByText("Aucun impayé échu")).toBeVisible();
+
+  // Clé d'API : affichée une fois, puis lecture des clients
+  await page.goto("/settings/api-keys");
+  await page.getByRole("button", { name: "Nouvelle clé" }).click();
+  await page.getByRole("dialog").locator("input[name=name]").fill("Site spécimen");
+  await page.getByRole("dialog").getByLabel("Clients").check();
+  await page.getByRole("dialog").getByRole("button", { name: "Générer la clé" }).click();
+  const key = (await page.getByRole("dialog").locator("code").innerText()).trim();
+  expect(key).toMatch(/^erp_[0-9a-f]{12}_/);
+  await page.getByRole("button", { name: "J'ai enregistré la clé" }).click();
+  const api = await page.request.get("/api/v1/customers", { headers: { authorization: `Bearer ${key}` } });
+  expect(api.status()).toBe(200);
+  expect((await api.json()).total).toBe(2);
+  expect((await page.request.get("/api/v1/stock", { headers: { authorization: `Bearer ${key}` } })).status()).toBe(403);
+  await page.reload();
+  await expect(page.getByRole("cell", { name: "GET /api/v1/customers" })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(key);
+  await expectNoRawKeys(page);
 });
