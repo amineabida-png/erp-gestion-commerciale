@@ -38,10 +38,10 @@ export default async function SalesReportPage({ searchParams }: { searchParams: 
           <PrintButton label={t("print")} />
         </span>} />
       <form role="search" className="mb-4 flex flex-wrap items-end gap-3 text-sm print:hidden">
-        <label className="flex flex-col gap-1">{t("from")}<input type="date" name="from" defaultValue={from} className="rounded-md border border-border-input bg-surface px-2 py-1" dir="ltr" /></label>
-        <label className="flex flex-col gap-1">{t("to")}<input type="date" name="to" defaultValue={to} className="rounded-md border border-border-input bg-surface px-2 py-1" dir="ltr" /></label>
+        <label className="flex flex-col gap-1">{t("from")}<input type="date" name="from" defaultValue={from} className="rounded-md border border-input bg-surface px-2 py-1" dir="ltr" /></label>
+        <label className="flex flex-col gap-1">{t("to")}<input type="date" name="to" defaultValue={to} className="rounded-md border border-input bg-surface px-2 py-1" dir="ltr" /></label>
         <label className="flex flex-col gap-1">{t("groupBy")}
-          <select name="by" defaultValue={by} className="rounded-md border border-border-input bg-surface px-2 py-1">
+          <select name="by" defaultValue={by} className="rounded-md border border-input bg-surface px-2 py-1">
             {GROUPS.map((g) => <option key={g} value={g}>{t(`by_${g}`)}</option>)}
           </select>
         </label>

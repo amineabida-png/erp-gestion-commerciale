@@ -46,6 +46,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "suppliers", href: "/purchases/suppliers", section: "main", permission: "purchases.suppliers.view", module: "purchases" },
   { key: "products", href: "/products", section: "main", permission: "catalog.products.view", module: "catalog" },
   { key: "categories", href: "/products/categories", section: "main", permission: "catalog.categories.view", module: "catalog" },
+  { key: "imports", href: "/imports", section: "settings", permission: "data.imports.create" },
   { key: "company", href: "/settings/company", section: "settings", permission: "settings.company.view" },
   { key: "branches", href: "/settings/branches", section: "settings", permission: "settings.branches.view" },
   { key: "warehouses", href: "/settings/warehouses", section: "settings", permission: "settings.warehouses.view" },
