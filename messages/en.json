@@ -295,7 +295,8 @@
     "dunning_nothing_overdue": "This customer has no overdue unpaid invoice.",
     "api_scope_required": "Choose at least one kind of data to read.",
     "api_too_many_keys": "10 active keys at most: revoke an unused key first.",
-    "api_key_revoked": "This key is already revoked."
+    "api_key_revoked": "This key is already revoked.",
+    "payment_card_disabled": "Card payment is not available for now: cash, cheque, bill of exchange or transfer."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -431,7 +432,25 @@
     "rib": "RIB (24 digits)",
     "ribHelp": "Printed at the bottom of quotes, orders and invoices for payment by transfer.",
     "ticketFooter": "Till ticket closing message",
-    "ticketFooterHelp": "120 characters at most. Empty: “Thank you for your visit”, in the ticket's language."
+    "ticketFooterHelp": "120 characters at most. Empty: “Thank you for your visit”, in the ticket's language.",
+    "activityTitle": "Activity",
+    "activityDescription": "Business type and stock management. Can be changed at any time.",
+    "activityLabel": "Business type",
+    "activityHelp": "For a services company, new products are proposed as “Service”.",
+    "activityNone": "Not set",
+    "activity_SERVICES": "Services company",
+    "activity_COMMERCE": "Trade (buying and reselling)",
+    "activity_INDUSTRY": "Industry, manufacturing",
+    "activity_CONSTRUCTION": "Construction and public works",
+    "activity_OTHER": "Other activity",
+    "stockLabel": "Stock management",
+    "stockCheckbox": "With stock management",
+    "stockHelp": "Untick if the company does not work with a stock: the Stock, Deliveries and Receipts menus are hidden and no quantity is tracked. Stock data already entered is kept and comes back if you tick it again.",
+    "withStock": "With stock",
+    "withoutStock": "Without stock",
+    "stockNotInPlan": "Stock management is not included in your plan.",
+    "stockNoRight": "Only a member allowed to manage modules can change this choice.",
+    "activitySave": "Save activity"
   },
   "branches": {
     "title": "Branches",
@@ -2017,7 +2036,8 @@
     "queueBlocked": "Sending stopped at ticket {number}: {reason}",
     "expectedSeq": "Number expected by the server: {expected}.",
     "retrySend": "Retry sending",
-    "queueFailed": "The ticket could not be saved on this device."
+    "queueFailed": "The ticket could not be saved on this device.",
+    "cashOnly": "Cash payment."
   },
   "purchases": {
     "type_REQUEST": "Request for quotation",
@@ -2413,7 +2433,8 @@
     "fileSales": "sales",
     "fileReceivables": "receivables",
     "filePayables": "payables",
-    "uncosted": "{count, plural, one {# stocked product was invoiced} other {# stocked products were invoiced}} beyond what left the stock over the period (invoice without delivery note, or delivered in another period): the missing cost is not counted and the margin is overstated."
+    "uncosted": "{count, plural, one {# stocked product was invoiced} other {# stocked products were invoiced}} beyond what left the stock over the period (invoice without delivery note, or delivered in another period): the missing cost is not counted and the margin is overstated.",
+    "noStock": "No stock management: the cost of sales is not tracked, so no margin is calculated."
   },
   "imports": {
     "title": "Data import",

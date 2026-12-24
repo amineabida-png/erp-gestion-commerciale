@@ -16,7 +16,7 @@ import { cashStamp } from "@/modules/sales/payments/stamp";
 import { createPaymentAction } from "@/modules/sales/payments/actions";
 
 type Invoice = { id: string; number: string | null; date: Date | string; totalTtc: string; remaining: string };
-const METHODS = ["ESPECES", "CHEQUE", "EFFET", "VIREMENT", "CARTE"] as const;
+const METHODS = ["ESPECES", "CHEQUE", "EFFET", "VIREMENT"] as const;
 const parse = (v: string) => { const n = normalizeAmount(v); return /^\d{1,12}(\.\d{1,2})?$/.test(n) ? new Decimal(n) : null; };
 
 export function PaymentForm({ customerId, customerKind, invoices, preselected, stamp, stampExempt, cashLimit, sessions, cashEnabled, today }: {
@@ -80,7 +80,7 @@ export function PaymentForm({ customerId, customerKind, invoices, preselected, s
                     {(p) => <Select {...p} name="cashSessionId" defaultValue={sessions[0]?.id ?? ""}>{sessions.length ? null : <option value="">—</option>}{sessions.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select>}
                   </FormField>
                 ) : (
-                  <FormField id="reference" label={t(`reference_${method}`)} errors={errors.reference} required={method !== "CARTE"}>{(p) => <Input {...p} name="reference" maxLength={100} dir="ltr" />}</FormField>
+                  <FormField id="reference" label={t(`reference_${method}`)} errors={errors.reference} required>{(p) => <Input {...p} name="reference" maxLength={100} dir="ltr" />}</FormField>
                 )}
                 {method === "CHEQUE" || method === "EFFET" ? (
                   <>

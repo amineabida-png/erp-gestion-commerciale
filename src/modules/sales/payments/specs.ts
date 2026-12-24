@@ -14,7 +14,8 @@ import { CASH_LIMIT_MAD, cashStamp } from "./stamp";
 import { postPayment, postPaymentCancel } from "@/modules/accounting/posting";
 import type { PaymentMethod } from "@/generated/prisma/client";
 
-export const PAYMENT_METHODS = ["ESPECES", "CHEQUE", "EFFET", "VIREMENT", "CARTE"] as const;
+/** Methods for new collections (no card for now, owner's decision of 24/12/2026); older card receipts stay readable. */
+export const PAYMENT_METHODS = ["ESPECES", "CHEQUE", "EFFET", "VIREMENT"] as const;
 /** A cheque, a bill of exchange or a transfer is identified by its reference (number of the cheque, of the bill, of the transfer). */
 const NEEDS_REFERENCE: readonly PaymentMethod[] = ["CHEQUE", "EFFET", "VIREMENT"];
 const money = (d: Decimal.Value) => new Decimal(d).toFixed(2);

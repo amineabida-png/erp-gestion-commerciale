@@ -201,7 +201,7 @@ describe("dépenses", () => {
   });
 
   it("TVA non récupérable : incluse dans la charge", async () => {
-    const x = dataOf(await runAction(createExpenseSpec, A.ctx, { date: TODAY, category: "TRAVEL", label: "Repas client", amountHt: "500", vatCode: "VAT_10", vatRecoverable: false, method: "CARTE" }));
+    const x = dataOf(await runAction(createExpenseSpec, A.ctx, { date: TODAY, category: "TRAVEL", label: "Repas client", amountHt: "500", vatCode: "VAT_10", vatRecoverable: false, method: "VIREMENT", reference: "VIR-REPAS" }));
     expect((await entryOf("EXPENSE", x.id)).lines).toEqual(["6143 D 550.00", "5141 C 550.00"]);
   });
 

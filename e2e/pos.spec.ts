@@ -87,7 +87,7 @@ test("vente au comptoir en ligne : scan, espèces, rendu, ticket, facture, annul
   await scan(page, "6111000000017");
   await expect(page.getByLabel("Quantité — Stylo bleu")).toHaveValue("2");
   await expect(page.getByTestId("pos-total")).toContainText("240,00");
-  await page.getByRole("button", { name: "Espèces", exact: true }).click();
+  await expect(page.getByText("Paiement en espèces.")).toBeVisible();
   await page.getByRole("textbox", { name: "Montant reçu" }).fill("300");
   await expect(page.getByTestId("pos-stamp")).toContainText("0,60");
   await expect(page.getByTestId("pos-change")).toContainText("59,40");
@@ -99,9 +99,10 @@ test("vente au comptoir en ligne : scan, espèces, rendu, ticket, facture, annul
   await expect(receipt).toContainText("À bientôt au Bazar Atlas");
   await receipt.getByRole("button", { name: "Nouvelle vente" }).click();
 
-  // Deuxième vente par carte, puis facture sur demande du client.
+  // Deuxième vente (espèces seulement pour le moment : pas de carte sans contrat CMI), puis facture sur demande.
   await scan(page, "STY-01");
-  await page.getByRole("button", { name: "Carte", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Carte", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Paiement en espèces.")).toBeVisible();
   await page.getByRole("button", { name: "Valider la vente" }).click();
   await expect(page.getByRole("dialog", { name: "Ticket de caisse" })).toContainText(`TK-C1-${YEAR}-000002`);
 

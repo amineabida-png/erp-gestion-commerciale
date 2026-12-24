@@ -494,25 +494,35 @@ model TenantModule {
 }
 
 model TenantSettings {
-  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId           String    @unique @map("tenant_id") @db.Uuid
-  defaultLocale      String    @default("fr") @map("default_locale")
-  timezone           String    @default("Africa/Casablanca")
-  dateFormat         String    @default("dd/MM/yyyy") @map("date_format")
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String        @unique @map("tenant_id") @db.Uuid
+  defaultLocale      String        @default("fr") @map("default_locale")
+  timezone           String        @default("Africa/Casablanca")
+  dateFormat         String        @default("dd/MM/yyyy") @map("date_format")
   /// Exception au timbre de 0,25 % sur les espèces (CGI art. 252-I-B, 2e alinéa) ; null = soumise
-  cashStampExemption String?   @map("cash_stamp_exemption")
+  cashStampExemption String?       @map("cash_stamp_exemption")
   /// Entrepôt suivi en stock : les bons de livraison en sortent ; null = stock non encore mis en place
-  stockWarehouseId   String?   @map("stock_warehouse_id") @db.Uuid
+  stockWarehouseId   String?       @map("stock_warehouse_id") @db.Uuid
   /// Régime de déclaration de la TVA (CGI art. 108) : mensuel ou trimestriel
-  vatRegime          VatRegime @default(QUARTERLY) @map("vat_regime")
+  vatRegime          VatRegime     @default(QUARTERLY) @map("vat_regime")
   /// Fait générateur (CGI art. 95) : encaissement, ou débit sur option
-  vatBasis           VatBasis  @default(ENCAISSEMENT) @map("vat_basis")
+  vatBasis           VatBasis      @default(ENCAISSEMENT) @map("vat_basis")
   /// Prorata de déduction en % (CGI art. 104) ; 100 sans opérations hors champ ou exonérées sans droit à déduction
-  vatProrata         Decimal   @default(100) @map("vat_prorata") @db.Decimal(5, 2)
-  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  tenant             Tenant    @relation(fields: [tenantId], references: [id])
+  vatProrata         Decimal       @default(100) @map("vat_prorata") @db.Decimal(5, 2)
+  /// Type d'activité déclaré par l'entreprise (services, commerce...) ; null = non renseigné
+  activityType       ActivityType? @map("activity_type")
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant             Tenant        @relation(fields: [tenantId], references: [id])
 
   @@map("tenant_settings")
+}
+
+enum ActivityType {
+  SERVICES
+  COMMERCE
+  INDUSTRY
+  CONSTRUCTION
+  OTHER
 }
 
 model TenantTaxRate {

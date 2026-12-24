@@ -187,3 +187,25 @@ test("import, tarifs clients, rapports et exports, relances, clés d'API", async
   await expect(page.locator("main")).not.toContainText(key);
   await expectNoRawKeys(page);
 });
+
+test("société de services sans stock : choix dans les paramètres, menus adaptés, produit « Service » par défaut", async ({ page }) => {
+  test.setTimeout(180_000);
+  const s = randomUUID().slice(0, 8);
+  await signupCompany(page, { email: `services-${s}@test.ma`, password: "MotDePasse-Services-2026", company: `Atlas Services ${s}` });
+  const nav = page.getByRole("navigation").first();
+  await page.goto("/settings/company");
+  await expect(nav.getByRole("link", { name: "Livraisons", exact: true })).toBeVisible();
+  await page.getByLabel("Type d'activité").selectOption("SERVICES");
+  await page.getByRole("checkbox", { name: /Avec gestion du stock/ }).uncheck();
+  await page.getByRole("button", { name: "Enregistrer l'activité" }).click();
+  await expect(page.getByText("Enregistré").first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: /Avec gestion du stock/ })).not.toBeChecked();
+  for (const name of ["Livraisons", "Réceptions", "Stock"]) await expect(nav.getByRole("link", { name, exact: true })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Factures", exact: true })).toBeVisible();
+  await page.goto("/products/new");
+  await expect(page.locator("select[name=kind]")).toHaveValue("SERVICE");
+  await page.goto("/reports");
+  await expect(page.getByText("Gestion sans stock : le coût des ventes n'est pas suivi, la marge n'est donc pas calculée.")).toBeVisible();
+  await expectNoRawKeys(page);
+});

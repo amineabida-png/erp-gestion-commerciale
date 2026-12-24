@@ -295,7 +295,8 @@
     "dunning_nothing_overdue": "Ce client n'a aucune facture échue impayée.",
     "api_scope_required": "Choisissez au moins une donnée à lire.",
     "api_too_many_keys": "10 clés actives au plus : révoquez une clé inutile d'abord.",
-    "api_key_revoked": "Cette clé est déjà révoquée."
+    "api_key_revoked": "Cette clé est déjà révoquée.",
+    "payment_card_disabled": "Le paiement par carte n'est pas disponible pour le moment : espèces, chèque, effet ou virement."
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -431,7 +432,25 @@
     "rib": "RIB (24 chiffres)",
     "ribHelp": "Imprimé en bas des devis, bons de commande et factures pour le paiement par virement.",
     "ticketFooter": "Message de fin du ticket de caisse",
-    "ticketFooterHelp": "120 caractères au plus. Vide : « Merci de votre visite », dans la langue du ticket."
+    "ticketFooterHelp": "120 caractères au plus. Vide : « Merci de votre visite », dans la langue du ticket.",
+    "activityTitle": "Activité",
+    "activityDescription": "Type d'activité et gestion du stock. Modifiable à tout moment.",
+    "activityLabel": "Type d'activité",
+    "activityHelp": "Pour une société de services, les nouveaux produits sont proposés comme « Service ».",
+    "activityNone": "Non renseigné",
+    "activity_SERVICES": "Société de services",
+    "activity_COMMERCE": "Commerce (achat-revente)",
+    "activity_INDUSTRY": "Industrie, fabrication",
+    "activity_CONSTRUCTION": "Bâtiment et travaux publics",
+    "activity_OTHER": "Autre activité",
+    "stockLabel": "Gestion du stock",
+    "stockCheckbox": "Avec gestion du stock",
+    "stockHelp": "Décochez si l'entreprise ne travaille pas avec un stock : les menus Stock, Livraisons et Réceptions sont masqués et aucune quantité n'est suivie. Les données de stock déjà saisies sont conservées et reviennent si vous recochez.",
+    "withStock": "Avec stock",
+    "withoutStock": "Sans stock",
+    "stockNotInPlan": "La gestion du stock n'est pas comprise dans votre offre.",
+    "stockNoRight": "Seul un membre autorisé à gérer les modules peut changer ce choix.",
+    "activitySave": "Enregistrer l'activité"
   },
   "branches": {
     "title": "Agences",
@@ -2017,7 +2036,8 @@
     "queueBlocked": "Envoi arrêté au ticket {number} : {reason}",
     "expectedSeq": "Numéro attendu par le serveur : {expected}.",
     "retrySend": "Réessayer l'envoi",
-    "queueFailed": "Le ticket n'a pas pu être enregistré sur ce poste."
+    "queueFailed": "Le ticket n'a pas pu être enregistré sur ce poste.",
+    "cashOnly": "Paiement en espèces."
   },
   "purchases": {
     "type_REQUEST": "Demande de prix",
@@ -2413,7 +2433,8 @@
     "fileSales": "ventes",
     "fileReceivables": "creances",
     "filePayables": "dettes",
-    "uncosted": "{count, plural, one {# produit stocké a été facturé} other {# produits stockés ont été facturés}} au-delà de ce qui est sorti du stock sur la période (facture sans bon de livraison, ou livraison sur une autre période) : le coût manquant n'est pas compté et la marge est surestimée."
+    "uncosted": "{count, plural, one {# produit stocké a été facturé} other {# produits stockés ont été facturés}} au-delà de ce qui est sorti du stock sur la période (facture sans bon de livraison, ou livraison sur une autre période) : le coût manquant n'est pas compté et la marge est surestimée.",
+    "noStock": "Gestion sans stock : le coût des ventes n'est pas suivi, la marge n'est donc pas calculée."
   },
   "imports": {
     "title": "Import de données",

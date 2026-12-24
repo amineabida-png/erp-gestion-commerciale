@@ -19,8 +19,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function ProductForm({ mode, product, categories, vatOptions, canSeeCost }: {
-  mode: "create" | "edit"; product?: ProductDetail; categories: Option[]; vatOptions: VatOption[]; canSeeCost: boolean;
+export function ProductForm({ mode, product, categories, vatOptions, canSeeCost, defaultKind = "STOCK" }: {
+  mode: "create" | "edit"; product?: ProductDetail; categories: Option[]; vatOptions: VatOption[]; canSeeCost: boolean; defaultKind?: "STOCK" | "SERVICE";
 }) {
   const t = useTranslations("products");
   const tu = useTranslations("units");
@@ -50,7 +50,7 @@ export function ProductForm({ mode, product, categories, vatOptions, canSeeCost 
           <Section title={t("sectionGeneral")}>
             <FormField id="kind" label={t("kind")} errors={errors.kind} required>
               {(p) => (
-                <Select {...p} name="kind" defaultValue={v("kind") || "STOCK"}>
+                <Select {...p} name="kind" defaultValue={v("kind") || defaultKind}>
                   <option value="STOCK">{t("kind_STOCK")}</option>
                   <option value="SERVICE">{t("kind_SERVICE")}</option>
                 </Select>

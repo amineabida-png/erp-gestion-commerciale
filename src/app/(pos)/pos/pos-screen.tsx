@@ -24,6 +24,8 @@ import type { PosBootstrap, PosProduct, PosRegister } from "@/modules/pos/specs"
 
 type CartLine = { product: PosProduct; quantity: string; discountPercent: string };
 type Mode = "cash" | "card" | "mixed";
+/** Cash only for now (owner's decision of 24/12/2026: no card until a CMI contract is signed). */
+const POS_MODES: readonly Mode[] = ["cash"];
 
 const REGISTER_KEY = "pos.registerId";
 const amount = (v: string) => (/^\d+([.,]\d{0,2})?$/.test(v.trim()) ? v.trim().replace(",", ".") : null);
@@ -317,11 +319,11 @@ export function PosScreen({ registers, locale, canViewTickets }: { registers: Po
           <div className="space-y-3 border-t border-border p-4">
             <div className="flex items-baseline justify-between text-sm text-muted"><span>{t("totalHt")}</span><bdi dir="ltr">{money(totals.totalHt)}</bdi></div>
             <div className="flex items-baseline justify-between"><span className="text-lg font-semibold">{t("total")}</span><bdi dir="ltr" data-testid="pos-total" className="text-3xl font-bold tabular-nums">{money(ttc)}</bdi></div>
-            <div className="grid grid-cols-3 gap-2" role="group" aria-label={t("paymentMode")}>
-              {(["cash", "card", "mixed"] as const).map((m) => (
+            {POS_MODES.length > 1 ? <div className="grid grid-cols-3 gap-2" role="group" aria-label={t("paymentMode")}>
+              {POS_MODES.map((m) => (
                 <Button key={m} size="lg" variant={mode === m ? "primary" : "secondary"} aria-pressed={mode === m} onClick={() => setMode(m)}>{t(m)}</Button>
               ))}
-            </div>
+            </div> : <p className="text-sm text-muted">{t("cashOnly")}</p>}
             {mode === "mixed" ? (
               <label className="block text-sm">{t("cashPart")}
                 <Input value={cashPart} onChange={(e) => setCashPart(e.target.value)} inputMode="decimal" dir="ltr" className="mt-1 h-11 text-lg" />

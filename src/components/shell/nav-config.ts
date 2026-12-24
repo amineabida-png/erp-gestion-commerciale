@@ -15,7 +15,8 @@ export type NavItem = {
   section: "main" | "settings";
   /** null = every member of the company */
   permission: Permission | null;
-  module?: ModuleKey;
+  /** Every listed module must be on (deliveries and receipts need sales/purchases and the stock). */
+  module?: ModuleKey | readonly ModuleKey[];
 };
 
 // Only routes that exist are listed (a unit test checks every href against src/app).
@@ -23,7 +24,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "dashboard", href: "/", section: "main", permission: null },
   { key: "quotes", href: "/sales/quotes", section: "main", permission: "sales.quotes.view", module: "sales" },
   { key: "orders", href: "/sales/orders", section: "main", permission: "sales.orders.view", module: "sales" },
-  { key: "deliveries", href: "/sales/deliveries", section: "main", permission: "sales.deliveries.view", module: "sales" },
+  { key: "deliveries", href: "/sales/deliveries", section: "main", permission: "sales.deliveries.view", module: ["sales", "inventory"] },
   { key: "invoices", href: "/sales/invoices", section: "main", permission: "sales.invoices.view", module: "sales" },
   { key: "creditNotes", href: "/sales/credit-notes", section: "main", permission: "sales.credit_notes.view", module: "sales" },
   { key: "payments", href: "/sales/payments", section: "main", permission: "sales.payments.view", module: "sales" },
@@ -31,7 +32,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "commissions", href: "/sales/commissions", section: "main", permission: "sales.commissions.view", module: "sales" },
   { key: "purchaseRequests", href: "/purchases/requests", section: "main", permission: "purchases.requests.view", module: "purchases" },
   { key: "purchaseOrders", href: "/purchases/orders", section: "main", permission: "purchases.orders.view", module: "purchases" },
-  { key: "purchaseReceipts", href: "/purchases/receipts", section: "main", permission: "purchases.receipts.view", module: "purchases" },
+  { key: "purchaseReceipts", href: "/purchases/receipts", section: "main", permission: "purchases.receipts.view", module: ["purchases", "inventory"] },
   { key: "purchaseInvoices", href: "/purchases/invoices", section: "main", permission: "purchases.invoices.view", module: "purchases" },
   { key: "purchaseCreditNotes", href: "/purchases/credit-notes", section: "main", permission: "purchases.credit_notes.view", module: "purchases" },
   { key: "supplierPayments", href: "/purchases/payments", section: "main", permission: "purchases.payments.view", module: "purchases" },
@@ -68,7 +69,7 @@ export type NavSection = { key: NavItem["section"]; items: NavItem[] };
 
 export function buildNav(permissions: ReadonlySet<string>, enabledModules: ReadonlySet<string>): NavSection[] {
   const visible = NAV_ITEMS.filter(
-    (i) => (i.permission === null || permissions.has(i.permission)) && (!i.module || enabledModules.has(i.module)),
+    (i) => (i.permission === null || permissions.has(i.permission)) && (!i.module || ([] as ModuleKey[]).concat(i.module).every((m) => enabledModules.has(m))),
   );
   return (["main", "settings"] as const)
     .map((key) => ({ key, items: visible.filter((i) => i.section === key) }))

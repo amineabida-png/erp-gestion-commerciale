@@ -66,7 +66,7 @@ describe("écritures comptables générées (loi 9-88 ; plan de comptes du CGNC)
     const inv = await validatedInvoice(A.ctx, A.customer, A.product); // 960
     const cash = dataOf(await pay({ method: "ESPECES", cashSessionId: session, amount: "960", allocations: [{ invoiceId: inv, amount: "960" }] }));
     expect(await linesOf("PAYMENT", cash.id)).toMatchObject({ journal: "CA", lines: ["5161 D 962.40", "3421 C 960.00", "4457 C 2.40"] });
-    const cases: [string, string][] = [["CHEQUE", "5111"], ["EFFET", "3425"], ["VIREMENT", "5141"], ["CARTE", "5141"]];
+    const cases: [string, string][] = [["CHEQUE", "5111"], ["EFFET", "3425"], ["VIREMENT", "5141"]];
     for (const [method, account] of cases) {
       const i = await validatedInvoice(A.ctx, A.customer, A.product, "1");
       const p = dataOf(await pay({ method, reference: "REF-1", amount: "96", allocations: [{ invoiceId: i, amount: "96" }] }));

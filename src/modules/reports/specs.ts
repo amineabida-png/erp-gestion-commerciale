@@ -6,7 +6,7 @@ import type { Tx } from "@/platform/db/tenant";
 import { casablancaToday } from "@/platform/fiscal/rates";
 import { can } from "@/platform/permissions/can";
 import type { Permission } from "@/platform/permissions/catalog";
-import { assertModuleEnabled } from "@/platform/tenancy/modules";
+import { assertModuleEnabled, isModuleEnabled } from "@/platform/tenancy/modules";
 
 // Reports (wave D). Revenue = validated invoices minus validated credit notes (by their date) plus validated till tickets
 // (an invoice drawn from a ticket is not counted twice): the same definition as the dashboard. Margin = revenue minus the
@@ -20,7 +20,9 @@ export type SalesRow = { key: string; label: string; code: string | null; quanti
 export type SalesReport = { from: string; to: string; by: Group; rows: SalesRow[]; total: { ht: string; cost: string | null; margin: string | null; marginPercent: string | null }; showMargin: boolean;
   /** Stocked products invoiced over the period beyond what left the stock (invoice without delivery note, or delivered
    *  in another period): their cost is missing, so the margin is overstated. */
-  uncostedProducts: number };
+  uncostedProducts: number;
+  /** Company without stock management: no cost is tracked, so no margin is shown. */
+  noStock: boolean };
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "errors.date_format" }).refine((v) => !Number.isNaN(Date.parse(`${v}T00:00:00Z`)), { message: "errors.date_format" });
 export const salesInput = z.object({ from: day, to: day, by: z.enum(GROUPS) }).superRefine((v, c) => {
@@ -108,7 +110,8 @@ export const getSalesReportSpec: ActionSpec<z.output<typeof salesInput>, SalesRe
   permission: "reports.analytics.view", module: "sales", input: salesInput as unknown as z.ZodType<z.output<typeof salesInput>>,
   async handler({ ctx, input, tx }) {
     if (!can(ctx.permissions, "sales.invoices.view")) throw new ActionError("FORBIDDEN", "errors.forbidden");
-    const showMargin = can(ctx.permissions, "catalog.costs.view");
+    const noStock = !(await isModuleEnabled(tx, "inventory"));
+    const showMargin = !noStock && can(ctx.permissions, "catalog.costs.view");
     const raw = await salesRows(tx, new Date(`${input.from}T00:00:00Z`), new Date(`${input.to}T00:00:00Z`), input.by);
     let tHt = new Decimal(0), tCost = new Decimal(0);
     const rows = raw.map((r) => {
@@ -124,7 +127,7 @@ export const getSalesReportSpec: ActionSpec<z.output<typeof salesInput>, SalesRe
     }).filter((r) => r.ht !== "0.00" || (showMargin && r.cost !== "0.00"));
     const tMargin = tHt.minus(tCost);
     return {
-      from: input.from, to: input.to, by: input.by, rows, showMargin,
+      from: input.from, to: input.to, by: input.by, rows, showMargin, noStock,
       uncostedProducts: showMargin ? await uncostedProducts(tx, new Date(`${input.from}T00:00:00Z`), new Date(`${input.to}T00:00:00Z`)) : 0,
       total: { ht: money(tHt), cost: showMargin ? money(tCost) : null, margin: showMargin ? money(tMargin) : null, marginPercent: showMargin ? pct(tMargin, tHt) : null },
     };

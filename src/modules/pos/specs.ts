@@ -33,7 +33,14 @@ type TicketInput = z.output<typeof ticketInput>;
 export const createTicketSpec: ActionSpec<TicketInput, { id: string; number: string; replayed: boolean }> = {
   permission: "pos.tickets.create", module: "cash", input: ticketInput as unknown as z.ZodType<TicketInput>,
   audit: { action: "pos.ticket_create", entity: "pos_ticket" },
-  handler: ({ ctx, input, tx }) => recordTicket(tx, ctx, { ...input, soldAt: new Date() }),
+  handler: async ({ ctx, input, tx }) => {
+    // No card for now (owner's decision of 24/12/2026, no CMI contract). A replay of a ticket already recorded is
+    // still answered; offline tickets synced later are accepted as sold (syncTicketSpec).
+    if (new Decimal(input.cardAmount || 0).gt(0) && !(await tx.posTicket.findUnique({ where: { id: input.id }, select: { id: true } }))) {
+      throw new ActionError("VALIDATION", "errors.payment_card_disabled");
+    }
+    return recordTicket(tx, ctx, { ...input, soldAt: new Date() });
+  },
 };
 
 // ── Annulation ──

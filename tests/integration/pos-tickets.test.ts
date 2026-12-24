@@ -40,12 +40,9 @@ describe("ticket de caisse : enregistrement", () => {
     expect(t2.number).toBe(`TK-C1-${year}-000002`);
   });
 
-  it("paiement mixte : 5161 pour les espèces et le timbre, 5141 pour la carte", async () => {
-    const t = dataOf(await runAction(createTicketSpec, A.ctx, sale(A, { lines: [{ productId: A.posProduct, quantity: "1", discountPercent: "0" }], cashAmount: "20.00", cardAmount: "100.00", cashReceived: "20.05", cardReference: "AUT-4471" })));
-    const entry = await platformDb.journalEntry.findFirstOrThrow({ where: { sourceType: "POS_TICKET", sourceId: t.id }, include: { lines: { orderBy: { position: "asc" } } } });
-    expect(entry.lines.map((l) => [l.accountCode, l.debit.toFixed(2), l.credit.toFixed(2)])).toEqual([
-      ["5161", "20.05", "0.00"], ["5141", "100.00", "0.00"], ["7111", "0.00", "100.00"], ["4455", "0.00", "20.00"], ["4457", "0.00", "0.05"],
-    ]);
+  it("carte : refusée pour une vente en ligne (espèces seulement pour le moment, décision du 24/12/2026)", async () => {
+    const r = await runAction(createTicketSpec, A.ctx, sale(A, { lines: [{ productId: A.posProduct, quantity: "1", discountPercent: "0" }], cashAmount: "20.00", cardAmount: "100.00", cashReceived: "20.05", cardReference: "AUT-4471" }));
+    expect(msg(r)).toBe("errors.payment_card_disabled");
   });
 
   it("même identifiant envoyé deux fois en parallèle : un seul ticket", async () => {
@@ -123,11 +120,11 @@ describe("ticket de caisse : annulation, facture, manques", () => {
 
   it("facture depuis un ticket : FA validée, mêmes totaux, réglée, sans écriture VT, avoir refusé", async () => {
     const company = dataOf(await runAction(createCustomerSpec, A.ctx, { kind: "COMPANY", name: "Atlas SARL", ice: "001525487000088", billingAddress: "5 bd Zerktouni", billingCity: "Casablanca" })).id;
-    const t = dataOf(await runAction(createTicketSpec, A.ctx, sale(A, { cashAmount: "40.00", cardAmount: "200.00", cashReceived: "40.10" })));
+    const t = dataOf(await runAction(createTicketSpec, A.ctx, sale(A, { cashAmount: "240.00", cashReceived: "240.60" })));
     const inv = dataOf(await runAction(invoiceTicketSpec, A.ctx, { id: t.id, customerId: company }));
     expect(inv.number).toMatch(/^FA-\d{4}-\d{5}$/);
     const d = await platformDb.salesDocument.findUniqueOrThrow({ where: { id: inv.invoiceId }, include: { lines: true, vatTotals: true } });
-    expect(d).toMatchObject({ type: "INVOICE", status: "VALIDATED", posTicketId: t.id, paymentMode: "ESPECES_CARTE" });
+    expect(d).toMatchObject({ type: "INVOICE", status: "VALIDATED", posTicketId: t.id, paymentMode: "ESPECES" });
     expect([d.totalHt.toFixed(2), d.totalVat.toFixed(2), d.totalTtc.toFixed(2)]).toEqual(["200.00", "40.00", "240.00"]);
     expect((d.customerSnapshot as { ice: string }).ice).toBe("001525487000088");
     expect(await platformDb.journalEntry.count({ where: { sourceId: inv.invoiceId } })).toBe(0);
