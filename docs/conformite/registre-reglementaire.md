@@ -267,3 +267,28 @@ Choix de l'éditeur, **à valider par un expert-comptable** :
 - bilan et CPC calculés directement sur les écritures de l'exercice, avec les colonnes « exercice » et « exercice
   précédent » seulement ; la variation de stock se passe par une écriture d'inventaire manuelle avant la clôture ;
 - rapprochement bancaire du seul compte 5141 ; pointage automatique sur un montant identique à 7 jours près.
+
+## Stock avancé et commerciaux (vague C, 24/12/2026)
+
+### Textes appliqués (déjà lus, voir « Ventes et stock » plus haut)
+
+| Règle | Texte | Application |
+|---|---|---|
+| Évaluation des biens fongibles | Loi 9-88 art. 14 (coût moyen ou premier entré, premier sorti) | Coût moyen pondéré inchangé, calculé par produit **et par entrepôt** |
+| Coût moyen après chaque entrée | CGNC p. 214-215 | Un transfert sort au coût moyen de l'entrepôt de départ et entre à ce même coût dans l'entrepôt d'arrivée, qui recalcule son coût moyen ; une annulation de transfert fait revenir la marchandise au même coût |
+| Pas d'écriture pour les mouvements | Inventaire intermittent (section « Ventes et stock ») | Transferts, entrées et sorties de lots sans écriture comptable ; la valeur totale du stock de l'entreprise ne change pas avec un transfert |
+
+Aucun texte nouveau n'a été lu pour cette vague : elle n'introduit ni taux, ni seuil, ni écriture réglementaire.
+
+### Choix de l'éditeur (pas d'obligation légale générale)
+
+- **Lots et numéros de série** : outil de traçabilité ; le coût reste celui de l'entrepôt (pas de coût par lot). Les
+  règles propres à certains secteurs (médicament, denrées alimentaires, etc.) ne sont pas couvertes par cette version.
+- **FEFO** (le lot qui expire en premier sort en premier, puis le plus ancien) : proposition à la sortie, modifiable ;
+  ce n'est pas une méthode d'évaluation et elle n'a pas d'effet sur le coût.
+- **Stock minimum** : alerte quand le total de tous les entrepôts passe sous le seuil saisi sur le produit.
+- **Commissions** : calculées sur le HT encaissé (encaissement × HT / TTC de la facture, taux par ligne selon le
+  commercial et la famille du produit) ; un encaissement annulé est déduit le mois de son annulation ; le commercial
+  est celui du client à la validation de la facture. « Marquer payée » fige le montant **sans écriture comptable** :
+  le paiement (salaire, prime ou honoraires) et ses charges sociales et fiscales restent à traiter par la paie ou par
+  l'expert-comptable.

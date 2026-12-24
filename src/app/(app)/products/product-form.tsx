@@ -111,6 +111,18 @@ export function ProductForm({ mode, product, categories, vatOptions, canSeeCost 
               </FormField>
             ) : null}
           </Section>
+          <Section title={t("sectionStock")}>
+            <FormField id="tracking" label={t("tracking")} help={t("trackingHelp")} errors={errors.tracking}>
+              {(p) => (
+                <Select {...p} name="tracking" defaultValue={v("tracking") || "NONE"}>
+                  {(["NONE", "LOT", "SERIAL"] as const).map((k) => <option key={k} value={k}>{t(`tracking_${k}`)}</option>)}
+                </Select>
+              )}
+            </FormField>
+            <FormField id="minStock" label={t("minStock")} help={t("minStockHelp")} errors={errors.minStock}>
+              {(p) => <Input {...p} name="minStock" defaultValue={product?.minStock ? String(Number(product.minStock)) : ""} dir="ltr" inputMode="decimal" />}
+            </FormField>
+          </Section>
         </>
       )}
     </ActionForm>

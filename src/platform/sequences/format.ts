@@ -2,11 +2,12 @@ export type DocType =
   | "QUOTE" | "SALES_ORDER" | "DELIVERY" | "INVOICE" | "DOWN_PAYMENT"
   | "CREDIT_NOTE" | "TICKET" | "PAYMENT_RECEIPT"
   | "PURCHASE_REQUEST" | "PURCHASE_ORDER" | "PURCHASE_RECEIPT" | "PURCHASE_INVOICE" | "PURCHASE_CREDIT_NOTE"
-  | "SUPPLIER_PAYMENT" | "EXPENSE";
+  | "SUPPLIER_PAYMENT" | "EXPENSE" | "STOCK_TRANSFER";
 
 export const DOC_TYPES: readonly DocType[] = [
   "QUOTE", "SALES_ORDER", "DELIVERY", "INVOICE", "DOWN_PAYMENT", "CREDIT_NOTE", "TICKET", "PAYMENT_RECEIPT",
   "PURCHASE_REQUEST", "PURCHASE_ORDER", "PURCHASE_RECEIPT", "PURCHASE_INVOICE", "PURCHASE_CREDIT_NOTE", "SUPPLIER_PAYMENT", "EXPENSE",
+  "STOCK_TRANSFER",
 ];
 
 export const DEFAULT_SEQUENCE_FORMATS: Record<DocType, string> = {
@@ -26,6 +27,8 @@ export const DEFAULT_SEQUENCE_FORMATS: Record<DocType, string> = {
   PURCHASE_CREDIT_NOTE: "AF-{YYYY}-{SEQ:5}",
   SUPPLIER_PAYMENT: "RF-{YYYY}-{SEQ:5}",
   EXPENSE: "DE-{YYYY}-{SEQ:5}",
+  // Transferts entre entrepôts (vague C) ; la migration ajoute la séquence aux exercices existants.
+  STOCK_TRANSFER: "TR-{YYYY}-{SEQ:5}",
 };
 
 const SEQ_TOKEN = /\{SEQ(?::(\d{1,2}))?\}/;

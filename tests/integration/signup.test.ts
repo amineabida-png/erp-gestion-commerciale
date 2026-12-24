@@ -32,7 +32,7 @@ describe("createTenantWithOwner", () => {
 
     const fy = await platformDb.fiscalYear.findMany({ where: { tenantId } });
     expect(fy).toHaveLength(1);
-    expect(await platformDb.documentSequence.count({ where: { tenantId } })).toBe(15);
+    expect(await platformDb.documentSequence.count({ where: { tenantId } })).toBe(16);
     const modules = await platformDb.tenantModule.findMany({ where: { tenantId } });
     expect(modules.map((m) => m.moduleKey).sort()).toEqual(["accounting", "cash", "catalog", "crm", "expenses", "inventory", "purchases", "sales"]);
 

@@ -1,5 +1,7 @@
 "use client";
 
+import type { StockValidation } from "@/modules/inventory/specs";
+import { StockValidate } from "@/components/stock/stock-validate";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -16,8 +18,9 @@ import {
 import type { PurchaseRemainingView } from "@/modules/purchases/documents/transform";
 import { PURCHASE_DOC_CONFIG, type PurchaseDocType } from "@/modules/purchases/documents/types";
 
-export function PurchaseActions({ type, id, canValidate, canDelete, canCancel, remaining }: {
+export function PurchaseActions({ type, id, canValidate, canDelete, canCancel, remaining, stock }: {
   type: PurchaseDocType; id: string; canValidate: boolean; canDelete: boolean; canCancel: boolean; remaining: PurchaseRemainingView | null;
+  stock?: StockValidation | null;
 }) {
   const t = useTranslations("purchases");
   const ts = useTranslations("sales");
@@ -25,7 +28,10 @@ export function PurchaseActions({ type, id, canValidate, canDelete, canCancel, r
   const list = `/purchases/${PURCHASE_DOC_CONFIG[type].slug}`;
   return (
     <div className="flex flex-wrap gap-2">
-      {canValidate ? (
+      {canValidate && type === "RECEIPT" ? (
+        <StockValidate mode="receipt" id={id} data={stock ?? null} label={ts("validate")} title={ts("validateTitle")} message={t(`validateMessage_${type}`)}
+          action={(raw) => validatePurchaseDocumentAction(type, raw)} successMessage={ts("validated")} />
+      ) : canValidate ? (
         <ConfirmAction label={ts("validate")} title={ts("validateTitle")} message={t(`validateMessage_${type}`)} confirmLabel={ts("validate")} variant="primary"
           action={(raw) => validatePurchaseDocumentAction(type, raw)} payload={{ id }} successMessage={ts("validated")} />
       ) : null}

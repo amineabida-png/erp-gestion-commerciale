@@ -3,12 +3,13 @@ import { ActionError } from "@/platform/actions/errors";
 import type { Tx } from "@/platform/db/tenant";
 import { isModuleEnabled } from "@/platform/tenancy/modules";
 import type { StockMoveKind } from "@/generated/prisma/client";
+import { checkLotProducts, entryLot, exitAllocations, type EntryLot, type ExitLot } from "./lots";
 
 // Weighted average cost after each entry (CGNC, "Méthode du coût moyen pondéré après chaque entrée", p. 214-215):
 // the unit cost is recomputed at each entry ((stock value + entry value) / (stock quantity + entry quantity)) and
 // values every exit until the next entry. Law 9-88 art. 14: fungible goods at weighted average cost or FIFO.
 
-export const ENTRY_KINDS: readonly StockMoveKind[] = ["OPENING", "RECEIPT", "ADJUSTMENT_IN", "DELIVERY_CANCEL", "RETURN_IN", "POS_CANCEL"];
+export const ENTRY_KINDS: readonly StockMoveKind[] = ["OPENING", "RECEIPT", "ADJUSTMENT_IN", "DELIVERY_CANCEL", "RETURN_IN", "POS_CANCEL", "TRANSFER_IN", "TRANSFER_CANCEL"];
 type Ctx = { tenantId: string; membershipId: string };
 
 export type MoveInput = {
@@ -16,6 +17,9 @@ export type MoveInput = {
   /** Entries: unit cost given (opening, receipt) or the entry value (cancelled delivery); default: current average cost. */
   unitCost?: Decimal.Value; value?: Decimal.Value; salesDocumentId?: string | null; posTicketId?: string | null; reference?: string | null;
   purchaseDocumentId?: string | null;
+  transferId?: string | null;
+  /** Lot or serial number of the move (products tracked by lot); its quantity per warehouse follows the move. */
+  lotId?: string | null;
   /** Exit only: take out what is left instead of refusing (till sale: the goods are already in the customer's hands). */
   clampToStock?: boolean;
 };
@@ -57,13 +61,23 @@ export async function applyMove(tx: Tx, ctx: Ctx, m: MoveInput): Promise<{ id: s
     total = value0.minus(value);
     cost = cost0;
   }
+  if (m.lotId) {
+    const key = { tenantId_lotId_warehouseId: { tenantId: ctx.tenantId, lotId: m.lotId, warehouseId: m.warehouseId } };
+    await tx.stockLotLevel.upsert({ where: key, update: {}, create: { tenantId: ctx.tenantId, lotId: m.lotId, warehouseId: m.warehouseId } });
+    await tx.$queryRaw`SELECT id FROM stock_lot_level WHERE tenant_id = ${ctx.tenantId}::uuid AND lot_id = ${m.lotId}::uuid AND warehouse_id = ${m.warehouseId}::uuid FOR UPDATE`;
+    const ll = await tx.stockLotLevel.findUniqueOrThrow({ where: key });
+    const lq = new Decimal(ll.quantity.toString());
+    const entry = ENTRY_KINDS.includes(m.kind);
+    if (!entry && q.gt(lq)) throw new ActionError("CONFLICT", "errors.lot_stock_insufficient");
+    await tx.stockLotLevel.update({ where: { id: ll.id }, data: { quantity: (entry ? lq.plus(q) : lq.minus(q)).toFixed(3) } });
+  }
   await tx.stockLevel.update({ where: { id: lv.id }, data: { quantity: qty.toFixed(3), value: total.toFixed(2), unitCost: cost.toFixed(4) } });
   const move = await tx.stockMove.create({
     data: {
       tenantId: ctx.tenantId, productId: m.productId, warehouseId: m.warehouseId, date: m.date, kind: m.kind,
       quantity: q.toFixed(3), unitCost: unitCost.toFixed(4), value: value.toFixed(2),
       quantityAfter: qty.toFixed(3), unitCostAfter: cost.toFixed(4), valueAfter: total.toFixed(2),
-      salesDocumentId: m.salesDocumentId ?? null, posTicketId: m.posTicketId ?? null, purchaseDocumentId: m.purchaseDocumentId ?? null, reference: m.reference ?? null, label: m.label.slice(0, 200), createdById: ctx.membershipId || null,
+      salesDocumentId: m.salesDocumentId ?? null, posTicketId: m.posTicketId ?? null, purchaseDocumentId: m.purchaseDocumentId ?? null, transferId: m.transferId ?? null, lotId: m.lotId ?? null, reference: m.reference ?? null, label: m.label.slice(0, 200), createdById: ctx.membershipId || null,
     },
     select: { id: true },
   });
@@ -77,39 +91,66 @@ export async function trackedWarehouse(tx: Tx, tenantId: string): Promise<string
   return s?.stockWarehouseId ?? null;
 }
 
-/** Validated delivery note: the stocked products leave the tracked warehouse at the current average cost. */
-export async function stockOutForDelivery(tx: Tx, ctx: Ctx, documentId: string) {
-  const warehouseId = await trackedWarehouse(tx, ctx.tenantId);
-  if (!warehouseId) return;
+/** Active warehouse of the company (a chosen one, or the tracked one). */
+export async function activeWarehouse(tx: Tx, id: string): Promise<string> {
+  const w = await tx.warehouse.findUnique({ where: { id }, select: { id: true, active: true } });
+  if (!w || !w.active) throw new ActionError("NOT_FOUND", "errors.notFound", { warehouseId: ["errors.notFound"] });
+  return w.id;
+}
+
+export type DeliveryStockOptions = { warehouseId?: string; lots?: ExitLot[] };
+export type ReceiptStockOptions = { warehouseId?: string; lots?: EntryLot[] };
+
+async function stockedProducts(tx: Tx, ids: string[]) {
+  const rows = await tx.product.findMany({ where: { id: { in: ids } }, select: { id: true, reference: true, tracking: true } });
+  return new Map(rows.map((p) => [p.id, p]));
+}
+
+/**
+ * Validated delivery note: the stocked products leave the chosen warehouse (tracked one by default) at its average
+ * cost; products tracked by lot leave from the chosen lots, or in FEFO order.
+ */
+export async function stockOutForDelivery(tx: Tx, ctx: Ctx, documentId: string, opts: DeliveryStockOptions = {}) {
+  const main = await trackedWarehouse(tx, ctx.tenantId);
+  if (!main) return;
+  const warehouseId = await activeWarehouse(tx, opts.warehouseId ?? main);
   const d = await tx.salesDocument.findUniqueOrThrow({ where: { id: documentId }, include: { lines: { include: { product: { select: { kind: true } } } } } });
   const byProduct = new Map<string, Decimal>();
   for (const l of d.lines) {
     if (l.productId && l.product?.kind === "STOCK") byProduct.set(l.productId, (byProduct.get(l.productId) ?? new Decimal(0)).plus(l.quantity.toString()));
   }
+  const products = await stockedProducts(tx, [...byProduct.keys()]);
+  checkLotProducts(opts.lots, new Set([...products.values()].filter((p) => p.tracking !== "NONE").map((p) => p.id)));
   // Stable order: two deliveries of the same products lock the levels in the same order.
   for (const [productId, quantity] of [...byProduct.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-    await applyMove(tx, ctx, { productId, warehouseId, kind: "DELIVERY_OUT", quantity, date: d.date, label: `BL ${d.number}`, salesDocumentId: d.id });
+    const p = products.get(productId)!;
+    const base = { productId, warehouseId, kind: "DELIVERY_OUT" as const, date: d.date, label: `BL ${d.number}`, salesDocumentId: d.id };
+    if (p.tracking === "NONE") { await applyMove(tx, ctx, { ...base, quantity }); continue; }
+    const allocations = await exitAllocations(tx, p, warehouseId, quantity, opts.lots);
+    for (const a of allocations.sort((x, y) => x.lotId.localeCompare(y.lotId))) await applyMove(tx, ctx, { ...base, quantity: a.quantity, lotId: a.lotId });
   }
 }
 
-/** Cancelled delivery note: each exit comes back with the value it left with. */
+/** Cancelled delivery note: each exit comes back, with the value and the lot it left with, where it left from. */
 export async function stockBackForDelivery(tx: Tx, ctx: Ctx, documentId: string) {
-  const outs = await tx.stockMove.findMany({ where: { salesDocumentId: documentId, kind: "DELIVERY_OUT" }, orderBy: { productId: "asc" } });
+  const outs = await tx.stockMove.findMany({ where: { salesDocumentId: documentId, kind: "DELIVERY_OUT" }, orderBy: [{ productId: "asc" }, { lotId: "asc" }] });
   for (const o of outs) {
     await applyMove(tx, ctx, {
       productId: o.productId, warehouseId: o.warehouseId, kind: "DELIVERY_CANCEL", quantity: o.quantity.toString(), value: o.value.toString(),
-      date: o.date, label: `Annulation ${o.label}`, salesDocumentId: documentId,
+      date: o.date, label: `Annulation ${o.label}`, salesDocumentId: documentId, lotId: o.lotId,
     });
   }
 }
 
 /**
- * Validated goods receipt: each stocked product enters the tracked warehouse at its purchase cost (line amounts HT after
- * discount), which updates the weighted average cost; the product's purchase price becomes this last cost.
+ * Validated goods receipt: each stocked product enters the chosen warehouse (tracked one by default) at its purchase
+ * cost (line amounts HT after discount), which updates the weighted average cost; the product's purchase price becomes
+ * this last cost. A product tracked by lot needs its lots, adding up to the received quantity (value split by quantity).
  */
-export async function stockInForReceipt(tx: Tx, ctx: Ctx, documentId: string) {
-  const warehouseId = await trackedWarehouse(tx, ctx.tenantId);
-  if (!warehouseId) return;
+export async function stockInForReceipt(tx: Tx, ctx: Ctx, documentId: string, opts: ReceiptStockOptions = {}) {
+  const main = await trackedWarehouse(tx, ctx.tenantId);
+  if (!main) return;
+  const warehouseId = await activeWarehouse(tx, opts.warehouseId ?? main);
   const d = await tx.purchaseDocument.findUniqueOrThrow({ where: { id: documentId }, include: { lines: { include: { product: { select: { kind: true } } } } } });
   const byProduct = new Map<string, { qty: Decimal; value: Decimal }>();
   for (const l of d.lines) {
@@ -117,19 +158,37 @@ export async function stockInForReceipt(tx: Tx, ctx: Ctx, documentId: string) {
     const e = byProduct.get(l.productId) ?? { qty: new Decimal(0), value: new Decimal(0) };
     byProduct.set(l.productId, { qty: e.qty.plus(l.quantity.toString()), value: e.value.plus(l.lineHt.toString()) });
   }
+  const products = await stockedProducts(tx, [...byProduct.keys()]);
+  checkLotProducts(opts.lots, new Set([...products.values()].filter((p) => p.tracking !== "NONE").map((p) => p.id)));
   for (const [productId, { qty, value }] of [...byProduct.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-    await applyMove(tx, ctx, { productId, warehouseId, kind: "RECEIPT", quantity: qty, value, date: d.date, label: `BR ${d.number}`, purchaseDocumentId: d.id });
+    const p = products.get(productId)!;
+    const base = { productId, warehouseId, kind: "RECEIPT" as const, date: d.date, label: `BR ${d.number}`, purchaseDocumentId: d.id };
+    if (p.tracking === "NONE") {
+      await applyMove(tx, ctx, { ...base, quantity: qty, value });
+    } else {
+      const lots = (opts.lots ?? []).filter((l) => l.productId === productId);
+      const sum = lots.reduce((a, l) => a.plus(l.quantity), new Decimal(0));
+      if (!lots.length || !sum.equals(qty)) throw new ActionError("VALIDATION", "errors.lots_total_mismatch", { lots: ["errors.lots_total_mismatch"] });
+      let valueLeft = value;
+      for (const [i, l] of lots.entries()) {
+        const lotId = await entryLot(tx, ctx, p, l, l.quantity);
+        // The last lot takes what is left: the lots add up exactly to the line value.
+        const v = i === lots.length - 1 ? valueLeft : value.times(l.quantity).dividedBy(qty).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+        valueLeft = valueLeft.minus(v);
+        await applyMove(tx, ctx, { ...base, quantity: l.quantity, value: v, lotId });
+      }
+    }
     await tx.product.update({ where: { id: productId }, data: { purchasePriceHt: value.dividedBy(qty).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2) } });
   }
 }
 
 /** Cancelled goods receipt: the received quantities leave again at the current average cost (refused if already sold). */
 export async function stockBackForReceipt(tx: Tx, ctx: Ctx, documentId: string) {
-  const ins = await tx.stockMove.findMany({ where: { purchaseDocumentId: documentId, kind: "RECEIPT" }, orderBy: { productId: "asc" } });
+  const ins = await tx.stockMove.findMany({ where: { purchaseDocumentId: documentId, kind: "RECEIPT" }, orderBy: [{ productId: "asc" }, { lotId: "asc" }] });
   for (const m of ins) {
     await applyMove(tx, ctx, {
       productId: m.productId, warehouseId: m.warehouseId, kind: "RECEIPT_CANCEL", quantity: m.quantity.toString(), date: m.date,
-      label: `Annulation ${m.label}`, purchaseDocumentId: documentId,
+      label: `Annulation ${m.label}`, purchaseDocumentId: documentId, lotId: m.lotId,
     });
   }
 }

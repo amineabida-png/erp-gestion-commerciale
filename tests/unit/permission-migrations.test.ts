@@ -27,7 +27,7 @@ describe("migrations de droits ↔ rôles par défaut", () => {
   it("phase 3 lot B : chaque rôle système reçoit exactement ses droits de vente", () => {
     const grants = grantsOf("prisma/migrations/20261223100100_sales_permissions/migration.sql");
     for (const role of DEFAULT_ROLES) {
-      const expected = resolveRolePermissions(role).filter((p) => p.startsWith("sales.") && !p.startsWith("sales.payments.")).sort(); // encaissements : lot C
+      const expected = resolveRolePermissions(role).filter((p) => p.startsWith("sales.") && !p.startsWith("sales.payments.") && !p.startsWith("sales.commissions.")).sort(); // encaissements : lot C ; commissions : vague C
       expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
     }
   });
@@ -52,7 +52,7 @@ describe("migrations de droits ↔ rôles par défaut", () => {
 
   it("phase 3 lot D : chaque rôle système reçoit exactement ses droits de stock et de comptabilité", () => {
     const grants = grantsOf("prisma/migrations/20261226100100_stock_accounting_permissions/migration.sql");
-    const isNew = (p: string) => p.startsWith("inventory.") || p === "accounting.entries.view" || p === "accounting.entries.export";
+    const isNew = (p: string) => p.startsWith("inventory.stock.") || p === "accounting.entries.view" || p === "accounting.entries.export";
     for (const role of DEFAULT_ROLES) {
       const expected = resolveRolePermissions(role).filter(isNew).sort();
       expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
@@ -68,6 +68,14 @@ describe("migrations de droits ↔ rôles par défaut", () => {
   it("vague B : chaque rôle système reçoit exactement ses droits de comptabilité complète, de TVA et de réouverture", () => {
     const grants = grantsOf("prisma/migrations/20261230100100_accounting_vat_permissions/migration.sql");
     const isNew = (p: string) => p === "accounting.entries.create" || p === "settings.fiscal_years.cancel" || /^accounting\.(lettering|bank|vat)\./.test(p);
+    for (const role of DEFAULT_ROLES) {
+      const expected = resolveRolePermissions(role).filter(isNew).sort();
+      expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
+    }
+  });
+  it("vague C : chaque rôle système reçoit exactement ses droits de transferts et de commissions", () => {
+    const grants = grantsOf("prisma/migrations/20261231100100_stock_sales_reps_permissions/migration.sql");
+    const isNew = (p: string) => /^(inventory\.transfers|sales\.commissions)\./.test(p);
     for (const role of DEFAULT_ROLES) {
       const expected = resolveRolePermissions(role).filter(isNew).sort();
       expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);

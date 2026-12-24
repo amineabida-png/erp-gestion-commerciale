@@ -7,6 +7,14 @@ import type { Tx } from "@/platform/db/tenant";
 import { getApplicableVatRates } from "@/platform/fiscal/rates";
 import { nextNumber, SequenceNotFoundError } from "@/platform/sequences/sequences";
 import { idSchema } from "@/modules/settings/shared";
+import { z as zod } from "zod";
+import { jsonList, exitLotSchema } from "@/modules/inventory/lots";
+
+/** Validation input: delivery notes and goods receipts also take the warehouse and the lots (wave C). */
+const validateInput = idSchema.extend({
+  warehouseId: zod.preprocess((v) => (v === "" || v === null ? undefined : v), zod.uuid().optional()),
+  lots: jsonList(exitLotSchema),
+});
 import { salesPermission } from "./specs";
 import { checkDerivedConstraints } from "./constraints";
 import { CASH_MODES, SALES_DOC_CONFIG, SALES_DOC_TYPES, cashModeAllowed, type SalesDocType } from "./types";
@@ -37,10 +45,10 @@ async function fiscalYearFor(tx: Tx, date: Date) {
 function makeWorkflow(type: SalesDocType) {
   const config = SALES_DOC_CONFIG[type];
 
-  const validate: ActionSpec<z.infer<typeof idSchema>, { number: string }> = {
+  const validate: ActionSpec<zod.output<typeof validateInput>, { number: string }> = {
     permission: salesPermission(type, "validate"),
     module: "sales",
-    input: idSchema,
+    input: validateInput as unknown as zod.ZodType<zod.output<typeof validateInput>>,
     handler: async ({ ctx, input, tx }) => {
       const d = await lockDocument(tx, type, input.id);
       if (d.status !== "DRAFT") throw new ActionError("CONFLICT", "errors.already_validated");
@@ -82,6 +90,8 @@ function makeWorkflow(type: SalesDocType) {
         where: { id: d.id },
         data: {
           status: "VALIDATED", number, validatedAt: new Date(), validatedById: ctx.membershipId, dueDate,
+          // Commercial of the invoice or credit note: the customer's, frozen (commissions, wave C).
+          salesRepId: LEGAL_TYPES.includes(type) ? c.salesRepId : null,
           customerSnapshot: {
             code: c.code, kind: c.kind, name: c.name, tradeName: c.tradeName, ice: c.ice, ifNumber: c.ifNumber, rcNumber: c.rcNumber, rcCity: c.rcCity,
             billingAddress: c.billingAddress, billingCity: c.billingCity, deliveryAddress: c.deliveryAddress, deliveryCity: c.deliveryCity, paymentTermDays: c.paymentTermDays,
@@ -91,7 +101,7 @@ function makeWorkflow(type: SalesDocType) {
       });
       // Generated in the same transaction: a document never exists without its entry or its stock exit.
       if (type === "INVOICE" || type === "CREDIT_NOTE") await postSalesDocument(tx, ctx.tenantId, d.id);
-      if (type === "DELIVERY") await stockOutForDelivery(tx, ctx, d.id);
+      if (type === "DELIVERY") await stockOutForDelivery(tx, ctx, d.id, { warehouseId: input.warehouseId, lots: input.lots });
       await recordAudit(tx, ctx, { action: "sales.document.validated", entity: "sales_document", entityId: d.id, after: { type, number } });
       return { number };
     },
