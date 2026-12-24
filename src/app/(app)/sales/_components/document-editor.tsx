@@ -9,6 +9,7 @@ import { formatMoney } from "@/platform/i18n/format";
 import type { Locale } from "@/platform/i18n/config";
 import { normalizeAmount } from "@/lib/money";
 import { computeTotals, lineAmountHt } from "@/modules/sales/totals";
+import { resolvePrice } from "@/modules/pricing/resolve";
 import { createSalesDraftAction, updateSalesDraftAction } from "@/modules/sales/documents/actions";
 import type { EditorOptions, SalesDocDetail } from "@/modules/sales/documents/specs";
 import { CASH_MODES, MAX_LINES, PAYMENT_MODES, SALES_DOC_CONFIG, cashModeAllowed, type SalesDocType } from "@/modules/sales/documents/types";
@@ -66,7 +67,12 @@ export function DocumentEditor({ type, options, doc, today }: { type: SalesDocTy
   const update = (key: string, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const pickProduct = (key: string, productId: string) => {
     const p = options.products.find((x) => x.id === productId);
-    update(key, p ? { productId, description: p.name, unit: p.unit, unitPriceHt: p.salePriceHt, vatCode: p.vatCode } : { productId: "" });
+    if (!p) return update(key, { productId: "" });
+    // Customer prices (wave D): the customer's or its category's rule, the most precise first.
+    const c = options.customers.find((x) => x.id === customerId);
+    const price = c ? resolvePrice(options.priceRules, { customerId: c.id, customerCategoryId: c.categoryId, productId: p.id, productCategoryId: p.categoryId, listPriceHt: p.salePriceHt })
+      : { unitPriceHt: p.salePriceHt, discountPercent: "0" };
+    update(key, { productId, description: p.name, unit: p.unit, unitPriceHt: price.unitPriceHt, discountPercent: price.discountPercent, vatCode: p.vatCode });
   };
   const addLine = () => setLines((ls) => [...ls, {
     key: newKey(), productId: "", description: "", unit: "UNIT", quantity: "1", unitPriceHt: "", discountPercent: "0",

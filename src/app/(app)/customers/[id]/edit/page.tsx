@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { listCustomerCategoriesSpec } from "@/modules/pricing/specs";
 import { getTranslations } from "next-intl/server";
 import { loadForPage, pageContext } from "@/platform/actions/page";
 import { getCustomerSpec, listSalesRepOptionsSpec } from "@/modules/crm/customers/specs";
@@ -14,10 +15,11 @@ export default async function EditCustomerPage({ params }: { params: Promise<{ i
   const customer = await loadForPage(getCustomerSpec, { id }, ctx);
   if (!customer.active) notFound();
   const salesReps = await loadForPage(listSalesRepOptionsSpec, {}, ctx);
+  const categories = ctx.permissions.has("catalog.prices.update") ? (await loadForPage(listCustomerCategoriesSpec, {}, ctx)).map((c) => ({ id: c.id, name: c.name })) : null;
   return (
     <>
       <PageHeader title={`${t("editTitle")} — ${customer.name}`} />
-      <Card><CardBody><CustomerForm mode="edit" customer={customer} salesReps={salesReps} /></CardBody></Card>
+      <Card><CardBody><CustomerForm mode="edit" customer={customer} salesReps={salesReps} categories={categories} /></CardBody></Card>
     </>
   );
 }

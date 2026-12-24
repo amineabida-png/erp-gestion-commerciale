@@ -20,7 +20,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function CustomerForm({ mode, customer, salesReps }: { mode: "create" | "edit"; customer?: CustomerDetail; salesReps: Option[] }) {
+/** categories: null = the member may not change the category (the field is not sent, the category is kept). */
+export function CustomerForm({ mode, customer, salesReps, categories = null }: { mode: "create" | "edit"; customer?: CustomerDetail; salesReps: Option[]; categories?: Option[] | null }) {
   const t = useTranslations("customers");
   const tc = useTranslations("common");
   const router = useRouter();
@@ -120,6 +121,16 @@ export function CustomerForm({ mode, customer, salesReps }: { mode: "create" | "
                 </Select>
               )}
             </FormField>
+            {categories ? (
+              <FormField id="categoryId" label={t("category")} help={t("categoryHelp")} errors={errors.categoryId}>
+                {(p) => (
+                  <Select {...p} name="categoryId" defaultValue={customer?.categoryId ?? ""}>
+                    <option value="">{t("noCategory")}</option>
+                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </Select>
+                )}
+              </FormField>
+            ) : null}
             <div className="sm:col-span-2">
               <FormField id="notes" label={t("notes")} errors={errors.notes}>
                 {(p) => <Textarea {...p} name="notes" defaultValue={v("notes")} rows={3} />}

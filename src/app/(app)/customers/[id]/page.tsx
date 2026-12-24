@@ -83,6 +83,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               <div className="sm:col-span-2"><dt className="text-xs text-muted">{t("paymentTermDays")}</dt><dd className="mt-0.5 text-sm"><PaymentTermState term={c.term} target="customer" id={c.id} canDecide={ctx.permissions.has("crm.customers.validate")} /></dd></div>
               <Item label={t("creditLimitMad")} value={c.creditLimitMad ? formatMoney(c.creditLimitMad, locale) : t("noLimit")} />
               <Item label={t("salesRep")} value={c.salesRepName ? (c.salesRepActive ? c.salesRepName : `${c.salesRepName} (${t("salesRepDisabled")})`) : t("noSalesRep")} />
+              {ctx.permissions.has("catalog.prices.view") ? <Item label={t("category")} value={c.categoryName ?? t("noCategory")} /> : null}
               <Item label={t("notes")} value={c.notes} />
             </dl>
           </CardBody>

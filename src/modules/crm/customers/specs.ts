@@ -4,6 +4,8 @@ import { ActionError } from "@/platform/actions/errors";
 import { recordAudit } from "@/platform/audit/audit";
 import { isUniqueViolation } from "@/platform/db/errors";
 import type { Tx } from "@/platform/db/tenant";
+import type { RequestContext } from "@/platform/auth/context";
+import { can } from "@/platform/permissions/can";
 import { iceSchema, ifSchema, normalizeDigits, phoneMaSchema } from "@/lib/morocco/identifiers";
 import { madAmountSchema } from "@/lib/money";
 import { escapeLike } from "@/lib/search";
@@ -34,6 +36,8 @@ const customerFields = {
   ...paymentTermFields,
   creditLimitMad: opt(madAmountSchema(12)),
   salesRepId: opt(z.uuid()),
+  /** Wave D. undefined = not sent (kept as is); "" = none. Changing it needs catalog.prices.update (it changes prices). */
+  categoryId: z.preprocess((v) => (v === "" ? null : v), z.uuid().nullable().optional()),
   notes: text(2000),
 };
 
@@ -78,6 +82,7 @@ export type CustomerDetail = CustomerRow & {
   tradeName: string | null; ifNumber: string | null; rcNumber: string | null; rcCity: string | null; email: string | null;
   billingAddress: string | null; billingCity: string | null; deliveryAddress: string | null; deliveryCity: string | null;
   paymentTermDays: number; term: TermView; creditLimitMad: string | null; salesRepId: string | null; salesRepName: string | null;
+  categoryId: string | null; categoryName: string | null;
   /** false when the assigned sales rep has since been disabled (kept on the customer until changed). */
   salesRepActive: boolean;
   notes: string | null; contacts: CustomerContactView[];
@@ -116,7 +121,14 @@ const data = (i: Omit<CreateInput, "code"> | Omit<UpdateInput, "id">) => ({
   billingAddress: i.billingAddress ?? null, billingCity: i.billingCity ?? null,
   deliveryAddress: i.deliveryAddress ?? null, deliveryCity: i.deliveryCity ?? null,
   creditLimitMad: i.creditLimitMad ?? null, salesRepId: i.salesRepId ?? null, notes: i.notes ?? null,
+  ...(i.categoryId !== undefined ? { categoryId: i.categoryId } : {}),
 });
+
+async function assertCategory(tx: Tx, ctx: RequestContext, categoryId: string | null | undefined, before: string | null) {
+  if (categoryId === undefined || categoryId === before) return;
+  if (!can(ctx.permissions, "catalog.prices.update")) throw new ActionError("FORBIDDEN", "errors.forbidden", { categoryId: ["errors.forbidden"] });
+  if (categoryId && !(await tx.customerCategory.count({ where: { id: categoryId } }))) throw new ActionError("NOT_FOUND", "errors.notFound", { categoryId: ["errors.notFound"] });
+}
 
 const rowSelect = { id: true, code: true, kind: true, name: true, ice: true, phone: true, billingCity: true, active: true } as const;
 
@@ -151,6 +163,7 @@ export const getCustomerSpec: ActionSpec<z.infer<typeof idSchema>, CustomerDetai
       include: {
         contacts: { orderBy: { createdAt: "asc" }, select: { id: true, name: true, jobTitle: true, phone: true, email: true } },
         salesRep: { select: { status: true, user: { select: { name: true } } } },
+        category: { select: { name: true } },
       },
     });
     if (!c) throw new ActionError("NOT_FOUND", "errors.notFound");
@@ -160,6 +173,7 @@ export const getCustomerSpec: ActionSpec<z.infer<typeof idSchema>, CustomerDetai
       billingAddress: c.billingAddress, billingCity: c.billingCity, deliveryAddress: c.deliveryAddress, deliveryCity: c.deliveryCity,
       paymentTermDays: c.paymentTermDays, term: await termView(tx, ctx.tenantId, c), creditLimitMad: c.creditLimitMad?.toFixed(2) ?? null,
       salesRepId: c.salesRepId, salesRepName: c.salesRep?.user.name ?? null, salesRepActive: c.salesRep?.status === "ACTIVE",
+      categoryId: c.categoryId, categoryName: c.category?.name ?? null,
       notes: c.notes, contacts: c.contacts,
     };
   },
@@ -186,6 +200,7 @@ export const createCustomerSpec: ActionSpec<CreateInput, { id: string; code: str
   input: createInput as unknown as z.ZodType<CreateInput>,
   handler: async ({ ctx, input, tx }) => {
     await assertOwnSalesRep(tx, ctx.tenantId, input.salesRepId);
+    await assertCategory(tx, ctx, input.categoryId, null);
     // Serialises creations per tenant: generated codes and duplicate checks cannot race.
     await tx.$queryRaw`SELECT id FROM tenant WHERE id = ${ctx.tenantId}::uuid FOR UPDATE`;
     await assertIceFree(tx, input.ice);
@@ -217,6 +232,7 @@ export const updateCustomerSpec: ActionSpec<UpdateInput, { id: string }> = {
     if (!before) throw new ActionError("NOT_FOUND", "errors.notFound");
     // Keeping a sales rep disabled since is allowed; only a newly chosen one must be an active member.
     if (input.salesRepId !== (before.salesRepId ?? undefined)) await assertOwnSalesRep(tx, ctx.tenantId, input.salesRepId);
+    await assertCategory(tx, ctx, input.categoryId, before.categoryId);
     await assertIceFree(tx, input.ice, input.id);
     try {
       const { id, ...rest } = input;
