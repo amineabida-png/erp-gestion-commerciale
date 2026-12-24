@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   // Logo uploads are capped at 1 MiB by the app; the transport limit leaves room for multipart overhead
   // so the app's own translated error is what the user sees.
   experimental: {
-    serverActions: { bodySizeLimit: "2mb" },
+    serverActions: { bodySizeLimit: "6mb" }, // pièces jointes : 5 Mo au plus (vague D)
     // Dev only: React's debug channel rides the HMR WebSocket and holds hydration until it connects, so a page
     // reopened without network (point of sale offline) never starts. Production builds have no such channel; the
     // browser tests (E2E=1) switch it off to behave like them.

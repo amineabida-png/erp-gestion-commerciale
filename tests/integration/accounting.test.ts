@@ -66,7 +66,7 @@ describe("écritures comptables générées (loi 9-88 ; plan de comptes du CGNC)
     const inv = await validatedInvoice(A.ctx, A.customer, A.product); // 960
     const cash = dataOf(await pay({ method: "ESPECES", cashSessionId: session, amount: "960", allocations: [{ invoiceId: inv, amount: "960" }] }));
     expect(await linesOf("PAYMENT", cash.id)).toMatchObject({ journal: "CA", lines: ["5161 D 962.40", "3421 C 960.00", "4457 C 2.40"] });
-    const cases: [string, string][] = [["CHEQUE", "5111"], ["EFFET", "3425"], ["VIREMENT", "5141"], ["CARTE", "5141"]];
+    const cases: [string, string][] = [["CHEQUE", "5111"], ["EFFET", "3425"], ["VIREMENT", "5141"]];
     for (const [method, account] of cases) {
       const i = await validatedInvoice(A.ctx, A.customer, A.product, "1");
       const p = dataOf(await pay({ method, reference: "REF-1", amount: "96", allocations: [{ invoiceId: i, amount: "96" }] }));
@@ -112,12 +112,12 @@ describe("écritures comptables générées (loi 9-88 ; plan de comptes du CGNC)
     await expect(platformDb.journalLine.update({ where: { id: any.id }, data: { label: "modifié" } })).rejects.toThrow();
   });
 
-  it("export CSV : une ligne par ligne d'écriture, filtre par journal, virgule décimale", async () => {
-    const csv = dataOf(await runAction(exportEntriesSpec, A.ctx, { journal: "CA" }));
-    const rows = csv.trim().split("\r\n");
-    expect(rows[0]).toBe("Journal;Numéro;Date;Compte;Intitulé du compte;Libellé;Débit;Crédit");
-    expect(rows.slice(1).every((r) => r.startsWith("CA;"))).toBe(true);
-    expect(rows.some((r) => /;5161;Caisses;.*;962,40;0,00$/.test(r))).toBe(true);
+  it("export pour l'expert-comptable : une ligne par ligne d'écriture, tiers, filtre par journal", async () => {
+    const rows = dataOf(await runAction(exportEntriesSpec, A.ctx, { journal: "CA" }));
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => r[0] === "CA")).toBe(true);
+    expect(rows.some((r) => r[3] === "5161" && r[4] === "Caisses" && r[8] === 962.4 && r[9] === 0)).toBe(true);
+    expect(rows.every((r) => r.length === 11)).toBe(true);
   });
 
   it("droits : l'expert-comptable externe lit le journal, le commercial non", async () => {

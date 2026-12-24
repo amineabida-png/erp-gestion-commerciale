@@ -13,7 +13,8 @@ import { expectedCash, lockOpenSession } from "@/modules/cash/specs";
 import { postSupplierPayment } from "@/modules/accounting/posting";
 import type { PaymentMethod } from "@/generated/prisma/client";
 
-export const SUPPLIER_PAYMENT_METHODS = ["VIREMENT", "CHEQUE", "EFFET", "ESPECES", "CARTE"] as const;
+/** Methods for new supplier payments and expenses (no card for now, owner's decision of 24/12/2026). */
+export const SUPPLIER_PAYMENT_METHODS = ["VIREMENT", "CHEQUE", "EFFET", "ESPECES"] as const;
 const NEEDS_REFERENCE: readonly PaymentMethod[] = ["CHEQUE", "EFFET", "VIREMENT"];
 /**
  * CGI art. 11-II: expenses paid in cash are deductible up to 5 000 DH per day and per supplier (50 000 DH a month);

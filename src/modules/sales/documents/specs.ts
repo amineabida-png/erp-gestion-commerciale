@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { can } from "@/platform/permissions/can";
+import type { PriceRuleView } from "@/modules/pricing/resolve";
 import type { ActionSpec } from "@/platform/actions/define-action";
 import { ActionError } from "@/platform/actions/errors";
 import { recordAudit } from "@/platform/audit/audit";
@@ -33,8 +35,10 @@ export type SalesDocDetail = SalesDocRow & {
 };
 
 export type EditorOptions = {
-  customers: { id: string; code: string; name: string }[];
-  products: { id: string; reference: string; name: string; unit: string; salePriceHt: string; vatCode: string }[];
+  customers: { id: string; code: string; name: string; categoryId: string | null }[];
+  products: { id: string; reference: string; name: string; unit: string; salePriceHt: string; vatCode: string; categoryId: string | null }[];
+  /** Customer prices (wave D), resolved in the browser when a product is picked; empty without catalog.prices.view. */
+  priceRules: PriceRuleView[];
   vatRates: { code: string; label: Record<string, string>; ratePercent: string; status: string }[];
 };
 
@@ -254,14 +258,17 @@ function makeSpecs(type: SalesDocType) {
     permission: perm(type, "create"),
     module: "sales",
     input: z.object({}) as unknown as z.ZodType<Record<string, never>>,
-    handler: async ({ tx }) => {
-      const customers = await tx.customer.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, code: true, name: true }, take: 5000 });
+    handler: async ({ ctx, tx }) => {
+      const customers = await tx.customer.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, code: true, name: true, categoryId: true }, take: 5000 });
       const products = await tx.product.findMany({
         where: { active: true }, orderBy: { name: "asc" }, take: 5000,
-        select: { id: true, reference: true, name: true, unit: true, salePriceHt: true, vatCode: true },
+        select: { id: true, reference: true, name: true, unit: true, salePriceHt: true, vatCode: true, categoryId: true },
       });
       const vatRates = (await getApplicableVatRates(tx, casablancaToday())).map((r) => ({ code: r.code, label: r.label, ratePercent: r.ratePercent, status: r.status }));
-      return { customers, products: products.map((p) => ({ ...p, salePriceHt: p.salePriceHt.toFixed(2) })), vatRates };
+      const priceRules = can(ctx.permissions, "catalog.prices.view")
+        ? (await tx.priceRule.findMany({ take: 5000 })).map((r) => ({ id: r.id, customerId: r.customerId, customerCategoryId: r.customerCategoryId, productId: r.productId, productCategoryId: r.productCategoryId, kind: r.kind, value: r.value.toFixed(2) }))
+        : [];
+      return { customers, products: products.map((p) => ({ ...p, salePriceHt: p.salePriceHt.toFixed(2) })), vatRates, priceRules };
     },
   };
 

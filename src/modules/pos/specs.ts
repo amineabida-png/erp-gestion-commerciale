@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { effectiveTermDays } from "@/modules/payment-terms/terms";
 import type { ActionSpec } from "@/platform/actions/define-action";
 import { madAmountSchema } from "@/lib/money";
 import { percentSchema, quantitySchema } from "@/modules/sales/documents/schemas";
@@ -32,7 +33,14 @@ type TicketInput = z.output<typeof ticketInput>;
 export const createTicketSpec: ActionSpec<TicketInput, { id: string; number: string; replayed: boolean }> = {
   permission: "pos.tickets.create", module: "cash", input: ticketInput as unknown as z.ZodType<TicketInput>,
   audit: { action: "pos.ticket_create", entity: "pos_ticket" },
-  handler: ({ ctx, input, tx }) => recordTicket(tx, ctx, { ...input, soldAt: new Date() }),
+  handler: async ({ ctx, input, tx }) => {
+    // No card for now (owner's decision of 24/12/2026, no CMI contract). A replay of a ticket already recorded is
+    // still answered; offline tickets synced later are accepted as sold (syncTicketSpec).
+    if (new Decimal(input.cardAmount || 0).gt(0) && !(await tx.posTicket.findUnique({ where: { id: input.id }, select: { id: true } }))) {
+      throw new ActionError("VALIDATION", "errors.payment_card_disabled");
+    }
+    return recordTicket(tx, ctx, { ...input, soldAt: new Date() });
+  },
 };
 
 // ── Annulation ──
@@ -119,7 +127,7 @@ export const invoiceTicketSpec: ActionSpec<z.infer<typeof invoiceInput>, { invoi
         status: "VALIDATED", number, validatedAt: new Date(), validatedById: ctx.membershipId || null, posTicketId: t.id, sellerSnapshot: seller,
         customerSnapshot: {
           code: c.code, kind: c.kind, name: c.name, tradeName: c.tradeName, ice: c.ice, ifNumber: c.ifNumber, rcNumber: c.rcNumber, rcCity: c.rcCity,
-          billingAddress: c.billingAddress, billingCity: c.billingCity, deliveryAddress: c.deliveryAddress, deliveryCity: c.deliveryCity, paymentTermDays: c.paymentTermDays,
+          billingAddress: c.billingAddress, billingCity: c.billingCity, deliveryAddress: c.deliveryAddress, deliveryCity: c.deliveryCity, paymentTermDays: effectiveTermDays(c),
         },
       },
     });

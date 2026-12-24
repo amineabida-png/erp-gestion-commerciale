@@ -33,7 +33,7 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
         <span className="font-semibold capitalize">{label}</span>
         <Link href={`/sales/commissions?month=${shiftMonth(month, 1)}`} className="text-accent hover:underline">{t("nextMonth")}</Link>
         <form className="flex items-center gap-2">
-          <input type="month" name="month" defaultValue={month} aria-label={t("month")} className="rounded-md border border-border-input bg-surface px-2 py-1" dir="ltr" />
+          <input type="month" name="month" defaultValue={month} aria-label={t("month")} className="rounded-md border border-input bg-surface px-2 py-1" dir="ltr" />
           <button type="submit" className="text-accent hover:underline">{t("show")}</button>
         </form>
       </nav>

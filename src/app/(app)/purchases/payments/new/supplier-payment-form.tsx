@@ -15,7 +15,7 @@ import { normalizeAmount } from "@/lib/money";
 import { createSupplierPaymentAction } from "@/modules/purchases/payments/actions";
 
 type Invoice = { id: string; number: string | null; supplierReference: string | null; totalTtc: string; remaining: string };
-const METHODS = ["VIREMENT", "CHEQUE", "EFFET", "ESPECES", "CARTE"] as const;
+const METHODS = ["VIREMENT", "CHEQUE", "EFFET", "ESPECES"] as const;
 const parse = (v: string) => { const n = normalizeAmount(v); return /^\d{1,12}(\.\d{1,2})?$/.test(n) ? new Decimal(n) : null; };
 
 export function SupplierPaymentForm({ supplierId, invoices, preselected, sessions, cashEnabled, today }: {
@@ -80,7 +80,7 @@ export function SupplierPaymentForm({ supplierId, invoices, preselected, session
                     {(p) => <Select {...p} name="cashSessionId" defaultValue={sessions[0]?.id ?? ""}>{sessions.length ? null : <option value="">—</option>}{sessions.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select>}
                   </FormField>
                 ) : (
-                  <FormField id="reference" label={t(`reference_${method}`)} errors={errors.reference} required={method !== "CARTE"}>{(p) => <Input {...p} name="reference" maxLength={100} dir="ltr" />}</FormField>
+                  <FormField id="reference" label={t(`reference_${method}`)} errors={errors.reference} required>{(p) => <Input {...p} name="reference" maxLength={100} dir="ltr" />}</FormField>
                 )}
                 {method === "CHEQUE" || method === "EFFET" ? (
                   <>

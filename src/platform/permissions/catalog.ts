@@ -17,7 +17,8 @@ const RESOURCES = {
   "users.roles": ["view", "create", "update", "delete"],
   "audit.logs": ["view", "export"],
   "support.grants": ["view", "create", "delete"],
-  "crm.customers": ["view", "create", "update", "delete"],
+  // validate = vérifier une convention de délai de paiement au-delà de 60 jours (loi 69-21, vague D).
+  "crm.customers": ["view", "create", "update", "delete", "validate"],
   "catalog.products": ["view", "create", "update", "delete"],
   "catalog.categories": ["view", "create", "update", "delete"],
   "catalog.costs": ["view"],
@@ -51,7 +52,7 @@ const RESOURCES = {
   "pos.tickets": ["view", "create", "cancel", "invoice"],
   // Achats (vague A) : demande de prix, commande et réception annulables une fois validées ; facture et avoir
   // fournisseur jamais (corrigés par un avoir). Paiements fournisseurs annulés avec un motif, jamais supprimés.
-  "purchases.suppliers": ["view", "create", "update", "delete"],
+  "purchases.suppliers": ["view", "create", "update", "delete", "validate"],
   "purchases.requests": ["view", "create", "update", "validate", "cancel"],
   "purchases.orders": ["view", "create", "update", "validate", "cancel"],
   "purchases.receipts": ["view", "create", "update", "validate", "cancel"],
@@ -60,6 +61,16 @@ const RESOURCES = {
   "purchases.payments": ["view", "create", "cancel"],
   // Dépenses payées sur le champ, avec justificatif ; annulées avec un motif.
   "expenses.expenses": ["view", "create", "cancel"],
+  // Vague D : rapports (CA, marges, ancienneté des créances et dettes) ; les marges exigent aussi catalog.costs.view.
+  "reports.analytics": ["view", "export"],
+  // Vague D : import de clients, fournisseurs, produits, stock d'ouverture (exige aussi le droit de création visé).
+  "data.imports": ["create"],
+  // Vague D : relances d'impayés ; create = enregistrer une relance envoyée.
+  "sales.dunning": ["view", "create"],
+  // Vague D : tarifs par client ou par catégorie de clients.
+  "catalog.prices": ["view", "update"],
+  // Vague D : clés de l'API publique en lecture (affichées une seule fois, révocables).
+  "settings.api_keys": ["view", "create", "delete"],
 } as const satisfies Record<string, readonly Action[]>;
 
 type Resources = typeof RESOURCES;

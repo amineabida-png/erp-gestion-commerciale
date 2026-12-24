@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AttachmentsCard } from "@/components/attachments/attachments-card";
 import { getLocale, getTranslations } from "next-intl/server";
 import { AlertTriangle } from "lucide-react";
 import { loadForPage, pageContext } from "@/platform/actions/page";
@@ -45,6 +46,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
           {x.cashLimitAcknowledged ? <p className="mt-4 text-sm text-warning">{t("cashLimitAcknowledged")}</p> : null}
         </CardBody>
       </Card>
+      <AttachmentsCard ctx={ctx} target="expense" entityId={x.id} />
     </>
   );
 }

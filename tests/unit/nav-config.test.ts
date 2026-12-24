@@ -45,6 +45,14 @@ describe("navigation", () => {
     expect(keys).toEqual(NAV_ITEMS.map((i) => i.key));
   });
 
+  it("sans stock : ni livraisons, ni réceptions, ni stock ; les factures restent", () => {
+    const keys = buildNav(perms("admin"), new Set(["crm", "catalog", "sales", "purchases", "expenses", "cash", "accounting"])).flatMap((s) => s.items.map((i) => i.key));
+    expect(keys).not.toContain("deliveries");
+    expect(keys).not.toContain("purchaseReceipts");
+    expect(keys).not.toContain("stock");
+    expect(keys).toEqual(expect.arrayContaining(["quotes", "orders", "invoices", "creditNotes", "purchaseInvoices"]));
+  });
+
   it("une entrée de module est masquée quand le module est désactivé", () => {
     const keys = buildNav(perms("admin"), new Set()).flatMap((s) => s.items.map((i) => i.key));
     expect(keys).not.toContain("customers");
@@ -63,7 +71,7 @@ describe("navigation", () => {
   });
 
   it("ventes : chaque métier voit ses documents ; rien sans le module", () => {
-    const keys = (role: string, mods = ["crm", "catalog", "sales"]) => buildNav(perms(role), new Set(mods)).flatMap((s) => s.items.map((i) => i.key));
+    const keys = (role: string, mods = ["crm", "catalog", "sales", "inventory"]) => buildNav(perms(role), new Set(mods)).flatMap((s) => s.items.map((i) => i.key));
     expect(keys("sales_rep")).toEqual(expect.arrayContaining(["quotes", "orders", "deliveries", "invoices"]));
     expect(keys("sales_rep")).not.toContain("creditNotes");
     expect(keys("stock_manager")).toEqual(expect.arrayContaining(["orders", "deliveries"]));

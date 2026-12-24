@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { effectiveTermDays } from "@/modules/payment-terms/terms";
 import type { ActionSpec } from "@/platform/actions/define-action";
 import { ActionError } from "@/platform/actions/errors";
 import { recordAudit } from "@/platform/audit/audit";
@@ -73,14 +74,14 @@ function makeWorkflow(type: PurchaseDocType) {
         throw e;
       }
       const s = d.supplier;
-      const dueDate = type === "INVOICE" ? new Date(d.date.getTime() + s.paymentTermDays * 86_400_000) : null;
+      const dueDate = type === "INVOICE" ? new Date(d.date.getTime() + effectiveTermDays(s) * 86_400_000) : null;
       try {
         await tx.purchaseDocument.update({
           where: { id: d.id },
           data: {
             status: "VALIDATED", number, validatedAt: new Date(), validatedById: ctx.membershipId || null, dueDate,
             supplierReference: d.supplierReference?.trim() || null,
-            supplierSnapshot: { code: s.code, name: s.name, tradeName: s.tradeName, ice: s.ice, ifNumber: s.ifNumber, rcNumber: s.rcNumber, rcCity: s.rcCity, address: s.address, city: s.city, bankName: s.bankName, rib: s.rib, paymentTermDays: s.paymentTermDays },
+            supplierSnapshot: { code: s.code, name: s.name, tradeName: s.tradeName, ice: s.ice, ifNumber: s.ifNumber, rcNumber: s.rcNumber, rcCity: s.rcCity, address: s.address, city: s.city, bankName: s.bankName, rib: s.rib, paymentTermDays: effectiveTermDays(s) },
           },
         });
       } catch (e) {

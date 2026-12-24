@@ -1,5 +1,6 @@
 "use client";
 
+import { PaymentTermField } from "@/components/payment-terms/term-field";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -19,7 +20,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function CustomerForm({ mode, customer, salesReps }: { mode: "create" | "edit"; customer?: CustomerDetail; salesReps: Option[] }) {
+/** categories: null = the member may not change the category (the field is not sent, the category is kept). */
+export function CustomerForm({ mode, customer, salesReps, categories = null }: { mode: "create" | "edit"; customer?: CustomerDetail; salesReps: Option[]; categories?: Option[] | null }) {
   const t = useTranslations("customers");
   const tc = useTranslations("common");
   const router = useRouter();
@@ -103,9 +105,7 @@ export function CustomerForm({ mode, customer, salesReps }: { mode: "create" | "
           </Section>
 
           <Section title={t("sectionTerms")}>
-            <FormField id="paymentTermDays" label={t("paymentTermDays")} help={t("paymentTermHelp")} errors={errors.paymentTermDays}>
-              {(p) => <Input {...p} name="paymentTermDays" defaultValue={customer ? String(customer.paymentTermDays) : "0"} dir="ltr" inputMode="numeric" />}
-            </FormField>
+            <PaymentTermField errors={errors} initialDays={customer?.paymentTermDays ?? 0} current={customer ? { days: customer.term.days, mode: customer.term.mode } : undefined} />
             <FormField id="creditLimitMad" label={t("creditLimitMad")} help={t("creditLimitHelp")} errors={errors.creditLimitMad}>
               {(p) => <Input {...p} name="creditLimitMad" defaultValue={v("creditLimitMad")} dir="ltr" inputMode="decimal" />}
             </FormField>
@@ -121,6 +121,16 @@ export function CustomerForm({ mode, customer, salesReps }: { mode: "create" | "
                 </Select>
               )}
             </FormField>
+            {categories ? (
+              <FormField id="categoryId" label={t("category")} help={t("categoryHelp")} errors={errors.categoryId}>
+                {(p) => (
+                  <Select {...p} name="categoryId" defaultValue={customer?.categoryId ?? ""}>
+                    <option value="">{t("noCategory")}</option>
+                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </Select>
+                )}
+              </FormField>
+            ) : null}
             <div className="sm:col-span-2">
               <FormField id="notes" label={t("notes")} errors={errors.notes}>
                 {(p) => <Textarea {...p} name="notes" defaultValue={v("notes")} rows={3} />}

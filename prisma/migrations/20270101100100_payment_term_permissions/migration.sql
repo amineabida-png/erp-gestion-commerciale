@@ -1,0 +1,57 @@
+-- Droits de la vague D (conventions de délai, rapports, import, relances, tarifs, clés d API) accordés aux rôles système des entreprises existantes,
+-- générés depuis src/platform/permissions/default-roles.ts (les nouvelles entreprises les reçoivent à l'inscription).
+-- Un test (tests/unit/permission-migrations.test.ts) vérifie que ce fichier correspond aux rôles par défaut.
+INSERT INTO role_permission (tenant_id, role_id, permission)
+SELECT r.tenant_id, r.id, p.permission
+FROM role r
+JOIN (VALUES
+  ('admin', 'crm.customers.validate'),
+  ('admin', 'purchases.suppliers.validate'),
+  ('admin', 'reports.analytics.view'),
+  ('admin', 'reports.analytics.export'),
+  ('admin', 'data.imports.create'),
+  ('admin', 'sales.dunning.view'),
+  ('admin', 'sales.dunning.create'),
+  ('admin', 'catalog.prices.view'),
+  ('admin', 'catalog.prices.update'),
+  ('admin', 'settings.api_keys.view'),
+  ('admin', 'settings.api_keys.create'),
+  ('admin', 'settings.api_keys.delete'),
+  ('general_manager', 'reports.analytics.view'),
+  ('general_manager', 'sales.dunning.view'),
+  ('general_manager', 'catalog.prices.view'),
+  ('general_manager', 'settings.api_keys.view'),
+  ('general_manager', 'crm.customers.validate'),
+  ('general_manager', 'purchases.suppliers.validate'),
+  ('general_manager', 'reports.analytics.export'),
+  ('general_manager', 'data.imports.create'),
+  ('general_manager', 'sales.dunning.create'),
+  ('general_manager', 'catalog.prices.update'),
+  ('sales_director', 'reports.analytics.view'),
+  ('sales_director', 'reports.analytics.export'),
+  ('sales_director', 'sales.dunning.view'),
+  ('sales_director', 'sales.dunning.create'),
+  ('sales_director', 'catalog.prices.view'),
+  ('sales_director', 'catalog.prices.update'),
+  ('finance_manager', 'crm.customers.validate'),
+  ('finance_manager', 'purchases.suppliers.validate'),
+  ('finance_manager', 'reports.analytics.view'),
+  ('finance_manager', 'reports.analytics.export'),
+  ('finance_manager', 'sales.dunning.view'),
+  ('finance_manager', 'sales.dunning.create'),
+  ('finance_manager', 'data.imports.create'),
+  ('finance_manager', 'catalog.prices.view'),
+  ('purchasing_manager', 'catalog.prices.view'),
+  ('purchasing_manager', 'data.imports.create'),
+  ('stock_manager', 'data.imports.create'),
+  ('sales_rep', 'catalog.prices.view'),
+  ('cashier', 'catalog.prices.view'),
+  ('accountant', 'reports.analytics.view'),
+  ('accountant', 'reports.analytics.export'),
+  ('accountant', 'sales.dunning.view'),
+  ('external_accountant', 'reports.analytics.view'),
+  ('external_accountant', 'reports.analytics.export'),
+  ('manager', 'catalog.prices.view')
+) AS p(role_key, permission) ON p.role_key = r.key
+WHERE r.system
+ON CONFLICT DO NOTHING;

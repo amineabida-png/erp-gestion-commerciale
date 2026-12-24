@@ -13,7 +13,7 @@ import { normalizeAmount } from "@/lib/money";
 import { createExpenseAction } from "@/modules/expenses/actions";
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_KEYS } from "@/modules/expenses/categories";
 
-const METHODS = ["VIREMENT", "CHEQUE", "EFFET", "ESPECES", "CARTE"] as const;
+const METHODS = ["VIREMENT", "CHEQUE", "EFFET", "ESPECES"] as const;
 type Options = { suppliers: { id: string; name: string }[]; vatRates: { code: string; label: Record<string, string>; ratePercent: string }[]; sessions: { id: string; registerCode: string }[] };
 
 export function ExpenseForm({ options, today }: { options: Options; today: string }) {

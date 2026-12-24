@@ -1,5 +1,6 @@
 "use client";
 
+import { PaymentTermField } from "@/components/payment-terms/term-field";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/ui/action-form";
@@ -59,9 +60,7 @@ export function SupplierForm({ supplier }: { supplier?: SupplierDetail }) {
           <Section title={t("sectionPayment")}>
             {field(errors, "bankName")}
             {field(errors, "rib", { ltr: true, numeric: true, help: t("ribHelp") })}
-            <FormField id="paymentTermDays" label={t("paymentTermDays")} help={t("paymentTermHelp")} errors={errors.paymentTermDays}>
-              {(p) => <Input {...p} name="paymentTermDays" defaultValue={supplier ? String(supplier.paymentTermDays) : "0"} dir="ltr" inputMode="numeric" />}
-            </FormField>
+            <div className="sm:col-span-2"><PaymentTermField errors={errors} initialDays={supplier?.paymentTermDays ?? 0} current={supplier ? { days: supplier.term.days, mode: supplier.term.mode } : undefined} /></div>
             <div className="sm:col-span-2">
               <FormField id="notes" label={t("notes")} errors={errors.notes}>{(p) => <Textarea {...p} name="notes" defaultValue={v("notes")} rows={3} />}</FormField>
             </div>

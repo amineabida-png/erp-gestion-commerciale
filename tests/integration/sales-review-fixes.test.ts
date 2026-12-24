@@ -124,8 +124,8 @@ describe("relecture finale du lot B", () => {
   it("espèces : mode refusé au-delà de 5 000 DH TTC (CGI art. 11-II et 106-II), accepté jusqu'à 5 000 DH", async () => {
     const over = await draft("INVOICE", [line("60")], { paymentMode: "ESPECES" }); // 4 800 HT → 5 760 TTC
     expect(msg(await validate("INVOICE", over))).toBe("errors.cash_mode_over_limit");
-    const mixed = await draft("SALES_ORDER", [line("60")], { paymentMode: "ESPECES_CARTE" });
-    expect(msg(await validate("SALES_ORDER", mixed))).toBe("errors.cash_mode_over_limit");
+    const order = await draft("SALES_ORDER", [line("60")], { paymentMode: "ESPECES" });
+    expect(msg(await validate("SALES_ORDER", order))).toBe("errors.cash_mode_over_limit");
     const under = await draft("INVOICE", [line("52")], { paymentMode: "ESPECES" }); // 4 160 HT → 4 992 TTC
     expect(msg(await validate("INVOICE", under))).toBe("OK");
     const cheque = await draft("INVOICE", [line("60")], { paymentMode: "CHEQUE" });

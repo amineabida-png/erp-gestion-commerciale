@@ -81,7 +81,7 @@ describe("clients : création et validation", () => {
     expect((await platformDb.customer.findUniqueOrThrow({ where: { id } })).creditLimitMad?.toFixed(2)).toBe("12500.50");
     const bad = await runAction(createCustomerSpec, A.ctx, company({ name: "Délai", ice: "003000000000022", paymentTermDays: "400" }));
     expect(code(bad)).toBe("VALIDATION");
-    expect(field(bad, "paymentTermDays")).toBe("errors.payment_term_range");
+    expect(field(bad, "paymentTermDays")).toBe("errors.payment_term_max");
   });
 
   it("commercial d'une autre entreprise → NOT_FOUND ; commercial de l'entreprise accepté", async () => {

@@ -7,6 +7,8 @@ import type { Tx } from "@/platform/db/tenant";
 import { iceSchema, ifSchema, normalizeDigits, phoneMaSchema, ribSchema } from "@/lib/morocco/identifiers";
 import { escapeLike } from "@/lib/search";
 import { idSchema } from "@/modules/settings/shared";
+import { randomUUID } from "node:crypto";
+import { decideInput, decision, paymentTermFields, resolvePaymentTerm, termView, type TermView } from "@/modules/payment-terms/terms";
 
 export const SUPPLIERS_PAGE_SIZE = 30;
 
@@ -28,11 +30,7 @@ const supplierFields = {
   contactName: text(120),
   bankName: opt(z.string().trim().min(2).max(100)),
   rib: opt(ribSchema),
-  paymentTermDays: z.preprocess(
-    (v) => (v === undefined || v === null || (typeof v === "string" && v.trim() === "") ? 0 : typeof v === "string" ? Number(normalizeDigits(v)) : v),
-    z.number({ message: "errors.payment_term_range" }).int({ message: "errors.payment_term_range" })
-      .min(0, { message: "errors.payment_term_range" }).max(365, { message: "errors.payment_term_range" }),
-  ),
+  ...paymentTermFields,
   notes: text(2000),
 };
 type Rules = { rcNumber?: string; rcCity?: string; rib?: string; bankName?: string };
@@ -55,7 +53,7 @@ const listInput = z.object({
 export type SupplierRow = { id: string; code: string; name: string; ice: string | null; phone: string | null; city: string | null; active: boolean };
 export type SupplierDetail = SupplierRow & {
   tradeName: string | null; ifNumber: string | null; rcNumber: string | null; rcCity: string | null; email: string | null;
-  address: string | null; contactName: string | null; bankName: string | null; rib: string | null; paymentTermDays: number; notes: string | null;
+  address: string | null; contactName: string | null; bankName: string | null; rib: string | null; paymentTermDays: number; term: TermView; notes: string | null;
 };
 
 async function assertIceFree(tx: Tx, ice: string | undefined, exceptId?: string) {
@@ -75,7 +73,7 @@ const data = (i: Omit<UpdateInput, "id">) => ({
   name: i.name, tradeName: i.tradeName ?? null, ice: i.ice ?? null, ifNumber: i.ifNumber ?? null,
   rcNumber: i.rcNumber ?? null, rcCity: i.rcNumber ? (i.rcCity ?? null) : null, phone: i.phone ?? null, email: i.email ?? null,
   address: i.address ?? null, city: i.city ?? null, contactName: i.contactName ?? null, bankName: i.bankName ?? null, rib: i.rib ?? null,
-  paymentTermDays: i.paymentTermDays, notes: i.notes ?? null,
+  notes: i.notes ?? null,
 });
 
 export const listSuppliersSpec: ActionSpec<z.output<typeof listInput>, { rows: SupplierRow[]; total: number; pageSize: number }> = {
@@ -102,13 +100,13 @@ export const getSupplierSpec: ActionSpec<z.infer<typeof idSchema>, SupplierDetai
   permission: "purchases.suppliers.view",
   module: "purchases",
   input: idSchema,
-  handler: async ({ input, tx }) => {
+  handler: async ({ ctx, input, tx }) => {
     const s = await tx.supplier.findUnique({ where: { id: input.id } });
     if (!s) throw new ActionError("NOT_FOUND", "errors.notFound");
     return {
       id: s.id, code: s.code, name: s.name, ice: s.ice, phone: s.phone, city: s.city, active: s.active, tradeName: s.tradeName,
       ifNumber: s.ifNumber, rcNumber: s.rcNumber, rcCity: s.rcCity, email: s.email, address: s.address, contactName: s.contactName,
-      bankName: s.bankName, rib: s.rib, paymentTermDays: s.paymentTermDays, notes: s.notes,
+      bankName: s.bankName, rib: s.rib, paymentTermDays: s.paymentTermDays, term: await termView(tx, ctx.tenantId, s), notes: s.notes,
     };
   },
 };
@@ -129,7 +127,9 @@ export const createSupplierSpec: ActionSpec<CreateInput, { id: string; code: str
     await assertIceFree(tx, input.ice);
     const code = await nextSupplierCode(tx);
     try {
-      const s = await tx.supplier.create({ data: { tenantId: ctx.tenantId, code, ...data(input) } });
+      const id = randomUUID();
+      const term = await resolvePaymentTerm(tx, ctx, { entityType: "SUPPLIER", entityId: id, input });
+      const s = await tx.supplier.create({ data: { id, tenantId: ctx.tenantId, code, ...data(input), ...term } });
       await recordAudit(tx, ctx, { action: "supplier.create", entity: "supplier", entityId: s.id, after: s });
       return { id: s.id, code };
     } catch (e) {
@@ -149,7 +149,8 @@ export const updateSupplierSpec: ActionSpec<UpdateInput, { id: string }> = {
     await assertIceFree(tx, input.ice, input.id);
     try {
       const { id, ...rest } = input;
-      const after = await tx.supplier.update({ where: { id }, data: data(rest) });
+      const term = await resolvePaymentTerm(tx, ctx, { entityType: "SUPPLIER", entityId: id, input, before });
+      const after = await tx.supplier.update({ where: { id }, data: { ...data(rest), ...term } });
       await recordAudit(tx, ctx, { action: "supplier.update", entity: "supplier", entityId: id, before, after });
       return { id };
     } catch (e) {
@@ -169,6 +170,20 @@ export const setSupplierActiveSpec: ActionSpec<z.infer<typeof activeInput>, { id
     if (!before) throw new ActionError("NOT_FOUND", "errors.notFound");
     const after = await tx.supplier.update({ where: { id: input.id }, data: { active: input.active } });
     await recordAudit(tx, ctx, { action: input.active ? "supplier.restore" : "supplier.archive", entity: "supplier", entityId: input.id, before, after });
+    return { id: input.id };
+  },
+};
+
+/** Verification of a scanned payment-term convention (over 60 days): validated, it applies; rejected, 60 days apply. */
+export const decideSupplierTermSpec: ActionSpec<z.output<typeof decideInput>, { id: string }> = {
+  permission: "purchases.suppliers.validate",
+  module: "purchases",
+  input: decideInput,
+  handler: async ({ ctx, input, tx }) => {
+    const before = await tx.supplier.findUnique({ where: { id: input.id } });
+    if (!before) throw new ActionError("NOT_FOUND", "errors.notFound");
+    const after = await tx.supplier.update({ where: { id: input.id }, data: decision(before, input.verdict, ctx) });
+    await recordAudit(tx, ctx, { action: `supplier.payment_term.${input.verdict.toLowerCase()}`, entity: "supplier", entityId: input.id, before, after });
     return { id: input.id };
   },
 };

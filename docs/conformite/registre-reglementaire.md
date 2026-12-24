@@ -292,3 +292,31 @@ Aucun texte nouveau n'a été lu pour cette vague : elle n'introduit ni taux, ni
   est celui du client à la validation de la facture. « Marquer payée » fige le montant **sans écriture comptable** :
   le paiement (salaire, prime ou honoraires) et ses charges sociales et fiscales restent à traiter par la paie ou par
   l'expert-comptable.
+
+## Rapports, délais de paiement et confort (vague D, 24/12/2026)
+
+### Délais de paiement — loi n° 69-21 (sources secondaires, texte du Bulletin officiel non lu)
+
+| Point | Ce que disent les sources consultées | Application |
+|---|---|---|
+| Texte | Loi n° 69-21 modifiant et complétant la loi n° 15-95 formant Code de commerce, promulguée par le dahir n° 1-23-40, publiée au BO du 15/06/2023 (articles 78-1 et suivants du Code de commerce) | — |
+| Délai à défaut d'accord | 60 jours à compter de la date d'exécution de la prestation ou de la livraison | Délai saisi limité à 60 jours sans convention ; une fiche existante au-delà de 60 jours sans convention se voit appliquer 60 jours aux échéances |
+| Délai convenu | 120 jours au plus, par accord écrit entre les parties | Au-delà de 60 jours (jusqu'à 120) : convention **scannée et jointe** (vérifiée puis validée par un membre habilité, 60 jours appliqués en attendant) ou **déclarée** par l'utilisateur qui coche qu'il en prend la responsabilité (décision du propriétaire du 24/12/2026) ; jamais plus de 120 jours (contrôle en base) |
+| Dérogations sectorielles | Délais différents possibles par décret pour certains secteurs (jusqu'à 180 jours selon les sources) | Non gérées dans cette version : 120 jours au plus pour tous |
+
+Sources consultées le 24/12/2026 (secondaires) : sage.com/fr-ma (« Loi 69-21 sur les délais de paiement : ce qui va
+changer »), cms.law (« Réforme des délais de paiements au Maroc »), medias24.com (03/01/2025, délais de paiement),
+village-justice.com (articles 46612 et 52375). **À confirmer sur le texte du Bulletin officiel** avant toute
+communication commerciale sur la conformité, en particulier le point de départ du délai et les pénalités de retard
+(non calculées par l'application ; la lettre de mise en demeure ne cite aucun taux).
+
+### Choix de l'éditeur (pas d'obligation légale générale)
+
+- **Rapports** : chiffre d'affaires = factures validées − avoirs validés + tickets de caisse (même définition que le
+  tableau de bord) ; marge = CA HT − coût des sorties de stock de la période au coût moyen pondéré enregistré sur
+  chaque mouvement (une prestation sans stock n'a pas de coût) ; ancienneté = reste dû à ce jour selon le retard sur
+  l'échéance.
+- **Export comptable** : une ligne par ligne d'écriture, avec tiers et code de lettrage, en CSV (séparateur « ; »,
+  virgule décimale) ou Excel ; pas de format imposé par l'administration identifié pour cet échange.
+- **Relances** : lettres de niveau 1 à 3 sans calcul de pénalités ni d'indemnité de recouvrement.
+- **Pièces jointes** : PDF, PNG ou JPEG de 5 Mo au plus, conservés en base de données avec la fiche.

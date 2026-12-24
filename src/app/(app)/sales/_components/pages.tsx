@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AttachmentsCard } from "@/components/attachments/attachments-card";
 import { stockValidationData, documentStock } from "@/components/stock/load-validation";
 import { DocumentStockCard } from "@/components/stock/document-stock-card";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -226,6 +227,7 @@ export async function SalesDetailPage({ type, id }: { type: SalesDocType; id: st
           {type === "INVOICE" && d.status === "VALIDATED" && ctx.permissions.has("sales.payments.view") ? <InvoicePayments id={d.id} customerId={d.customerId} ctx={ctx} /> : null}
         </div>
       )}
+      <AttachmentsCard ctx={ctx} target={`sales-${type}`} entityId={d.id} />
     </>
   );
 }

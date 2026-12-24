@@ -6,6 +6,7 @@ import { listCategoriesSpec } from "@/modules/catalog/categories/specs";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody } from "@/components/ui/card";
 import { ProductForm } from "../product-form";
+import { defaultProductKindSpec } from "@/modules/settings/company/activity";
 
 export default async function NewProductPage() {
   const ctx = await pageContext("/products/new");
@@ -15,11 +16,12 @@ export default async function NewProductPage() {
   const categories = ctx.permissions.has("catalog.categories.view")
     ? (await loadForPage(listCategoriesSpec, {}, ctx)).filter((c) => c.active).map((c) => ({ id: c.id, label: `${c.code} — ${c.name}` }))
     : [];
+  const { kind } = await loadForPage(defaultProductKindSpec, {}, ctx);
   return (
     <>
       <PageHeader title={t("new")} />
       <Card><CardBody>
-        <ProductForm mode="create" categories={categories} vatOptions={vatOptions} canSeeCost={ctx.permissions.has("catalog.costs.view")} />
+        <ProductForm mode="create" categories={categories} vatOptions={vatOptions} canSeeCost={ctx.permissions.has("catalog.costs.view")} defaultKind={kind} />
       </CardBody></Card>
     </>
   );

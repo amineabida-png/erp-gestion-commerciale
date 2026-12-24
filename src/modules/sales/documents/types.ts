@@ -12,7 +12,9 @@ export const SALES_DOC_CONFIG = {
   CREDIT_NOTE: { resource: "sales.credit_notes", slug: "credit-notes", sequence: "CREDIT_NOTE", cancellable: false },
 } as const satisfies Record<SalesDocType, { resource: string; slug: string; sequence: DocType; cancellable: boolean }>;
 
-export const PAYMENT_MODES = ["ESPECES", "CHEQUE", "EFFET", "VIREMENT", "CARTE", "ESPECES_CARTE"] as const;
+/** Modes offered on new documents. Owner's decision (24/12/2026): no card until a CMI contract is signed; documents
+ *  saved earlier with CARTE or ESPECES_CARTE keep their mode and still display it. */
+export const PAYMENT_MODES = ["ESPECES", "CHEQUE", "EFFET", "VIREMENT"] as const;
 /**
  * Cash modes are offered only up to 5 000 DH TTC: above it a professional customer loses the deduction of the expense
  * (CGI art. 11-II: 5 000 DH per day and per supplier) and of its VAT (art. 106-II). Owner's choice: applied to every customer.
