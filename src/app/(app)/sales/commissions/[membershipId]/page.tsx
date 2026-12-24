@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { loadForPage, pageContext } from "@/platform/actions/page";
-import { formatDate, formatMoney } from "@/platform/i18n/format";
+import { formatDate, formatMoney, formatMonth } from "@/platform/i18n/format";
 import type { Locale } from "@/platform/i18n/config";
 import { commissionStatementSpec } from "@/modules/sales/commissions";
 import { PageHeader } from "@/components/ui/page-header";
@@ -17,7 +17,7 @@ export default async function StatementPage({ params, searchParams }: { params: 
   const t = await getTranslations("commissions");
   const locale = (await getLocale()) as Locale;
   const s = await loadForPage(commissionStatementSpec, { membershipId, month }, ctx);
-  const label = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : locale === "en" ? "en-GB" : "fr-MA", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
+  const label = formatMonth(month, locale);
   return (
     <>
       <PageHeader title={t("statementTitle", { name: s.name })} description={label} actions={<PrintButton label={t("print")} />} />

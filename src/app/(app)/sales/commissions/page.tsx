@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Award } from "lucide-react";
 import { loadForPage, pageContext } from "@/platform/actions/page";
-import { formatDate, formatMoney } from "@/platform/i18n/format";
+import { formatDate, formatMoney, formatMonth, formatNumber } from "@/platform/i18n/format";
 import type { Locale } from "@/platform/i18n/config";
 import { commissionsOverviewSpec, listCommissionRulesSpec } from "@/modules/sales/commissions";
 import { deleteCommissionRuleAction } from "@/modules/sales/commission-actions";
@@ -24,7 +24,7 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
   const o = await loadForPage(commissionsOverviewSpec, { month }, ctx);
   const r = await loadForPage(listCommissionRulesSpec, {}, ctx);
   const canPay = ctx.permissions.has("sales.commissions.validate");
-  const label = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : locale === "en" ? "en-GB" : "fr-MA", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
+  const label = formatMonth(month, locale);
   return (
     <>
       <PageHeader title={t("title")} description={t("description")} actions={o.manage ? <TargetForm reps={r.reps} month={month} /> : null} />
@@ -32,7 +32,7 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
         <Link href={`/sales/commissions?month=${shiftMonth(month, -1)}`} className="text-accent hover:underline">{t("previousMonth")}</Link>
         <span className="font-semibold capitalize">{label}</span>
         <Link href={`/sales/commissions?month=${shiftMonth(month, 1)}`} className="text-accent hover:underline">{t("nextMonth")}</Link>
-        <form action="/sales/commissions" className="flex items-center gap-2">
+        <form className="flex items-center gap-2">
           <input type="month" name="month" defaultValue={month} aria-label={t("month")} className="rounded-md border border-border-input bg-surface px-2 py-1" dir="ltr" />
           <button type="submit" className="text-accent hover:underline">{t("show")}</button>
         </form>
@@ -49,7 +49,7 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
                   <Td>{x.name}</Td>
                   <Td className="text-end tabular-nums" dir="ltr">{x.targetHt ? formatMoney(x.targetHt, locale) : "—"}</Td>
                   <Td className="text-end tabular-nums" dir="ltr">{formatMoney(x.invoicedHt, locale)}</Td>
-                  <Td className="text-end tabular-nums" dir="ltr">{x.achievement !== null ? `${x.achievement} %` : "—"}</Td>
+                  <Td className="text-end tabular-nums" dir="ltr">{x.achievement !== null ? `${formatNumber(x.achievement, locale, 1)} %` : "—"}</Td>
                   <Td className="text-end tabular-nums" dir="ltr">{formatMoney(x.collectedHt, locale)}</Td>
                   <Td className="text-end font-semibold tabular-nums" dir="ltr">{formatMoney(x.commission, locale)}</Td>
                   <Td>
@@ -74,7 +74,7 @@ export default async function CommissionsPage({ searchParams }: { searchParams: 
                 <Tr key={x.id}>
                   <Td>{x.rep ?? t("allReps")}</Td>
                   <Td>{x.category ?? t("allCategories")}</Td>
-                  <Td className="text-end tabular-nums" dir="ltr">{Number(x.ratePercent)} %</Td>
+                  <Td className="text-end tabular-nums" dir="ltr">{formatNumber(x.ratePercent, locale, Number(x.ratePercent) % 1 ? 2 : 0)} %</Td>
                   {o.manage ? <Td className="text-end"><ConfirmAction label={t("delete")} title={t("deleteRule")} message={t("deleteRuleConfirm")} confirmLabel={t("delete")} variant="danger" action={deleteCommissionRuleAction} payload={{ id: x.id }} successMessage={t("ruleDeleted")} /></Td> : null}
                 </Tr>
               ))}

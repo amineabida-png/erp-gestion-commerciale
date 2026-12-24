@@ -26,7 +26,7 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader title={t("lotsTitle")} description={t("lotsDescription")} />
-      <form className="mb-4 flex flex-wrap items-end gap-2" action="/inventory/lots">
+      <form className="mb-4 flex flex-wrap items-end gap-2" role="search">
         <label className="grid gap-1 text-sm"><span>{t("searchLot")}</span><Input name="q" defaultValue={q} maxLength={60} dir="ltr" /></label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="stock" value="all" defaultChecked={all} />{t("includeEmptyLots")}</label>
         <Button type="submit" variant="secondary">{t("show")}</Button>
