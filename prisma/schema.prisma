@@ -184,6 +184,13 @@ model Tenant {
   journalLetterings     JournalLettering[]
   bankStatements        BankStatement[]
   vatReturns            VatReturn[]
+  stockLots             StockLot[]
+  stockLotLevels        StockLotLevel[]
+  stockTransfers        StockTransfer[]
+  stockTransferLines    StockTransferLine[]
+  commissionRules       CommissionRule[]
+  salesTargets          SalesTarget[]
+  commissionPayouts     CommissionPayout[]
 
   @@map("tenant")
 }
@@ -739,6 +746,13 @@ enum ProductKind {
   SERVICE
 }
 
+/// Suivi des lots : aucun, par lot (date d'expiration facultative) ou par numéro de série (lot de quantité 1).
+enum ProductTracking {
+  NONE
+  LOT
+  SERIAL
+}
+
 /// Produit ou service. vat_code renvoie à un code du référentiel fiscal (tax_rule.code), pas à un taux recopié.
 /// Code-barres unique par entreprise (index partiel en SQL).
 model Product {
@@ -755,6 +769,9 @@ model Product {
   vatCode         String                 @map("vat_code")
   salePriceHt     Decimal                @map("sale_price_ht") @db.Decimal(14, 2)
   purchasePriceHt Decimal?               @map("purchase_price_ht") @db.Decimal(14, 2)
+  tracking        ProductTracking        @default(NONE)
+  /// Stock minimum (tous entrepôts confondus) : en dessous, alerte
+  minStock        Decimal?               @map("min_stock") @db.Decimal(14, 3)
   active          Boolean                @default(true)
   createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -802,6 +819,8 @@ model SalesDocument {
   paymentMode      String?                 @map("payment_mode")
   /// Facture tirée d'un ticket de caisse : réglée par le ticket, sans écriture de vente
   posTicketId      String?                 @unique @map("pos_ticket_id") @db.Uuid
+  /// Commercial de la facture : celui de la fiche client, figé à la validation
+  salesRepId       String?                 @map("sales_rep_id") @db.Uuid
   notes            String?
   totalHt          Decimal                 @default(0) @map("total_ht") @db.Decimal(14, 2)
   totalVat         Decimal                 @default(0) @map("total_vat") @db.Decimal(14, 2)
@@ -1093,6 +1112,9 @@ enum StockMoveKind {
   RETURN_IN
   POS_SALE
   POS_CANCEL
+  TRANSFER_OUT
+  TRANSFER_IN
+  TRANSFER_CANCEL
 }
 
 /// Quantité, coût moyen pondéré et valeur d'un produit dans un entrepôt ; tenu à jour avec chaque mouvement.
@@ -1129,6 +1151,8 @@ model StockMove {
   salesDocumentId    String?       @map("sales_document_id") @db.Uuid
   posTicketId        String?       @map("pos_ticket_id") @db.Uuid
   purchaseDocumentId String?       @map("purchase_document_id") @db.Uuid
+  transferId         String?       @map("transfer_id") @db.Uuid
+  lotId              String?       @map("lot_id") @db.Uuid
   reference          String?
   label              String
   createdById        String?       @map("created_by_id") @db.Uuid
@@ -1618,4 +1642,125 @@ model VatReturn {
 
   @@unique([tenantId, year, regime, period])
   @@map("vat_return")
+}
+
+/// Lot ou numéro de série d'un produit (numéro unique par produit).
+model StockLot {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  productId  String    @map("product_id") @db.Uuid
+  number     String
+  expiryDate DateTime? @map("expiry_date") @db.Date
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant     Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, productId, number])
+  @@map("stock_lot")
+}
+
+/// Quantité d'un lot dans un entrepôt ; tenue à jour avec chaque mouvement du lot.
+model StockLotLevel {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  lotId       String   @map("lot_id") @db.Uuid
+  warehouseId String   @map("warehouse_id") @db.Uuid
+  quantity    Decimal  @default(0) @db.Decimal(14, 3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, lotId, warehouseId])
+  @@map("stock_lot_level")
+}
+
+enum StockTransferStatus {
+  DRAFT
+  SHIPPED
+  RECEIVED
+  CANCELLED
+}
+
+/// Transfert entre deux entrepôts : expédié (sortie du départ), puis reçu (entrée à l'arrivée).
+model StockTransfer {
+  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String              @map("tenant_id") @db.Uuid
+  number          String?
+  status          StockTransferStatus @default(DRAFT)
+  fromWarehouseId String              @map("from_warehouse_id") @db.Uuid
+  toWarehouseId   String              @map("to_warehouse_id") @db.Uuid
+  date            DateTime            @db.Date
+  notes           String?
+  shippedAt       DateTime?           @map("shipped_at") @db.Timestamptz(6)
+  receivedAt      DateTime?           @map("received_at") @db.Timestamptz(6)
+  cancelledAt     DateTime?           @map("cancelled_at") @db.Timestamptz(6)
+  createdById     String?             @map("created_by_id") @db.Uuid
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant          Tenant              @relation(fields: [tenantId], references: [id])
+  lines           StockTransferLine[]
+
+  @@index([tenantId, status])
+  @@map("stock_transfer")
+}
+
+model StockTransferLine {
+  id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String        @map("tenant_id") @db.Uuid
+  transferId String        @map("transfer_id") @db.Uuid
+  position   Int
+  productId  String        @map("product_id") @db.Uuid
+  lotId      String?       @map("lot_id") @db.Uuid
+  quantity   Decimal       @db.Decimal(14, 3)
+  tenant     Tenant        @relation(fields: [tenantId], references: [id])
+  transfer   StockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  @@unique([transferId, position])
+  @@map("stock_transfer_line")
+}
+
+/// Taux de commission : commercial et famille, commercial seul ou famille seule (au moins l'un des deux).
+model CommissionRule {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  membershipId String?  @map("membership_id") @db.Uuid
+  categoryId   String?  @map("category_id") @db.Uuid
+  ratePercent  Decimal  @map("rate_percent") @db.Decimal(5, 2)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@map("commission_rule")
+}
+
+/// Objectif mensuel de chiffre d'affaires HT d'un commercial.
+model SalesTarget {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  membershipId String   @map("membership_id") @db.Uuid
+  year         Int
+  month        Int
+  amountHt     Decimal  @map("amount_ht") @db.Decimal(14, 2)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, membershipId, year, month])
+  @@map("sales_target")
+}
+
+/// Commission d'un mois marquée comme payée (montant figé, jamais modifiée).
+model CommissionPayout {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  membershipId String   @map("membership_id") @db.Uuid
+  year         Int
+  month        Int
+  baseHt       Decimal  @map("base_ht") @db.Decimal(14, 2)
+  amount       Decimal  @db.Decimal(14, 2)
+  reference    String?
+  paidAt       DateTime @map("paid_at") @db.Date
+  createdById  String?  @map("created_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, membershipId, year, month])
+  @@map("commission_payout")
 }

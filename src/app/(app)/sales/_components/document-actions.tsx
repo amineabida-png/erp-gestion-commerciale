@@ -15,19 +15,24 @@ import {
 } from "@/modules/sales/documents/actions";
 import type { RemainingView } from "@/modules/sales/documents/transform";
 import { SALES_DOC_CONFIG, type SalesDocType } from "@/modules/sales/documents/types";
+import type { StockValidation } from "@/modules/inventory/specs";
+import { StockValidate } from "@/components/stock/stock-validate";
 
 export function DocumentActions({
-  type, id, canValidate, canDelete, canCancel, remaining,
+  type, id, canValidate, canDelete, canCancel, remaining, stock,
 }: {
   type: SalesDocType; id: string; status: string; canValidate: boolean; canDelete: boolean; canCancel: boolean;
-  remaining: RemainingView | null;
+  remaining: RemainingView | null; stock?: StockValidation | null;
 }) {
   const t = useTranslations("sales");
   const router = useRouter();
   const list = `/sales/${SALES_DOC_CONFIG[type].slug}`;
   return (
     <div className="flex flex-wrap gap-2">
-      {canValidate ? (
+      {canValidate && type === "DELIVERY" ? (
+        <StockValidate mode="delivery" id={id} data={stock ?? null} label={t("validate")} title={t("validateTitle")} message={t(`validateMessage_${type}`)}
+          action={(raw) => validateSalesDocumentAction(type, raw)} successMessage={t("validated")} />
+      ) : canValidate ? (
         <ConfirmAction label={t("validate")} title={t("validateTitle")} message={t(`validateMessage_${type}`)} confirmLabel={t("validate")} variant="primary"
           action={(raw) => validateSalesDocumentAction(type, raw)} payload={{ id }} successMessage={t("validated")} />
       ) : null}

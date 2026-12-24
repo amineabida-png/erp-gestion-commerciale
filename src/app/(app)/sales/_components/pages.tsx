@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { stockValidationData, documentStock } from "@/components/stock/load-validation";
+import { DocumentStockCard } from "@/components/stock/document-stock-card";
 import { getLocale, getTranslations } from "next-intl/server";
 import { AlertTriangle, FileText, Plus } from "lucide-react";
 import { loadForPage, pageContext } from "@/platform/actions/page";
@@ -121,6 +123,8 @@ export async function SalesDetailPage({ type, id }: { type: SalesDocType; id: st
   const seller = d.sellerSnapshot as Record<string, string | null> | null;
   const buyer = d.customerSnapshot as Record<string, string | null> | null;
   const src = d.sourceDocument;
+  const stock = type === "DELIVERY" && d.status === "DRAFT" && can("validate") ? await stockValidationData(ctx, d.lines) : null;
+  const moved = type === "DELIVERY" && d.status !== "DRAFT" ? await documentStock(ctx, { salesDocumentId: d.id }) : [];
 
   return (
     <>
@@ -134,6 +138,7 @@ export async function SalesDetailPage({ type, id }: { type: SalesDocType; id: st
             canDelete={d.status === "DRAFT" && can("update")}
             canCancel={d.status === "VALIDATED" && SALES_DOC_CONFIG[type].cancellable && can("cancel")}
             remaining={remaining ? { ...remaining, targets: targets } : null}
+            stock={stock}
           />
         }
       />
@@ -149,6 +154,7 @@ export async function SalesDetailPage({ type, id }: { type: SalesDocType; id: st
         </p>
       ) : null}
 
+      <DocumentStockCard rows={moved} />
       {editable && options ? (
         <DocumentEditor type={type} options={options} doc={d} today={d.date} />
       ) : (

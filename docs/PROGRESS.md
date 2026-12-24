@@ -1,5 +1,41 @@
 # État d'avancement
 
+## Vague C — Stock avancé et commerciaux (branche `feat/vague-c-stock-commerciaux`, 24/12/2026)
+
+Conception : `docs/superpowers/specs/2026-12-24-vague-c-stock-commerciaux-design.md`. Règles et choix :
+`docs/conformite/registre-reglementaire.md`, section « Stock avancé et commerciaux ».
+
+### Fait
+
+- Plusieurs entrepôts : entrepôt choisi à chaque entrée, inventaire, BL (sortie) et BR (réception) ; l'entrepôt suivi
+  reste le choix par défaut. État du stock filtrable par entrepôt ou tous entrepôts, valorisation par entrepôt (coût
+  moyen pondéré de chacun), mouvements avec entrepôt et lot.
+- Transferts TR- : brouillon → expédié (sortie au coût du départ) → reçu (entrée au même coût), ou expédié → annulé
+  (retour au départ). Sans écriture comptable.
+- Stock minimum sur la fiche produit : bandeau d'alerte et filtre « Sous le minimum » (total de tous les entrepôts).
+- Lots et numéros de série (suivi modifiable seulement à stock nul) avec date d'expiration : saisie aux entrées et
+  inventaires, aux réceptions fournisseurs, sortie en FEFO proposée et modifiable aux BL, transferts et point de vente
+  (FEFO automatique en caisse), page « Lots et séries » (statut d'expiration à 30 jours, quantités par entrepôt,
+  traçabilité par lot).
+- Commerciaux : commercial du client figé sur la facture à sa validation ; taux par commercial, par famille ou les
+  deux (le plus précis s'applique) ; objectif mensuel sur le CA HT facturé (avoirs déduits) avec taux de réalisation ;
+  commission sur le HT encaissé ; relevé mensuel imprimable ; « Marquer payée » (mois terminé, montant figé, une
+  seule fois). Un commercial sans droit de gestion ne voit que ses propres chiffres.
+- Droits `inventory.transfers.*` et `sales.commissions.*` par rôle ; sous-menu du stock ; entrée « Commissions » ;
+  libellés en français, arabe et anglais.
+- Migrations : `20261231100000_stock_avance_commerciaux` (7 tables avec isolation par entreprise, colonnes nullables
+  ou avec valeur par défaut, 3 valeurs d'enum, séquence TR- pour les exercices existants ; aucune donnée modifiée ni
+  supprimée) et `20261231100100_stock_sales_reps_permissions`.
+
+### Vérification complète — sortie réelle du 2026-12-24
+
+- `npx eslint .` : propre ; `npx tsc --noEmit` : propre.
+- `npx vitest run` : 65 fichiers, 493 tests sur 493 réussis (dont 11 tests du stock avancé et 7 des commissions).
+- `npx next build` : réussi.
+- `npx playwright test` : 36 tests sur 36 réussis (dont le parcours lots → minimum → transfert → BL en FEFO →
+  commissions, et les écrans en arabe).
+- Limite : les tests du stock avancé et des commissions ont été écrits après le code, pas avant.
+
 ## Vague B — Comptabilité complète et TVA (branche `feat/vague-b-comptabilite-tva`, 23/12/2026)
 
 Plan validé : vagues A à D. Textes et choix : `docs/conformite/registre-reglementaire.md`, section « Comptabilité

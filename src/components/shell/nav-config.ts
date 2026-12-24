@@ -6,7 +6,7 @@ export type NavIcon =
   | "modules" | "members" | "roles" | "audit" | "taxes" | "support" | "subscription"
   | "customers" | "products" | "categories"
   | "quotes" | "orders" | "deliveries" | "invoices" | "creditNotes" | "payments" | "cash" | "stock" | "accounting" | "pos" | "posTickets"
-  | "suppliers" | "purchaseRequests" | "purchaseOrders" | "purchaseReceipts" | "purchaseInvoices" | "purchaseCreditNotes" | "supplierPayments" | "expenses" | "vat";
+  | "suppliers" | "purchaseRequests" | "purchaseOrders" | "purchaseReceipts" | "purchaseInvoices" | "purchaseCreditNotes" | "supplierPayments" | "expenses" | "vat" | "commissions";
 
 export type NavItem = {
   key: NavIcon;
@@ -26,6 +26,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "invoices", href: "/sales/invoices", section: "main", permission: "sales.invoices.view", module: "sales" },
   { key: "creditNotes", href: "/sales/credit-notes", section: "main", permission: "sales.credit_notes.view", module: "sales" },
   { key: "payments", href: "/sales/payments", section: "main", permission: "sales.payments.view", module: "sales" },
+  { key: "commissions", href: "/sales/commissions", section: "main", permission: "sales.commissions.view", module: "sales" },
   { key: "purchaseRequests", href: "/purchases/requests", section: "main", permission: "purchases.requests.view", module: "purchases" },
   { key: "purchaseOrders", href: "/purchases/orders", section: "main", permission: "purchases.orders.view", module: "purchases" },
   { key: "purchaseReceipts", href: "/purchases/receipts", section: "main", permission: "purchases.receipts.view", module: "purchases" },

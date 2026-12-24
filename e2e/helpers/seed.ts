@@ -21,3 +21,13 @@ export async function ensureStarterPlan() {
   );
   await client.end();
 }
+
+/** Moves a company (by its name) to the unlimited E2E yearly offer, so it can hold several warehouses. */
+export async function useUnlimitedPlan(companyName: string) {
+  await ensureStarterPlan();
+  const env = loadTestEnv();
+  const client = new pg.Client({ connectionString: env.DATABASE_URL_PLATFORM });
+  await client.connect();
+  await client.query(`UPDATE tenant SET plan_id = (SELECT id FROM plan WHERE code = 'E2E_ANNUELLE') WHERE name = $1`, [companyName]);
+  await client.end();
+}

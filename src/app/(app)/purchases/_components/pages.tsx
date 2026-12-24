@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { stockValidationData, documentStock } from "@/components/stock/load-validation";
+import { DocumentStockCard } from "@/components/stock/document-stock-card";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { FileText, Plus, Wallet } from "lucide-react";
@@ -135,6 +137,8 @@ export async function PurchaseDetailPage({ type, id }: { type: PurchaseDocType; 
   const sv = (k: string) => (snap?.[k] == null || snap[k] === "" ? null : String(snap[k]));
   const src = d.sourceDocument;
   const canPay = type === "INVOICE" && d.status === "VALIDATED" && Number(d.remaining) > 0 && ctx.permissions.has("purchases.payments.create");
+  const stock = type === "RECEIPT" && d.status === "DRAFT" && can("validate") ? await stockValidationData(ctx, d.lines) : null;
+  const moved = type === "RECEIPT" && d.status !== "DRAFT" ? await documentStock(ctx, { purchaseDocumentId: d.id }) : [];
 
   return (
     <>
@@ -148,6 +152,7 @@ export async function PurchaseDetailPage({ type, id }: { type: PurchaseDocType; 
             canDelete={d.status === "DRAFT" && can("update")}
             canCancel={d.status === "VALIDATED" && PURCHASE_DOC_CONFIG[type].cancellable && can("cancel")}
             remaining={remaining ? { ...remaining, targets } : null}
+            stock={stock}
           />
         }
       />
@@ -160,6 +165,7 @@ export async function PurchaseDetailPage({ type, id }: { type: PurchaseDocType; 
       </div>
       {type === "RECEIPT" && d.status === "DRAFT" ? <p className="mb-4 text-sm text-muted">{t("receiptStockHelp")}</p> : null}
 
+      <DocumentStockCard rows={moved} />
       {editable && options ? (
         <PurchaseEditor type={type} options={options} doc={d} today={d.date} />
       ) : (

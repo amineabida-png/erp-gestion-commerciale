@@ -4,6 +4,7 @@ import type { Tx } from "@/platform/db/tenant";
 import { casablancaToday, getApplicableVatRates, getCashStampRule } from "@/platform/fiscal/rates";
 import { computeTotals } from "@/modules/sales/totals";
 import { lockOpenSession } from "@/modules/cash/specs";
+import { availableLots, fefoSplit } from "@/modules/inventory/lots";
 import { applyMove, trackedWarehouse } from "@/modules/inventory/stock";
 import { postPosTicket } from "@/modules/accounting/posting";
 import { sellerSnapshot } from "@/modules/sales/documents/seller";
@@ -128,8 +129,17 @@ export async function recordTicket(tx: Tx, ctx: Ctx, input: RecordTicketInput): 
   if (warehouseId) {
     const order = lines.map((l, i) => ({ l, i })).filter(({ l }) => l.product.kind === "STOCK").sort((a, b) => a.l.productId.localeCompare(b.l.productId) || a.i - b.i);
     for (const { l, i } of order) {
-      const m = await applyMove(tx, ctx, { productId: l.productId, warehouseId, kind: "POS_SALE", quantity: l.quantity, date: day, label: `Ticket ${number}`, posTicketId: input.id, clampToStock: true });
-      if (m.shortage.gt(0)) shortage.set(i, m.shortage);
+      const base = { productId: l.productId, warehouseId, kind: "POS_SALE" as const, date: day, label: `Ticket ${number}`, posTicketId: input.id, clampToStock: true };
+      if (l.product.tracking === "NONE") {
+        const m = await applyMove(tx, ctx, { ...base, quantity: l.quantity });
+        if (m.shortage.gt(0)) shortage.set(i, m.shortage);
+        continue;
+      }
+      // Product tracked by lot: FEFO over the lots in stock; what they do not cover stays as the line's shortage.
+      const split = fefoSplit(await availableLots(tx, l.productId, warehouseId), l.quantity);
+      let missing = split.shortage;
+      for (const a of split.allocations) missing = missing.plus((await applyMove(tx, ctx, { ...base, quantity: a.quantity, lotId: a.lotId })).shortage);
+      if (missing.gt(0)) shortage.set(i, missing);
     }
   }
   await tx.posTicketLine.createMany({

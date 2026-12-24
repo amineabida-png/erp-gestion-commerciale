@@ -7,6 +7,14 @@ import type { Tx } from "@/platform/db/tenant";
 import { getApplicableVatRates } from "@/platform/fiscal/rates";
 import { nextNumber, SequenceNotFoundError } from "@/platform/sequences/sequences";
 import { idSchema } from "@/modules/settings/shared";
+import { z as zod } from "zod";
+import { jsonList, entryLotSchema } from "@/modules/inventory/lots";
+
+/** Validation input: delivery notes and goods receipts also take the warehouse and the lots (wave C). */
+const validateInput = idSchema.extend({
+  warehouseId: zod.preprocess((v) => (v === "" || v === null ? undefined : v), zod.uuid().optional()),
+  lots: jsonList(entryLotSchema),
+});
 import { postPurchaseDocument } from "@/modules/accounting/posting";
 import { stockBackForReceipt, stockInForReceipt } from "@/modules/inventory/stock";
 import { purchasePermission } from "./specs";
@@ -32,10 +40,10 @@ async function fiscalYearFor(tx: Tx, date: Date) {
 function makeWorkflow(type: PurchaseDocType) {
   const config = PURCHASE_DOC_CONFIG[type];
 
-  const validate: ActionSpec<z.infer<typeof idSchema>, { number: string }> = {
+  const validate: ActionSpec<zod.output<typeof validateInput>, { number: string }> = {
     permission: purchasePermission(type, "validate"),
     module: "purchases",
-    input: idSchema,
+    input: validateInput as unknown as zod.ZodType<zod.output<typeof validateInput>>,
     handler: async ({ ctx, input, tx }) => {
       const d = await lockDocument(tx, type, input.id);
       if (d.status !== "DRAFT") throw new ActionError("CONFLICT", "errors.already_validated");
@@ -80,7 +88,7 @@ function makeWorkflow(type: PurchaseDocType) {
         throw e;
       }
       // Same transaction: a receipt never exists without its stock entry, an invoice without its purchase entry.
-      if (type === "RECEIPT") await stockInForReceipt(tx, ctx, d.id);
+      if (type === "RECEIPT") await stockInForReceipt(tx, ctx, d.id, { warehouseId: input.warehouseId, lots: input.lots });
       if (SUPPLIER_DOCS.includes(type)) await postPurchaseDocument(tx, ctx.tenantId, d.id);
       await recordAudit(tx, ctx, { action: "purchases.document.validated", entity: "purchase_document", entityId: d.id, after: { type, number } });
       return { number };

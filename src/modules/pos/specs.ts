@@ -58,9 +58,9 @@ export const cancelTicketSpec: ActionSpec<z.infer<typeof cancelInput>, { id: str
       await tx.cashMovement.create({ data: { tenantId: ctx.tenantId, sessionId: open.id, kind: "POS_REFUND", amount: refund.toFixed(2), label: `Annulation ticket ${t.number}`, posTicketId: t.id, createdById: ctx.membershipId || null } });
     }
     const today = casablancaToday();
-    const outs = await tx.stockMove.findMany({ where: { posTicketId: t.id, kind: "POS_SALE" }, orderBy: { productId: "asc" } });
+    const outs = await tx.stockMove.findMany({ where: { posTicketId: t.id, kind: "POS_SALE" }, orderBy: [{ productId: "asc" }, { lotId: "asc" }] });
     for (const o of outs) {
-      await applyMove(tx, ctx, { productId: o.productId, warehouseId: o.warehouseId, kind: "POS_CANCEL", quantity: o.quantity.toString(), value: o.value.toString(), date: today, label: `Annulation ticket ${t.number}`, posTicketId: t.id });
+      await applyMove(tx, ctx, { productId: o.productId, warehouseId: o.warehouseId, kind: "POS_CANCEL", quantity: o.quantity.toString(), value: o.value.toString(), date: today, label: `Annulation ticket ${t.number}`, posTicketId: t.id, lotId: o.lotId });
     }
     await tx.posTicket.update({ where: { id: t.id }, data: { status: "CANCELLED", cancelReason: input.reason, cancelledAt: new Date(), cancelledById: ctx.membershipId || null } });
     await postPosTicketCancel(tx, ctx.tenantId, t.id, today);

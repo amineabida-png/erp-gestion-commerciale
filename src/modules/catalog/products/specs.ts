@@ -29,6 +29,11 @@ const productFields = {
   salePriceHt: madAmountSchema(12),
   /** undefined = not sent (kept as is); a role without catalog.costs.view must not send it. */
   purchasePriceHt: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), madAmountSchema(12).nullable().optional()),
+  /** Wave C. undefined = not sent (kept as is; NONE at creation). Changed only while the product has no stock. */
+  tracking: opt(z.enum(["NONE", "LOT", "SERIAL"])),
+  /** Stock minimum, all warehouses together; empty = none. undefined = not sent (kept as is). */
+  minStock: z.preprocess((v) => (typeof v === "string" ? (v.trim() === "" ? null : v.replace(",", ".").trim()) : v),
+    z.string().regex(/^\d{1,11}(\.\d{1,3})?$/, { message: "errors.quantity_format" }).nullable().optional()),
 };
 
 const createInput = z.object(productFields);
@@ -50,6 +55,7 @@ export type ProductRow = {
 };
 export type ProductDetail = ProductRow & {
   description: string | null; barcode: string | null; categoryId: string | null; brand: string | null;
+  tracking: "NONE" | "LOT" | "SERIAL"; minStock: string | null;
 };
 export type VatOption = { code: string; label: Record<string, string>; ratePercent: string; status: string };
 
@@ -85,7 +91,11 @@ function uniqueConflict(e: unknown): never {
   throw new ActionError("CONFLICT", "errors.reference_taken", { reference: ["errors.reference_taken"] });
 }
 
-const baseData = (i: Omit<CreateInput, "purchasePriceHt">) => ({
+/** Tracking and minimum only make sense for a stocked product. */
+const stockData = (i: { kind: "STOCK" | "SERVICE"; tracking?: "NONE" | "LOT" | "SERIAL"; minStock?: string | null }) =>
+  i.kind === "SERVICE" ? { tracking: "NONE" as const, minStock: null } : { ...(i.tracking !== undefined ? { tracking: i.tracking } : {}), ...(i.minStock !== undefined ? { minStock: i.minStock } : {}) };
+
+const baseData = (i: Omit<CreateInput, "purchasePriceHt" | "tracking" | "minStock">) => ({
   kind: i.kind, reference: i.reference, name: i.name, description: i.description ?? null, barcode: i.barcode ?? null,
   categoryId: i.categoryId ?? null, brand: i.brand ?? null, unit: i.unit, vatCode: i.vatCode, salePriceHt: i.salePriceHt,
 });
@@ -136,9 +146,9 @@ export const getProductSpec: ActionSpec<z.infer<typeof idSchema>, ProductDetail>
   module: "catalog",
   input: idSchema,
   handler: async ({ ctx, input, tx }) => {
-    const p = await tx.product.findUnique({ where: { id: input.id }, select: { ...listSelect, description: true, barcode: true, categoryId: true, brand: true } });
+    const p = await tx.product.findUnique({ where: { id: input.id }, select: { ...listSelect, description: true, barcode: true, categoryId: true, brand: true, tracking: true, minStock: true } });
     if (!p) throw new ActionError("NOT_FOUND", "errors.notFound");
-    return { ...toRow(p, canSeeCost(ctx.permissions)), description: p.description, barcode: p.barcode, categoryId: p.categoryId, brand: p.brand };
+    return { ...toRow(p, canSeeCost(ctx.permissions)), description: p.description, barcode: p.barcode, categoryId: p.categoryId, brand: p.brand, tracking: p.tracking, minStock: p.minStock?.toFixed(3) ?? null };
   },
 };
 
@@ -164,7 +174,7 @@ export const createProductSpec: ActionSpec<CreateInput, { id: string }> = {
     await assertCategory(tx, input.categoryId);
     await assertUnique(tx, input);
     try {
-      const p = await tx.product.create({ data: { tenantId: ctx.tenantId, ...baseData(input), purchasePriceHt: input.purchasePriceHt ?? null } });
+      const p = await tx.product.create({ data: { tenantId: ctx.tenantId, ...baseData(input), ...stockData(input), purchasePriceHt: input.purchasePriceHt ?? null } });
       await recordAudit(tx, ctx, { action: "product.create", entity: "product", entityId: p.id, after: p });
       return { id: p.id };
     } catch (e) {
@@ -186,10 +196,16 @@ export const updateProductSpec: ActionSpec<UpdateInput, { id: string }> = {
     if (input.vatCode !== before.vatCode) await assertVatCode(tx, input.vatCode);
     if (input.categoryId !== (before.categoryId ?? undefined)) await assertCategory(tx, input.categoryId);
     await assertUnique(tx, input, input.id);
+    const nextTracking = input.kind === "SERVICE" ? "NONE" : input.tracking ?? before.tracking;
+    if (nextTracking !== before.tracking) {
+      // Lots must cover the whole stock: the tracking changes only while the product has no stock anywhere.
+      const inStock = await tx.stockLevel.count({ where: { productId: input.id, quantity: { not: 0 } } });
+      if (inStock > 0) throw new ActionError("CONFLICT", "errors.tracking_locked", { tracking: ["errors.tracking_locked"] });
+    }
     try {
       const after = await tx.product.update({
         where: { id: input.id },
-        data: { ...baseData(input), ...(input.purchasePriceHt !== undefined ? { purchasePriceHt: input.purchasePriceHt } : {}) },
+        data: { ...baseData(input), ...stockData(input), ...(input.purchasePriceHt !== undefined ? { purchasePriceHt: input.purchasePriceHt } : {}) },
       });
       await recordAudit(tx, ctx, { action: "product.update", entity: "product", entityId: input.id, before, after });
       return { id: input.id };
