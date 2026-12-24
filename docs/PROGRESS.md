@@ -23,7 +23,12 @@ Règles et choix : `docs/conformite/registre-reglementaire.md`, section « Rappo
   historique non modifiable.
 - API publique en lecture : clés par entreprise (affichées une fois, empreinte seule conservée, données lisibles
   choisies, révocables), `/api/v1/{customers,products,stock,invoices}`, 120 appels par minute, appels journalisés.
-- Migrations additives : `20270101100000_pieces_jointes_delais`, `20270101100100_payment_term_permissions`,
+- Modes de paiement (décision du propriétaire du 24/12/2026) : virement, chèque, effet et espèces seulement ; la
+  carte n'est plus proposée (ni en caisse) tant qu'aucun contrat CMI n'est signé. Anciens enregistrements lisibles.
+- Paramètres de l'entreprise, carte « Activité » : type d'activité (services, commerce, industrie, BTP, autre) et
+  gestion avec ou sans stock. Sans stock : menus Stock, Livraisons et Réceptions masqués, pas de marge dans les
+  rapports. Société de services : nouveaux produits proposés en « Service ».
+- Migrations additives : `20270101100500_activite_entreprise`, `20270101100000_pieces_jointes_delais`, `20270101100100_payment_term_permissions`,
   `20270101100200_rapports_tarifs_relances_api`, `20270101100300_api_key_lookup`,
   `20270101100400_payment_term_trigger`. Aucune donnée existante modifiée ni supprimée.
 
