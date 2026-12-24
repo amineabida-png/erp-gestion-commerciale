@@ -33,8 +33,8 @@ les a pas validées dans l'espace Super Admin, ce que ce relevé lui permet de f
 | Règlement en espèces ≥ 20 000 DH | CGI 2026 art. 193 | Amende de 6 % pour le vendeur si une transaction ≥ 20 000 DH entre professionnels est réglée autrement que par chèque barré, effet, carte, virement, dépôt, procédé électronique ou compensation | **Implémenté (lot C, 22/12/2026)** : client « entreprise » + espèces + facture affectée ≥ 20 000 DH TTC → l'encaissement est refusé tant que l'utilisateur ne confirme pas avoir lu la règle ; la confirmation est enregistrée sur l'encaissement et dans le journal d'audit. Le seuil est apprécié sur le TTC de la facture (transaction), pas sur le seul montant encaissé : à valider par un expert-comptable |
 | Adresse électronique | NC 737 § VII ; CGI art. 145-X | Tout contribuable doit détenir une adresse électronique de son choix | Sans effet sur les documents |
 
-Toujours **non vérifié sur texte officiel** : loi 69-21 sur les délais de paiement (mentions éventuelles sur la facture,
-pénalités de retard) et plan comptable CGNC. Ils seront lus avant les lots qui les utilisent ; en attendant, le lot B
+Toujours **non vérifié sur texte officiel** : loi 69-21 sur les délais de paiement (texte du BO 7204 lu le 24/12/2026, voir la section vague D ; reste à vérifier : mentions éventuelles sur la facture ;
+l'amende de retard est désormais connue, art. 78-3, et n'est pas calculée) et plan comptable CGNC. Ils seront lus avant les lots qui les utilisent ; en attendant, le lot B
 n'affiche aucune pénalité de retard et ne génère aucune écriture comptable.
 
 ## Processus de validation
@@ -70,7 +70,7 @@ Source officielle à consulter : https://www.tax.gov.ma/ (CGI, notes circulaires
 |---|---|---|
 | TVA 7 % et 14 % | **Supprimés** : le CGI 2026 (art. 99) ne prévoit que 20 % et 10 % | Ne pas ajouter |
 | Facturation électronique | Aucun décret d'application publié trouvé (sources de septembre 2026) | Surveiller le Bulletin officiel ; connecteur prévu, non implémenté |
-| Délais de paiement (loi 69-21) | Rapport d'aide prévu en phase 3, pas de déclaration automatique | Lire la loi (BO 7204) et la note DGI n° 734 |
+| Délais de paiement (loi 69-21) | Rapport d'aide prévu en phase 3, pas de déclaration automatique | Loi lue sur le BO 7204 le 24/12/2026 (section vague D) ; note DGI n° 734 non lue |
 | Retenue à la source TVA (LF 2024) | Champ non vérifié | Étudier avant le module Achats |
 | Protection des données (loi 09-08, CNDP) | Hors référentiel fiscal | Déclaration CNDP et mentions légales à préparer avant la production |
 
@@ -279,6 +279,49 @@ Choix de l'éditeur, **à valider par un expert-comptable** :
 | Pas d'écriture pour les mouvements | Inventaire intermittent (section « Ventes et stock ») | Transferts, entrées et sorties de lots sans écriture comptable ; la valeur totale du stock de l'entreprise ne change pas avec un transfert |
 
 Aucun texte nouveau n'a été lu pour cette vague : elle n'introduit ni taux, ni seuil, ni écriture réglementaire.
+
+### Choix de l'éditeur (pas d'obligation légale générale)
+
+- **Lots et numéros de série** : outil de traçabilité ; le coût reste celui de l'entrepôt (pas de coût par lot). Les
+  règles propres à certains secteurs (médicament, denrées alimentaires, etc.) ne sont pas couvertes par cette version.
+- **FEFO** (le lot qui expire en premier sort en premier, puis le plus ancien) : proposition à la sortie, modifiable ;
+  ce n'est pas une méthode d'évaluation et elle n'a pas d'effet sur le coût.
+- **Stock minimum** : alerte quand le total de tous les entrepôts passe sous le seuil saisi sur le produit.
+- **Commissions** : calculées sur le HT encaissé (encaissement × HT / TTC de la facture, taux par ligne selon le
+  commercial et la famille du produit) ; un encaissement annulé est déduit le mois de son annulation ; le commercial
+  est celui du client à la validation de la facture. « Marquer payée » fige le montant **sans écriture comptable** :
+  le paiement (salaire, prime ou honoraires) et ses charges sociales et fiscales restent à traiter par la paie ou par
+  l'expert-comptable.
+
+## Rapports, délais de paiement et confort (vague D, 24/12/2026)
+
+### Délais de paiement — loi n° 69-21 (texte officiel lu le 24/12/2026)
+
+Source : **Bulletin officiel n° 7204 du 26 doul qiada 1444 (15 juin 2023), pages 5158 à 5162, édition arabe**. Le dahir
+n° 1-23-40 du 25 mai 2023 promulgue la loi n° 69-21 modifiant la loi n° 15-95 formant Code de commerce (articles 78-1
+à 78-10). Copie PDF fournie par le propriétaire, lue en entier le 24/12/2026. Ce texte remplace les sources
+secondaires citées auparavant, dont une se trompait sur le point de départ du délai (voir ci-dessous).
+
+| Article | Ce que dit le texte | Application |
+|---|---|---|
+| 78-1 | S'applique aux transactions **entre commerçants** ayant leur siège, leur domicile fiscal ou un établissement au Maroc, ainsi qu'aux délégataires de service public et aux établissements publics exerçant une activité commerciale. **Ne s'applique pas** aux personnes dont le chiffre d'affaires annuel est inférieur ou égal à 2 000 000 DH HT. Les conditions de paiement sont communiquées à tout commerçant qui les demande, par un moyen qui prouve la réception. | L'application plafonne tous les clients et fournisseurs, quel que soit le chiffre d'affaires (choix du propriétaire du 24/12/2026 : « plafonné en premier lieu sur 60 jours »). C'est plus strict que la loi, jamais moins |
+| 78-2, al. 1 et 2 | **60 jours à compter de la date d'émission de la facture** à défaut d'accord ; délai convenu : **120 jours au plus** à compter de la date d'émission de la facture | Conforme : l'échéance est égale à la date de la facture plus le délai retenu, 60 jours sans convention, 120 jours au plus avec convention (contrôle en base). Les sources secondaires parlaient de la date de livraison : c'est inexact |
+| 78-2, al. 3 | Pour les établissements publics, les délais courent à compter de la constatation du service fait | Non géré : pas de type « établissement public » sur la fiche client |
+| 78-2, al. 4 | La facture est émise au plus tard le dernier jour du mois de la livraison, des travaux ou de la prestation ; émise plus tard, le délai court à compter de la fin de ce mois | Non géré : l'échéance part toujours de la date de la facture, même émise en retard (à décider par le propriétaire) |
+| 78-2, al. 5 | Transactions périodiques d'un mois au plus : les délais courent à compter du premier jour du mois suivant | Non géré |
+| 78-2, al. 6 | Par décret, après avis du Conseil de la concurrence, délai pouvant aller jusqu'à **180 jours** pour certains secteurs, sur accord de leurs organisations professionnelles | Non géré : 120 jours au plus pour tous |
+| 78-3 | Amende au profit du Trésor : taux directeur de Bank Al-Maghrib à la fin du premier mois de retard, plus **0,85 % par mois ou fraction de mois supplémentaire**, sur le montant TTC impayé dans les délais ; payée spontanément avec la déclaration ; suspendue pour les factures en litige devant le tribunal | Non calculée par l'application ; la lettre de relance ne cite aucun taux |
+| 78-4 | Chiffre d'affaires > 2 000 000 DH HT : **déclaration électronique trimestrielle** avant la fin du mois qui suit chaque trimestre, avec l'état détaillé des factures payées hors délai, visé par le commissaire aux comptes (CA ≥ 50 000 000 DH) ou par un expert-comptable ou comptable agréé (CA < 50 000 000 DH) | Non produite par l'application |
+| 78-6 | Défaut ou retard de déclaration ou de paiement de l'amende : 5 000 DH (CA 2 à 10 M DH), 12 500 DH (10 à 50 M), 50 000 DH (50 à 200 M), 125 000 DH (200 à 500 M), 250 000 DH (> 500 M) ; 5 000 DH par facture manquante ou contradictoire | Information seulement |
+| Art. 2 (dispositions transitoires) | Loi applicable aux factures émises à partir du 1er juillet 2023. Amendes et déclarations : CA > 50 M DH dès juillet 2023, CA de 10 à 50 M dès le 1er janvier 2024, CA de 2 à 10 M dès le 1er janvier 2025. Pas d'amende sur les factures émises avant le 1er janvier 2025 d'un montant ≤ 10 000 DH TTC | Toutes les échéances suivent aujourd'hui la règle des 60 et 120 jours |
+
+Décision du propriétaire (24/12/2026) inchangée : au-delà de 60 jours et jusqu'à 120, la convention est **scannée et
+jointe** (vérifiée puis validée par un membre habilité, 60 jours appliqués en attendant) ou **déclarée** par
+l'utilisateur, qui coche qu'il en prend la responsabilité. Une fiche ancienne au-delà de 60 jours sans convention se
+voit appliquer 60 jours aux échéances.
+
+À faire confirmer par l'expert-comptable : seulement les points « non gérés » ci-dessus, si le propriétaire souhaite
+qu'ils le soient.
 
 ### Choix de l'éditeur (pas d'obligation légale générale)
 

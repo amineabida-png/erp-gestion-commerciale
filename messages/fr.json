@@ -445,7 +445,7 @@
     "activity_OTHER": "Autre activité",
     "stockLabel": "Gestion du stock",
     "stockCheckbox": "Avec gestion du stock",
-    "stockHelp": "Décochez si l'entreprise ne travaille pas avec un stock : les menus Stock, Livraisons et Réceptions sont masqués et aucune quantité n'est suivie. Les données de stock déjà saisies sont conservées et reviennent si vous recochez.",
+    "stockHelp": "Décochez si l'entreprise ne travaille pas avec un stock : le menu Stock est masqué et aucune quantité n'est suivie. Les bons de livraison et les réceptions fournisseurs restent disponibles (sans effet sur un stock). Les données de stock déjà saisies sont conservées et reviennent si vous recochez.",
     "withStock": "Avec stock",
     "withoutStock": "Sans stock",
     "stockNotInPlan": "La gestion du stock n'est pas comprise dans votre offre.",
