@@ -28,6 +28,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const ctx = await pageContext(`/customers/${id}`);
   const t = await getTranslations("customers");
   const tc = await getTranslations("common");
+  const tp = await getTranslations("paymentTerms");
   const locale = (await getLocale()) as Locale;
   const c = await loadForPage(getCustomerSpec, { id }, ctx);
   const canUpdate = ctx.permissions.has("crm.customers.update") && c.active;
@@ -80,7 +81,9 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           <CardHeader title={t("sectionTerms")} />
           <CardBody>
             <dl className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2"><dt className="text-xs text-muted">{t("paymentTermDays")}</dt><dd className="mt-0.5 text-sm"><PaymentTermState term={c.term} target="customer" id={c.id} canDecide={ctx.permissions.has("crm.customers.validate")} /></dd></div>
+              <div className="sm:col-span-2"><dt className="text-xs text-muted">{t("paymentTermDays")}</dt><dd className="mt-0.5 text-sm"><PaymentTermState term={c.term} target="customer" id={c.id} canDecide={ctx.permissions.has("crm.customers.validate")} />
+                {c.periodicBilling ? <p className="mt-1 text-xs text-muted">{tp("periodicOn")}</p> : null}
+                {c.isPublicEntity ? <p className="mt-1 text-xs text-muted">{t("isPublicEntityOn")}</p> : null}</dd></div>
               <Item label={t("creditLimitMad")} value={c.creditLimitMad ? formatMoney(c.creditLimitMad, locale) : t("noLimit")} />
               <Item label={t("salesRep")} value={c.salesRepName ? (c.salesRepActive ? c.salesRepName : `${c.salesRepName} (${t("salesRepDisabled")})`) : t("noSalesRep")} />
               {ctx.permissions.has("catalog.prices.view") ? <Item label={t("category")} value={c.categoryName ?? t("noCategory")} /> : null}

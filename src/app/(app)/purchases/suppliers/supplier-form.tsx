@@ -18,7 +18,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function SupplierForm({ supplier }: { supplier?: SupplierDetail }) {
+export function SupplierForm({ supplier, maxTermDays = 120 }: { supplier?: SupplierDetail; maxTermDays?: number }) {
   const t = useTranslations("suppliers");
   const tc = useTranslations("common");
   const router = useRouter();
@@ -60,7 +60,7 @@ export function SupplierForm({ supplier }: { supplier?: SupplierDetail }) {
           <Section title={t("sectionPayment")}>
             {field(errors, "bankName")}
             {field(errors, "rib", { ltr: true, numeric: true, help: t("ribHelp") })}
-            <div className="sm:col-span-2"><PaymentTermField errors={errors} initialDays={supplier?.paymentTermDays ?? 0} current={supplier ? { days: supplier.term.days, mode: supplier.term.mode } : undefined} /></div>
+            <div className="sm:col-span-2"><PaymentTermField errors={errors} initialDays={supplier?.paymentTermDays ?? 0} current={supplier ? { days: supplier.term.days, mode: supplier.term.mode } : undefined} maxDays={maxTermDays} periodic={supplier?.periodicBilling ?? false} /></div>
             <div className="sm:col-span-2">
               <FormField id="notes" label={t("notes")} errors={errors.notes}>{(p) => <Textarea {...p} name="notes" defaultValue={v("notes")} rows={3} />}</FormField>
             </div>

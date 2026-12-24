@@ -6,16 +6,18 @@ import { FormField, Input } from "@/components/ui/form-field";
 import type { FieldErrors } from "@/components/ui/action-form";
 
 const LEGAL = 60;
-const MAX = 120;
 
 /**
- * Payment term (loi 69-21): free up to 60 days; from 61 to 120 days, a convention is required, either scanned and
- * attached (checked before it applies) or declared by the user, who takes responsibility for it.
+ * Payment term (loi 69-21): free up to 60 days; from 61 days to the company's ceiling (120 days, or the declared
+ * sector decree up to 180), a convention is required, either scanned and attached (checked before it applies) or
+ * declared by the user, who takes responsibility for it. Also the periodic billing of art. 78-2 al. 5.
  */
-export function PaymentTermField({ errors, initialDays, current }: {
+export function PaymentTermField({ errors, initialDays, current, maxDays = 120, periodic = false }: {
   errors: FieldErrors; initialDays: number;
   current?: { days: number; mode: "LEGAL" | "DOCUMENT" | "DECLARED" };
+  maxDays?: number; periodic?: boolean;
 }) {
+  const MAX = maxDays;
   const t = useTranslations("paymentTerms");
   const [days, setDays] = useState(String(initialDays));
   const [mode, setMode] = useState<"" | "DOCUMENT" | "DECLARED">("");
@@ -24,7 +26,7 @@ export function PaymentTermField({ errors, initialDays, current }: {
   const kept = current && current.mode !== "LEGAL" && current.days === n;
   return (
     <div className="space-y-3">
-      <FormField id="paymentTermDays" label={t("days")} help={t("daysHelp")} errors={errors.paymentTermDays}>
+      <FormField id="paymentTermDays" label={t("days")} help={MAX > 120 ? t("daysHelpSector", { max: MAX }) : t("daysHelp")} errors={errors.paymentTermDays}>
         {(p) => <Input {...p} name="paymentTermDays" value={days} onChange={(e) => setDays(e.target.value)} dir="ltr" inputMode="numeric" />}
       </FormField>
       {over && n <= MAX ? (
@@ -54,6 +56,13 @@ export function PaymentTermField({ errors, initialDays, current }: {
           {errors.acceptResponsibility ? <p role="alert" className="text-danger">{errors.acceptResponsibility.join(" ")}</p> : null}
         </fieldset>
       ) : null}
+      <div className="text-sm">
+        <label className="flex items-start gap-2">
+          <input type="checkbox" name="periodicBilling" defaultChecked={periodic} aria-describedby="periodicBilling-help" className="mt-0.5" />
+          <span className="font-medium">{t("periodic")}</span>
+        </label>
+        <p id="periodicBilling-help" className="ms-6 text-muted">{t("periodicHelp")}</p>
+      </div>
     </div>
   );
 }

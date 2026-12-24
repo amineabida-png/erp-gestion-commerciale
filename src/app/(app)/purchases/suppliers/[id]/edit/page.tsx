@@ -5,6 +5,7 @@ import { getSupplierSpec } from "@/modules/purchases/suppliers/specs";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody } from "@/components/ui/card";
 import { SupplierForm } from "../../supplier-form";
+import { supplierTermCeilingSpec } from "@/modules/payment-terms/settings";
 
 export default async function EditSupplierPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -13,10 +14,11 @@ export default async function EditSupplierPage({ params }: { params: Promise<{ i
   const t = await getTranslations("suppliers");
   const supplier = await loadForPage(getSupplierSpec, { id }, ctx);
   if (!supplier.active) notFound();
+  const { maxDays } = await loadForPage(supplierTermCeilingSpec, {}, ctx);
   return (
     <>
       <PageHeader title={`${t("editTitle")} — ${supplier.name}`} />
-      <Card><CardBody><SupplierForm supplier={supplier} /></CardBody></Card>
+      <Card><CardBody><SupplierForm supplier={supplier} maxTermDays={maxDays} /></CardBody></Card>
     </>
   );
 }

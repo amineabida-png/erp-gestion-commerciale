@@ -4,7 +4,8 @@ import { getRequestContext } from "@/platform/auth/request-context";
 import { runAction } from "@/platform/actions/define-action";
 import { can } from "@/platform/permissions/can";
 import { getAgingReportSpec, getSalesReportSpec } from "@/modules/reports/specs";
-import { agingSheet, salesSheet } from "@/modules/reports/sheets";
+import { agingSheet, paymentDelaysSheet, salesSheet } from "@/modules/reports/sheets";
+import { getPaymentDelaysDeclarationSpec } from "@/modules/payment-terms/declaration";
 import { buildCsv } from "@/lib/office/csv";
 import { buildXlsx, type Cell } from "@/lib/office/xlsx";
 import { fileResponse } from "@/lib/office/response";
@@ -22,7 +23,14 @@ export async function GET(req: NextRequest) {
   const t = await getTranslations("reports");
   const kind = p.get("kind");
   let rows: Cell[][], name: string;
-  if (kind === "receivables" || kind === "payables") {
+  if (kind === "delays") {
+    const res = await runAction(getPaymentDelaysDeclarationSpec, ctx, { year: p.get("year") ?? "", quarter: p.get("quarter") ?? "" });
+    if (!res.ok) return new NextResponse(null, { status: res.error.code === "VALIDATION" ? 400 : 404 });
+    const tl = await getTranslations("paymentLaw");
+    const tp = await getTranslations("payments");
+    rows = paymentDelaysSheet(res.data, tl, (m) => (tp.has(`method_${m}`) ? tp(`method_${m}`) : m));
+    name = `${tl("file")}-${res.data.year}-T${res.data.quarter}`;
+  } else if (kind === "receivables" || kind === "payables") {
     const res = await runAction(getAgingReportSpec, ctx, { side: kind });
     if (!res.ok) return new NextResponse(null, { status: 404 });
     rows = agingSheet(res.data, t);

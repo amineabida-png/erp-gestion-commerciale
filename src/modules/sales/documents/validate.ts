@@ -1,4 +1,5 @@
 import { sellerSnapshot } from "./seller";
+import { invoiceTerm } from "@/modules/payment-terms/due";
 import { effectiveTermDays } from "@/modules/payment-terms/terms";
 import type { z } from "zod";
 import type { ActionSpec } from "@/platform/actions/define-action";
@@ -86,16 +87,25 @@ function makeWorkflow(type: SalesDocType) {
         throw e;
       }
       const c = d.customer;
-      const dueDate = type === "INVOICE" ? new Date(d.date.getTime() + effectiveTermDays(c) * 86_400_000) : null;
+      // Loi 69-21, art. 78-2: start of the term (delivery month, periodic billing, public establishment) and due date.
+      const source = type === "INVOICE" && d.sourceDocumentId
+        ? await tx.salesDocument.findUnique({ where: { id: d.sourceDocumentId }, select: { type: true, date: true } })
+        : null;
+      const term = type === "INVOICE"
+        ? await invoiceTerm(tx, ctx.tenantId, { invoiceDate: d.date, deliveryDate: d.deliveryDate, sourceDeliveryDate: source?.type === "DELIVERY" ? source.date : null, party: c })
+        : null;
       await tx.salesDocument.update({
         where: { id: d.id },
         data: {
-          status: "VALIDATED", number, validatedAt: new Date(), validatedById: ctx.membershipId, dueDate,
+          status: "VALIDATED", number, validatedAt: new Date(), validatedById: ctx.membershipId,
+          dueDate: term?.dueDate ?? null, termStart: term?.termStart ?? null, ...(term ? { deliveryDate: term.deliveryDate } : {}),
           // Commercial of the invoice or credit note: the customer's, frozen (commissions, wave C).
           salesRepId: LEGAL_TYPES.includes(type) ? c.salesRepId : null,
           customerSnapshot: {
             code: c.code, kind: c.kind, name: c.name, tradeName: c.tradeName, ice: c.ice, ifNumber: c.ifNumber, rcNumber: c.rcNumber, rcCity: c.rcCity,
-            billingAddress: c.billingAddress, billingCity: c.billingCity, deliveryAddress: c.deliveryAddress, deliveryCity: c.deliveryCity, paymentTermDays: effectiveTermDays(c),
+            billingAddress: c.billingAddress, billingCity: c.billingCity, deliveryAddress: c.deliveryAddress, deliveryCity: c.deliveryCity,
+            // Term actually applied (ceiling of the company included) and the customer's situation under the law, frozen.
+            paymentTermDays: term?.termDays ?? effectiveTermDays(c), periodicBilling: c.periodicBilling, isPublicEntity: c.isPublicEntity,
           },
           sellerSnapshot: (await sellerSnapshot(tx, ctx.tenantId)) ?? undefined,
         },

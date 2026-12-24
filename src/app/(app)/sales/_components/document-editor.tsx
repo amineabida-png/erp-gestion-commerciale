@@ -39,6 +39,7 @@ export function DocumentEditor({ type, options, doc, today }: { type: SalesDocTy
   const [customerId, setCustomerId] = useState(doc?.customerId ?? "");
   const [date, setDate] = useState(doc?.date ?? today);
   const [validUntil, setValidUntil] = useState(doc?.validUntil ?? "");
+  const [deliveryDate, setDeliveryDate] = useState(doc?.deliveryDate ?? "");
   const [paymentMode, setPaymentMode] = useState(doc?.paymentMode ?? "");
   const [notes, setNotes] = useState(doc?.notes ?? "");
   const [lines, setLines] = useState<Line[]>(() => (doc?.lines ?? []).map((l) => ({
@@ -85,7 +86,7 @@ export function DocumentEditor({ type, options, doc, today }: { type: SalesDocTy
     setErrors({});
     setFormError(undefined);
     const payload = {
-      ...(doc ? { id: doc.id } : {}), customerId, date, validUntil, paymentMode, notes,
+      ...(doc ? { id: doc.id } : {}), customerId, date, validUntil, deliveryDate: type === "INVOICE" ? deliveryDate : "", paymentMode, notes,
       lines: lines.map((l) => ({ productId: l.productId, description: l.description, unit: l.unit, quantity: l.quantity, unitPriceHt: l.unitPriceHt, discountPercent: l.discountPercent, vatCode: l.vatCode, vatExemptionReason: l.vatExemptionReason, sourceLineId: l.sourceLineId })),
     };
     try {
@@ -125,6 +126,11 @@ export function DocumentEditor({ type, options, doc, today }: { type: SalesDocTy
           {type === "QUOTE" ? (
             <FormField id="validUntil" label={t("validUntil")} errors={errors.validUntil}>
               {(p) => <Input {...p} type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />}
+            </FormField>
+          ) : null}
+          {type === "INVOICE" ? (
+            <FormField id="deliveryDate" label={t("deliveryDate")} help={t("deliveryDateHelp")} errors={errors.deliveryDate}>
+              {(p) => <Input {...p} type="date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} />}
             </FormField>
           ) : null}
           <FormField id="paymentMode" label={t("paymentMode")} help={!cashOk ? t("cashModeOverLimit") : type === "INVOICE" ? t("paymentModeHelp") : undefined} errors={errors.paymentMode}>

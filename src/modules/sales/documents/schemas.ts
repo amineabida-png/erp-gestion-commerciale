@@ -34,6 +34,8 @@ export const draftFields = {
   customerId: z.uuid({ message: "errors.required" }),
   date: dateSchema,
   validUntil: opt(dateSchema),
+  /** Invoice: date of delivery or of the service (loi 69-21, art. 78-2 al. 4); default: date of the delivery note. */
+  deliveryDate: opt(dateSchema),
   paymentMode: opt(z.enum(PAYMENT_MODES)),
   notes: opt(z.string().trim().max(2000)),
   lines: z.array(lineSchema).max(MAX_LINES, { message: "errors.too_many_lines" }),

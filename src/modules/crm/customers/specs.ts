@@ -34,6 +34,8 @@ const customerFields = {
   deliveryAddress: text(300),
   deliveryCity: text(100),
   ...paymentTermFields,
+  /** Loi 69-21, art. 78-2 al. 3: public establishment (the term runs from the verification of the service). */
+  isPublicEntity: z.preprocess((v) => v === true || v === "true" || v === "on", z.boolean()),
   creditLimitMad: opt(madAmountSchema(12)),
   salesRepId: opt(z.uuid()),
   /** Wave D. undefined = not sent (kept as is); "" = none. Changing it needs catalog.prices.update (it changes prices). */
@@ -81,7 +83,7 @@ export type CustomerContactView = { id: string; name: string; jobTitle: string |
 export type CustomerDetail = CustomerRow & {
   tradeName: string | null; ifNumber: string | null; rcNumber: string | null; rcCity: string | null; email: string | null;
   billingAddress: string | null; billingCity: string | null; deliveryAddress: string | null; deliveryCity: string | null;
-  paymentTermDays: number; term: TermView; creditLimitMad: string | null; salesRepId: string | null; salesRepName: string | null;
+  paymentTermDays: number; term: TermView; periodicBilling: boolean; isPublicEntity: boolean; creditLimitMad: string | null; salesRepId: string | null; salesRepName: string | null;
   categoryId: string | null; categoryName: string | null;
   /** false when the assigned sales rep has since been disabled (kept on the customer until changed). */
   salesRepActive: boolean;
@@ -121,6 +123,7 @@ const data = (i: Omit<CreateInput, "code"> | Omit<UpdateInput, "id">) => ({
   billingAddress: i.billingAddress ?? null, billingCity: i.billingCity ?? null,
   deliveryAddress: i.deliveryAddress ?? null, deliveryCity: i.deliveryCity ?? null,
   creditLimitMad: i.creditLimitMad ?? null, salesRepId: i.salesRepId ?? null, notes: i.notes ?? null,
+  periodicBilling: i.periodicBilling, isPublicEntity: i.isPublicEntity,
   ...(i.categoryId !== undefined ? { categoryId: i.categoryId } : {}),
 });
 
@@ -171,7 +174,7 @@ export const getCustomerSpec: ActionSpec<z.infer<typeof idSchema>, CustomerDetai
       id: c.id, code: c.code, kind: c.kind, name: c.name, ice: c.ice, phone: c.phone, city: c.billingCity, active: c.active,
       tradeName: c.tradeName, ifNumber: c.ifNumber, rcNumber: c.rcNumber, rcCity: c.rcCity, email: c.email,
       billingAddress: c.billingAddress, billingCity: c.billingCity, deliveryAddress: c.deliveryAddress, deliveryCity: c.deliveryCity,
-      paymentTermDays: c.paymentTermDays, term: await termView(tx, ctx.tenantId, c), creditLimitMad: c.creditLimitMad?.toFixed(2) ?? null,
+      paymentTermDays: c.paymentTermDays, term: await termView(tx, ctx.tenantId, c), periodicBilling: c.periodicBilling, isPublicEntity: c.isPublicEntity, creditLimitMad: c.creditLimitMad?.toFixed(2) ?? null,
       salesRepId: c.salesRepId, salesRepName: c.salesRep?.user.name ?? null, salesRepActive: c.salesRep?.status === "ACTIVE",
       categoryId: c.categoryId, categoryName: c.category?.name ?? null,
       notes: c.notes, contacts: c.contacts,

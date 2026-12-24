@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { effectiveTermDays } from "@/modules/payment-terms/terms";
+import { invoiceTerm } from "@/modules/payment-terms/due";
 import type { ActionSpec } from "@/platform/actions/define-action";
 import { ActionError } from "@/platform/actions/errors";
 import { recordAudit } from "@/platform/audit/audit";
@@ -74,14 +75,21 @@ function makeWorkflow(type: PurchaseDocType) {
         throw e;
       }
       const s = d.supplier;
-      const dueDate = type === "INVOICE" ? new Date(d.date.getTime() + effectiveTermDays(s) * 86_400_000) : null;
+      // Loi 69-21, art. 78-2: start of the term (month of the receipt, periodic billing) and due date.
+      const source = type === "INVOICE" && d.sourceDocumentId
+        ? await tx.purchaseDocument.findUnique({ where: { id: d.sourceDocumentId }, select: { type: true, date: true } })
+        : null;
+      const term = type === "INVOICE"
+        ? await invoiceTerm(tx, ctx.tenantId, { invoiceDate: d.date, deliveryDate: d.deliveryDate, sourceDeliveryDate: source?.type === "RECEIPT" ? source.date : null, party: s })
+        : null;
       try {
         await tx.purchaseDocument.update({
           where: { id: d.id },
           data: {
-            status: "VALIDATED", number, validatedAt: new Date(), validatedById: ctx.membershipId || null, dueDate,
+            status: "VALIDATED", number, validatedAt: new Date(), validatedById: ctx.membershipId || null,
+            dueDate: term?.dueDate ?? null, termStart: term?.termStart ?? null, ...(term ? { deliveryDate: term.deliveryDate } : {}),
             supplierReference: d.supplierReference?.trim() || null,
-            supplierSnapshot: { code: s.code, name: s.name, tradeName: s.tradeName, ice: s.ice, ifNumber: s.ifNumber, rcNumber: s.rcNumber, rcCity: s.rcCity, address: s.address, city: s.city, bankName: s.bankName, rib: s.rib, paymentTermDays: effectiveTermDays(s) },
+            supplierSnapshot: { code: s.code, name: s.name, tradeName: s.tradeName, ice: s.ice, ifNumber: s.ifNumber, rcNumber: s.rcNumber, rcCity: s.rcCity, address: s.address, city: s.city, bankName: s.bankName, rib: s.rib, paymentTermDays: term?.termDays ?? effectiveTermDays(s), periodicBilling: s.periodicBilling },
           },
         });
       } catch (e) {

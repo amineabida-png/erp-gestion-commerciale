@@ -21,7 +21,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 /** categories: null = the member may not change the category (the field is not sent, the category is kept). */
-export function CustomerForm({ mode, customer, salesReps, categories = null }: { mode: "create" | "edit"; customer?: CustomerDetail; salesReps: Option[]; categories?: Option[] | null }) {
+export function CustomerForm({ mode, customer, salesReps, categories = null, maxTermDays = 120 }: { mode: "create" | "edit"; customer?: CustomerDetail; salesReps: Option[]; categories?: Option[] | null; maxTermDays?: number }) {
   const t = useTranslations("customers");
   const tc = useTranslations("common");
   const router = useRouter();
@@ -105,7 +105,14 @@ export function CustomerForm({ mode, customer, salesReps, categories = null }: {
           </Section>
 
           <Section title={t("sectionTerms")}>
-            <PaymentTermField errors={errors} initialDays={customer?.paymentTermDays ?? 0} current={customer ? { days: customer.term.days, mode: customer.term.mode } : undefined} />
+            <PaymentTermField errors={errors} initialDays={customer?.paymentTermDays ?? 0} current={customer ? { days: customer.term.days, mode: customer.term.mode } : undefined} maxDays={maxTermDays} periodic={customer?.periodicBilling ?? false} />
+            <div className="text-sm sm:col-span-2">
+              <label className="flex items-start gap-2">
+                <input type="checkbox" name="isPublicEntity" defaultChecked={customer?.isPublicEntity ?? false} aria-describedby="isPublicEntity-help" className="mt-0.5" />
+                <span className="font-medium">{t("isPublicEntity")}</span>
+              </label>
+              <p id="isPublicEntity-help" className="ms-6 text-muted">{t("isPublicEntityHelp")}</p>
+            </div>
             <FormField id="creditLimitMad" label={t("creditLimitMad")} help={t("creditLimitHelp")} errors={errors.creditLimitMad}>
               {(p) => <Input {...p} name="creditLimitMad" defaultValue={v("creditLimitMad")} dir="ltr" inputMode="decimal" />}
             </FormField>
