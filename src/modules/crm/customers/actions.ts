@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { defineAction } from "@/platform/actions/define-action";
 import type { ActionResult } from "@/platform/actions/errors";
 import {
-  addContactSpec, archiveCustomerSpec, createCustomerSpec, removeContactSpec, restoreCustomerSpec,
+  addContactSpec, archiveCustomerSpec, createCustomerSpec, decideCustomerTermSpec, removeContactSpec, restoreCustomerSpec,
   updateContactSpec, updateCustomerSpec,
 } from "./specs";
 
@@ -51,4 +51,9 @@ export async function updateContactAction(raw: unknown) {
 const _removeContact = defineAction(removeContactSpec);
 export async function removeContactAction(raw: unknown) {
   return refresh(await _removeContact(raw), idOf(raw, "customerId"));
+}
+
+const _decide = defineAction(decideCustomerTermSpec);
+export async function decideCustomerTermAction(raw: unknown) {
+  return refresh(await _decide(raw), idOf(raw));
 }

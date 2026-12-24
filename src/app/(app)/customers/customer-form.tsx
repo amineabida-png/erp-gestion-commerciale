@@ -1,5 +1,6 @@
 "use client";
 
+import { PaymentTermField } from "@/components/payment-terms/term-field";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -103,9 +104,7 @@ export function CustomerForm({ mode, customer, salesReps }: { mode: "create" | "
           </Section>
 
           <Section title={t("sectionTerms")}>
-            <FormField id="paymentTermDays" label={t("paymentTermDays")} help={t("paymentTermHelp")} errors={errors.paymentTermDays}>
-              {(p) => <Input {...p} name="paymentTermDays" defaultValue={customer ? String(customer.paymentTermDays) : "0"} dir="ltr" inputMode="numeric" />}
-            </FormField>
+            <PaymentTermField errors={errors} initialDays={customer?.paymentTermDays ?? 0} current={customer ? { days: customer.term.days, mode: customer.term.mode } : undefined} />
             <FormField id="creditLimitMad" label={t("creditLimitMad")} help={t("creditLimitHelp")} errors={errors.creditLimitMad}>
               {(p) => <Input {...p} name="creditLimitMad" defaultValue={v("creditLimitMad")} dir="ltr" inputMode="decimal" />}
             </FormField>

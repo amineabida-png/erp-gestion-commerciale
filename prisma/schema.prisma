@@ -192,6 +192,8 @@ model Tenant {
   salesTargets          SalesTarget[]
   commissionPayouts     CommissionPayout[]
 
+  attachments Attachment[]
+
   @@map("tenant")
 }
 
@@ -675,35 +677,44 @@ enum CustomerKind {
 
 /// Client (tiers). L'ICE est unique par entreprise (index partiel en SQL, clients archivés compris).
 model Customer {
-  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId        String            @map("tenant_id") @db.Uuid
-  code            String
-  kind            CustomerKind
-  name            String
-  tradeName       String?           @map("trade_name")
-  ice             String?
-  ifNumber        String?           @map("if_number")
-  rcNumber        String?           @map("rc_number")
-  rcCity          String?           @map("rc_city")
-  phone           String?
-  email           String?
-  billingAddress  String?           @map("billing_address")
-  billingCity     String?           @map("billing_city")
-  deliveryAddress String?           @map("delivery_address")
-  deliveryCity    String?           @map("delivery_city")
-  paymentTermDays Int               @default(0) @map("payment_term_days")
-  creditLimitMad  Decimal?          @map("credit_limit_mad") @db.Decimal(14, 2)
-  salesRepId      String?           @map("sales_rep_id") @db.Uuid
-  notes           String?
-  active          Boolean           @default(true)
-  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
-  tenant          Tenant            @relation(fields: [tenantId], references: [id])
-  salesRep        Membership?       @relation(fields: [salesRepId], references: [id])
-  contacts        CustomerContact[]
-  salesDocuments  SalesDocument[]
+  id                      String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId                String            @map("tenant_id") @db.Uuid
+  code                    String
+  kind                    CustomerKind
+  name                    String
+  tradeName               String?           @map("trade_name")
+  ice                     String?
+  ifNumber                String?           @map("if_number")
+  rcNumber                String?           @map("rc_number")
+  rcCity                  String?           @map("rc_city")
+  phone                   String?
+  email                   String?
+  billingAddress          String?           @map("billing_address")
+  billingCity             String?           @map("billing_city")
+  deliveryAddress         String?           @map("delivery_address")
+  deliveryCity            String?           @map("delivery_city")
+  paymentTermDays         Int               @default(0) @map("payment_term_days")
+  /// Loi 69-21 : au-delà de 60 jours, convention jointe (DOCUMENT, à valider) ou déclarée sous la responsabilité de l'utilisateur.
+  paymentTermMode         PaymentTermMode   @default(LEGAL) @map("payment_term_mode")
+  paymentTermStatus       ConventionStatus? @map("payment_term_status")
+  paymentTermAttachmentId String?           @map("payment_term_attachment_id") @db.Uuid
+  paymentTermDeclaredBy   String?           @map("payment_term_declared_by") @db.Uuid
+  paymentTermDeclaredAt   DateTime?         @map("payment_term_declared_at") @db.Timestamptz(6)
+  paymentTermDecidedBy    String?           @map("payment_term_decided_by") @db.Uuid
+  paymentTermDecidedAt    DateTime?         @map("payment_term_decided_at") @db.Timestamptz(6)
+  creditLimitMad          Decimal?          @map("credit_limit_mad") @db.Decimal(14, 2)
+  salesRepId              String?           @map("sales_rep_id") @db.Uuid
+  notes                   String?
+  active                  Boolean           @default(true)
+  createdAt               DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant                  Tenant            @relation(fields: [tenantId], references: [id])
+  salesRep                Membership?       @relation(fields: [salesRepId], references: [id])
+  contacts                CustomerContact[]
+  salesDocuments          SalesDocument[]
 
-  payments Payment[]
+  payments              Payment[]
+  paymentTermAttachment Attachment? @relation("CustomerConvention", fields: [paymentTermAttachmentId], references: [id], onDelete: Restrict)
 
   @@unique([tenantId, code])
   @@map("customer")
@@ -1341,31 +1352,41 @@ model PosTicketVatTotal {
 
 /// Fournisseur (identifiants marocains facultatifs ; RIB pour les virements).
 model Supplier {
-  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId        String             @map("tenant_id") @db.Uuid
-  code            String
-  name            String
-  tradeName       String?            @map("trade_name")
-  ice             String?
-  ifNumber        String?            @map("if_number")
-  rcNumber        String?            @map("rc_number")
-  rcCity          String?            @map("rc_city")
-  phone           String?
-  email           String?
-  address         String?
-  city            String?
-  contactName     String?            @map("contact_name")
-  bankName        String?            @map("bank_name")
-  rib             String?
-  paymentTermDays Int                @default(0) @map("payment_term_days")
-  notes           String?
-  active          Boolean            @default(true)
-  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  tenant          Tenant             @relation(fields: [tenantId], references: [id])
-  documents       PurchaseDocument[]
-  payments        SupplierPayment[]
-  expenses        Expense[]
+  id                      String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId                String             @map("tenant_id") @db.Uuid
+  code                    String
+  name                    String
+  tradeName               String?            @map("trade_name")
+  ice                     String?
+  ifNumber                String?            @map("if_number")
+  rcNumber                String?            @map("rc_number")
+  rcCity                  String?            @map("rc_city")
+  phone                   String?
+  email                   String?
+  address                 String?
+  city                    String?
+  contactName             String?            @map("contact_name")
+  bankName                String?            @map("bank_name")
+  rib                     String?
+  paymentTermDays         Int                @default(0) @map("payment_term_days")
+  /// Loi 69-21 : au-delà de 60 jours, convention jointe (DOCUMENT, à valider) ou déclarée sous la responsabilité de l'utilisateur.
+  paymentTermMode         PaymentTermMode    @default(LEGAL) @map("payment_term_mode")
+  paymentTermStatus       ConventionStatus?  @map("payment_term_status")
+  paymentTermAttachmentId String?            @map("payment_term_attachment_id") @db.Uuid
+  paymentTermDeclaredBy   String?            @map("payment_term_declared_by") @db.Uuid
+  paymentTermDeclaredAt   DateTime?          @map("payment_term_declared_at") @db.Timestamptz(6)
+  paymentTermDecidedBy    String?            @map("payment_term_decided_by") @db.Uuid
+  paymentTermDecidedAt    DateTime?          @map("payment_term_decided_at") @db.Timestamptz(6)
+  notes                   String?
+  active                  Boolean            @default(true)
+  createdAt               DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant                  Tenant             @relation(fields: [tenantId], references: [id])
+  documents               PurchaseDocument[]
+  payments                SupplierPayment[]
+  expenses                Expense[]
+
+  paymentTermAttachment Attachment? @relation("SupplierConvention", fields: [paymentTermAttachmentId], references: [id], onDelete: Restrict)
 
   @@unique([tenantId, code])
   @@map("supplier")
@@ -1763,4 +1784,38 @@ model CommissionPayout {
 
   @@unique([tenantId, membershipId, year, month])
   @@map("commission_payout")
+}
+
+// ───────────────────────────── Vague D : pièces jointes et délais de paiement ─────────────────────────────
+
+enum PaymentTermMode {
+  LEGAL
+  DOCUMENT
+  DECLARED
+}
+
+enum ConventionStatus {
+  PENDING
+  VALIDATED
+  REJECTED
+}
+
+/// Pièce jointe (PDF, PNG, JPEG ≤ 5 Mo) rattachée à un objet de l'entreprise ; contenu en base (disque non persistant).
+model Attachment {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String     @map("tenant_id") @db.Uuid
+  entityType String     @map("entity_type")
+  entityId   String     @map("entity_id") @db.Uuid
+  fileName   String     @map("file_name")
+  mimeType   String     @map("mime_type")
+  sizeBytes  Int        @map("size_bytes")
+  content    Bytes
+  createdBy  String?    @map("created_by") @db.Uuid
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant     Tenant     @relation(fields: [tenantId], references: [id])
+  customers  Customer[] @relation("CustomerConvention")
+  suppliers  Supplier[] @relation("SupplierConvention")
+
+  @@index([tenantId, entityType, entityId])
+  @@map("attachment")
 }

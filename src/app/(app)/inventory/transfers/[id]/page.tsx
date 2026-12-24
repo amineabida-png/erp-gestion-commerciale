@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AttachmentsCard } from "@/components/attachments/attachments-card";
 import { getLocale, getTranslations } from "next-intl/server";
 import { loadForPage, pageContext } from "@/platform/actions/page";
 import { casablancaToday } from "@/platform/fiscal/rates";
@@ -65,6 +66,7 @@ export default async function TransferPage({ params }: { params: Promise<{ id: s
           {tr.notes ? <CardBody><p className="text-sm text-muted">{tr.notes}</p></CardBody> : null}
         </Card>
       )}
+      <AttachmentsCard ctx={ctx} target="stock-transfer" entityId={tr.id} />
     </>
   );
 }

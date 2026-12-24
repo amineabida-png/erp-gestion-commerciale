@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AttachmentsCard } from "@/components/attachments/attachments-card";
 import { getLocale, getTranslations } from "next-intl/server";
 import { loadForPage, pageContext } from "@/platform/actions/page";
 import { getProductSpec, listVatOptionsSpec } from "@/modules/catalog/products/specs";
@@ -73,6 +74,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           )}
         </CardBody>
       </Card>
+      <AttachmentsCard ctx={ctx} target="product" entityId={p.id} />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AttachmentsCard } from "@/components/attachments/attachments-card";
 import { stockValidationData, documentStock } from "@/components/stock/load-validation";
 import { DocumentStockCard } from "@/components/stock/document-stock-card";
 import { notFound } from "next/navigation";
@@ -235,6 +236,7 @@ export async function PurchaseDetailPage({ type, id }: { type: PurchaseDocType; 
           {d.notes ? <Card><CardBody><p className="whitespace-pre-line text-sm">{d.notes}</p></CardBody></Card> : null}
         </div>
       )}
+      <AttachmentsCard ctx={ctx} target={`purchase-${type}`} entityId={d.id} />
     </>
   );
 }

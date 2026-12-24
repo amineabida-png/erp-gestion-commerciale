@@ -1,4 +1,5 @@
 import { sellerSnapshot } from "./seller";
+import { effectiveTermDays } from "@/modules/payment-terms/terms";
 import type { z } from "zod";
 import type { ActionSpec } from "@/platform/actions/define-action";
 import { ActionError } from "@/platform/actions/errors";
@@ -85,7 +86,7 @@ function makeWorkflow(type: SalesDocType) {
         throw e;
       }
       const c = d.customer;
-      const dueDate = type === "INVOICE" ? new Date(d.date.getTime() + c.paymentTermDays * 86_400_000) : null;
+      const dueDate = type === "INVOICE" ? new Date(d.date.getTime() + effectiveTermDays(c) * 86_400_000) : null;
       await tx.salesDocument.update({
         where: { id: d.id },
         data: {
@@ -94,7 +95,7 @@ function makeWorkflow(type: SalesDocType) {
           salesRepId: LEGAL_TYPES.includes(type) ? c.salesRepId : null,
           customerSnapshot: {
             code: c.code, kind: c.kind, name: c.name, tradeName: c.tradeName, ice: c.ice, ifNumber: c.ifNumber, rcNumber: c.rcNumber, rcCity: c.rcCity,
-            billingAddress: c.billingAddress, billingCity: c.billingCity, deliveryAddress: c.deliveryAddress, deliveryCity: c.deliveryCity, paymentTermDays: c.paymentTermDays,
+            billingAddress: c.billingAddress, billingCity: c.billingCity, deliveryAddress: c.deliveryAddress, deliveryCity: c.deliveryCity, paymentTermDays: effectiveTermDays(c),
           },
           sellerSnapshot: (await sellerSnapshot(tx, ctx.tenantId)) ?? undefined,
         },

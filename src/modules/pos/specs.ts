@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { effectiveTermDays } from "@/modules/payment-terms/terms";
 import type { ActionSpec } from "@/platform/actions/define-action";
 import { madAmountSchema } from "@/lib/money";
 import { percentSchema, quantitySchema } from "@/modules/sales/documents/schemas";
@@ -119,7 +120,7 @@ export const invoiceTicketSpec: ActionSpec<z.infer<typeof invoiceInput>, { invoi
         status: "VALIDATED", number, validatedAt: new Date(), validatedById: ctx.membershipId || null, posTicketId: t.id, sellerSnapshot: seller,
         customerSnapshot: {
           code: c.code, kind: c.kind, name: c.name, tradeName: c.tradeName, ice: c.ice, ifNumber: c.ifNumber, rcNumber: c.rcNumber, rcCity: c.rcCity,
-          billingAddress: c.billingAddress, billingCity: c.billingCity, deliveryAddress: c.deliveryAddress, deliveryCity: c.deliveryCity, paymentTermDays: c.paymentTermDays,
+          billingAddress: c.billingAddress, billingCity: c.billingCity, deliveryAddress: c.deliveryAddress, deliveryCity: c.deliveryCity, paymentTermDays: effectiveTermDays(c),
         },
       },
     });

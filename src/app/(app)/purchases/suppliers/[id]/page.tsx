@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { PaymentTermState } from "@/components/payment-terms/term-card";
+import { AttachmentsCard } from "@/components/attachments/attachments-card";
 import { getLocale, getTranslations } from "next-intl/server";
 import { loadForPage, pageContext } from "@/platform/actions/page";
 import { formatMoney } from "@/platform/i18n/format";
@@ -74,7 +76,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
             <dl className="grid gap-4 sm:grid-cols-2">
               <Item label={t("bankName")} value={s.bankName} />
               <Item label={t("rib")} value={s.rib} ltr />
-              <Item label={t("paymentTermDays")} value={s.paymentTermDays === 0 ? t("termCash") : t("termDays", { count: s.paymentTermDays })} />
+              <div className="sm:col-span-2"><dt className="text-xs text-muted">{t("paymentTermDays")}</dt><dd className="mt-0.5 text-sm"><PaymentTermState term={s.term} target="supplier" id={s.id} canDecide={ctx.permissions.has("purchases.suppliers.validate")} /></dd></div>
               <Item label={t("notes")} value={s.notes} />
             </dl>
           </CardBody>
@@ -101,6 +103,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
           </Card>
         ) : null}
       </div>
+      <AttachmentsCard ctx={ctx} target="supplier" entityId={s.id} />
     </>
   );
 }

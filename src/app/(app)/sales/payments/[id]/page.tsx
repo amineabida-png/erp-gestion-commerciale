@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AttachmentsCard } from "@/components/attachments/attachments-card";
 import { getLocale, getTranslations } from "next-intl/server";
 import { AlertTriangle } from "lucide-react";
 import { loadForPage, pageContext } from "@/platform/actions/page";
@@ -86,6 +87,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
           </article>
         </CardBody>
       </Card>
+      <AttachmentsCard ctx={ctx} target="payment" entityId={p.id} />
     </>
   );
 }

@@ -17,7 +17,8 @@ const RESOURCES = {
   "users.roles": ["view", "create", "update", "delete"],
   "audit.logs": ["view", "export"],
   "support.grants": ["view", "create", "delete"],
-  "crm.customers": ["view", "create", "update", "delete"],
+  // validate = vérifier une convention de délai de paiement au-delà de 60 jours (loi 69-21, vague D).
+  "crm.customers": ["view", "create", "update", "delete", "validate"],
   "catalog.products": ["view", "create", "update", "delete"],
   "catalog.categories": ["view", "create", "update", "delete"],
   "catalog.costs": ["view"],
@@ -51,7 +52,7 @@ const RESOURCES = {
   "pos.tickets": ["view", "create", "cancel", "invoice"],
   // Achats (vague A) : demande de prix, commande et réception annulables une fois validées ; facture et avoir
   // fournisseur jamais (corrigés par un avoir). Paiements fournisseurs annulés avec un motif, jamais supprimés.
-  "purchases.suppliers": ["view", "create", "update", "delete"],
+  "purchases.suppliers": ["view", "create", "update", "delete", "validate"],
   "purchases.requests": ["view", "create", "update", "validate", "cancel"],
   "purchases.orders": ["view", "create", "update", "validate", "cancel"],
   "purchases.receipts": ["view", "create", "update", "validate", "cancel"],

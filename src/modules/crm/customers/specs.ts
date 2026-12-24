@@ -8,6 +8,8 @@ import { iceSchema, ifSchema, normalizeDigits, phoneMaSchema } from "@/lib/moroc
 import { madAmountSchema } from "@/lib/money";
 import { escapeLike } from "@/lib/search";
 import { idSchema } from "@/modules/settings/shared";
+import { randomUUID } from "node:crypto";
+import { decideInput, decision, paymentTermFields, resolvePaymentTerm, termView, type TermView } from "@/modules/payment-terms/terms";
 
 export const CUSTOMERS_PAGE_SIZE = 30;
 
@@ -29,11 +31,7 @@ const customerFields = {
   billingCity: text(100),
   deliveryAddress: text(300),
   deliveryCity: text(100),
-  paymentTermDays: z.preprocess(
-    (v) => (v === undefined || v === null || (typeof v === "string" && v.trim() === "") ? 0 : typeof v === "string" ? Number(normalizeDigits(v)) : v),
-    z.number({ message: "errors.payment_term_range" }).int({ message: "errors.payment_term_range" })
-      .min(0, { message: "errors.payment_term_range" }).max(365, { message: "errors.payment_term_range" }),
-  ),
+  ...paymentTermFields,
   creditLimitMad: opt(madAmountSchema(12)),
   salesRepId: opt(z.uuid()),
   notes: text(2000),
@@ -79,7 +77,7 @@ export type CustomerContactView = { id: string; name: string; jobTitle: string |
 export type CustomerDetail = CustomerRow & {
   tradeName: string | null; ifNumber: string | null; rcNumber: string | null; rcCity: string | null; email: string | null;
   billingAddress: string | null; billingCity: string | null; deliveryAddress: string | null; deliveryCity: string | null;
-  paymentTermDays: number; creditLimitMad: string | null; salesRepId: string | null; salesRepName: string | null;
+  paymentTermDays: number; term: TermView; creditLimitMad: string | null; salesRepId: string | null; salesRepName: string | null;
   /** false when the assigned sales rep has since been disabled (kept on the customer until changed). */
   salesRepActive: boolean;
   notes: string | null; contacts: CustomerContactView[];
@@ -117,7 +115,7 @@ const data = (i: Omit<CreateInput, "code"> | Omit<UpdateInput, "id">) => ({
   rcNumber: i.rcNumber ?? null, rcCity: i.rcNumber ? (i.rcCity ?? null) : null, phone: i.phone ?? null, email: i.email ?? null,
   billingAddress: i.billingAddress ?? null, billingCity: i.billingCity ?? null,
   deliveryAddress: i.deliveryAddress ?? null, deliveryCity: i.deliveryCity ?? null,
-  paymentTermDays: i.paymentTermDays, creditLimitMad: i.creditLimitMad ?? null, salesRepId: i.salesRepId ?? null, notes: i.notes ?? null,
+  creditLimitMad: i.creditLimitMad ?? null, salesRepId: i.salesRepId ?? null, notes: i.notes ?? null,
 });
 
 const rowSelect = { id: true, code: true, kind: true, name: true, ice: true, phone: true, billingCity: true, active: true } as const;
@@ -147,7 +145,7 @@ export const getCustomerSpec: ActionSpec<z.infer<typeof idSchema>, CustomerDetai
   permission: "crm.customers.view",
   module: "crm",
   input: idSchema,
-  handler: async ({ input, tx }) => {
+  handler: async ({ ctx, input, tx }) => {
     const c = await tx.customer.findUnique({
       where: { id: input.id },
       include: {
@@ -160,7 +158,7 @@ export const getCustomerSpec: ActionSpec<z.infer<typeof idSchema>, CustomerDetai
       id: c.id, code: c.code, kind: c.kind, name: c.name, ice: c.ice, phone: c.phone, city: c.billingCity, active: c.active,
       tradeName: c.tradeName, ifNumber: c.ifNumber, rcNumber: c.rcNumber, rcCity: c.rcCity, email: c.email,
       billingAddress: c.billingAddress, billingCity: c.billingCity, deliveryAddress: c.deliveryAddress, deliveryCity: c.deliveryCity,
-      paymentTermDays: c.paymentTermDays, creditLimitMad: c.creditLimitMad?.toFixed(2) ?? null,
+      paymentTermDays: c.paymentTermDays, term: await termView(tx, ctx.tenantId, c), creditLimitMad: c.creditLimitMad?.toFixed(2) ?? null,
       salesRepId: c.salesRepId, salesRepName: c.salesRep?.user.name ?? null, salesRepActive: c.salesRep?.status === "ACTIVE",
       notes: c.notes, contacts: c.contacts,
     };
@@ -198,7 +196,9 @@ export const createCustomerSpec: ActionSpec<CreateInput, { id: string; code: str
     try {
       const { code: _c, ...rest } = input;
       void _c;
-      const c = await tx.customer.create({ data: { tenantId: ctx.tenantId, code, ...data(rest) } });
+      const id = randomUUID();
+      const term = await resolvePaymentTerm(tx, ctx, { entityType: "CUSTOMER", entityId: id, input });
+      const c = await tx.customer.create({ data: { id, tenantId: ctx.tenantId, code, ...data(rest), ...term } });
       await recordAudit(tx, ctx, { action: "customer.create", entity: "customer", entityId: c.id, after: c });
       return { id: c.id, code: c.code };
     } catch (e) {
@@ -220,7 +220,8 @@ export const updateCustomerSpec: ActionSpec<UpdateInput, { id: string }> = {
     await assertIceFree(tx, input.ice, input.id);
     try {
       const { id, ...rest } = input;
-      const after = await tx.customer.update({ where: { id }, data: data(rest) });
+      const term = await resolvePaymentTerm(tx, ctx, { entityType: "CUSTOMER", entityId: id, input, before });
+      const after = await tx.customer.update({ where: { id }, data: { ...data(rest), ...term } });
       await recordAudit(tx, ctx, { action: "customer.update", entity: "customer", entityId: id, before, after });
       return { id };
     } catch (e) {
@@ -287,6 +288,20 @@ export const removeContactSpec: ActionSpec<z.infer<typeof idSchema>, { id: strin
     if (!before) throw new ActionError("NOT_FOUND", "errors.notFound");
     await tx.customerContact.delete({ where: { id: input.id } });
     await recordAudit(tx, ctx, { action: "customer.contact_remove", entity: "customer", entityId: before.customerId, before });
+    return { id: input.id };
+  },
+};
+
+/** Verification of a scanned payment-term convention (over 60 days): validated, it applies; rejected, 60 days apply. */
+export const decideCustomerTermSpec: ActionSpec<z.output<typeof decideInput>, { id: string }> = {
+  permission: "crm.customers.validate",
+  module: "crm",
+  input: decideInput,
+  handler: async ({ ctx, input, tx }) => {
+    const before = await tx.customer.findUnique({ where: { id: input.id } });
+    if (!before) throw new ActionError("NOT_FOUND", "errors.notFound");
+    const after = await tx.customer.update({ where: { id: input.id }, data: decision(before, input.verdict, ctx) });
+    await recordAudit(tx, ctx, { action: `customer.payment_term.${input.verdict.toLowerCase()}`, entity: "customer", entityId: input.id, before, after });
     return { id: input.id };
   },
 };
