@@ -60,6 +60,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "taxes", href: "/settings/taxes", section: "settings", permission: "settings.taxes.view" },
   { key: "audit", href: "/settings/audit", section: "settings", permission: "audit.logs.view" },
   { key: "support", href: "/settings/support", section: "settings", permission: "support.grants.view" },
+  { key: "apiKeys", href: "/settings/api-keys", section: "settings", permission: "settings.api_keys.view" },
   { key: "subscription", href: "/settings/subscription", section: "settings", permission: "settings.subscription.view" },
 ];
 
