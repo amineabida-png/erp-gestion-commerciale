@@ -7,7 +7,8 @@ import { hitRateLimit } from "@/platform/security/rate-limit";
 import { API_SCOPES, hashKey, type ApiScope } from "./specs";
 
 // Public read API (wave D): GET /api/v1/{customers|products|stock|invoices}?page=1&pageSize=50.
-// Authorization: Bearer erp_<prefix>_<secret>. Every call made with a known key is logged (status included).
+// Authorization: Bearer erp_<prefix>_<secret>. Every call made with a known key is logged (status included), except
+// calls refused by the rate limit.
 // Costs and margins are never exposed. 120 calls per minute and per key.
 
 export const RATE_PER_MINUTE = 120;
@@ -87,7 +88,8 @@ export async function handleApiRequest(resource: string, req: { method: string; 
     await tx.apiKey.update({ where: { id: key.id }, data: { lastUsedAt: new Date() } });
   });
   const done = async (r: ApiResult) => { await log(r.status); return r; };
-  if (!(await hitRateLimit(`api:${key.id}`, 60, RATE_PER_MINUTE))) return done({ ...err(429, "rate_limited", `At most ${RATE_PER_MINUTE} calls per minute.`), headers: { "retry-after": "60" } });
+  // Not logged: a key holder must not be able to fill the call log beyond the limit.
+  if (!(await hitRateLimit(`api:${key.id}`, 60, RATE_PER_MINUTE))) return { ...err(429, "rate_limited", `At most ${RATE_PER_MINUTE} calls per minute.`), headers: { "retry-after": "60" } };
   if (!(API_SCOPES as readonly string[]).includes(resource)) return done(err(404, "not_found", "Unknown resource."));
   const scope = resource as ApiScope;
   if (!key.scopes.includes(scope)) return done(err(403, "forbidden_scope", `This key cannot read ${scope}.`));

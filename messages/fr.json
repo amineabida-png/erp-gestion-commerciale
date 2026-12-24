@@ -2580,7 +2580,7 @@
     "doc_invoices": "factures et avoirs validés (numéro, dates, client, totaux)",
     "docErrors": "Réponses : 401 clé absente, fausse ou révoquée ; 403 donnée non autorisée pour la clé ou module désactivé ; 429 trop d'appels.",
     "callsTitle": "Derniers appels",
-    "callsHelp": "Les 100 derniers appels, réussis ou refusés.",
+    "callsHelp": "Les 100 derniers appels, réussis ou refusés (sauf ceux refusés pour dépassement de la limite).",
     "noCall": "Aucun appel pour l'instant.",
     "when": "Date",
     "key": "Clé",

@@ -2580,7 +2580,7 @@
     "doc_invoices": "validated invoices and credit notes (number, dates, customer, totals)",
     "docErrors": "Responses: 401 missing, wrong or revoked key; 403 data not allowed for the key or module disabled; 429 too many calls.",
     "callsTitle": "Latest calls",
-    "callsHelp": "The last 100 calls, successful or refused.",
+    "callsHelp": "The last 100 calls, successful or refused (except those refused for exceeding the limit).",
     "noCall": "No call yet.",
     "when": "When",
     "key": "Key",

@@ -83,3 +83,15 @@ describe("isolation des clés d'API", () => {
     expect(seen).toEqual([{ id: a.id }]);
   });
 });
+
+describe("limite d'appels", () => {
+  it("au-delà de 120 appels par minute : 429, et les appels refusés ne remplissent pas le journal", async () => {
+    const { id, key } = dataOf(await runAction(createApiKeySpec, A.ctx, { name: "Rafale", scopes: ["stock"] }));
+    for (let i = 0; i < 120; i++) expect((await call("orders", key)).status).toBe(404);
+    for (let i = 0; i < 5; i++) {
+      const r = await call("stock", key);
+      expect([r.status, r.headers?.["retry-after"]]).toEqual([429, "60"]);
+    }
+    expect(await platformDb.apiCall.count({ where: { apiKeyId: id } })).toBe(120);
+  }, 60_000);
+});
