@@ -48,6 +48,7 @@ export default async function SalesReportPage({ searchParams }: { searchParams: 
         <button type="submit" className={buttonClass("primary", "sm")}>{t("show")}</button>
       </form>
       <p className="mb-3 text-sm text-muted">{t("period", { from: formatDate(new Date(`${from}T00:00:00Z`), locale), to: formatDate(new Date(`${to}T00:00:00Z`), locale) })}{r.showMargin ? ` · ${t("marginHelp")}` : ""}</p>
+      {r.uncostedProducts > 0 ? <p role="note" className="mb-3 rounded-md bg-warning-subtle px-3 py-2 text-sm text-warning">{t("uncosted", { count: r.uncostedProducts })}</p> : null}
       {r.rows.length === 0 ? <EmptyState icon={<BarChart3 className="h-8 w-8" />} title={t("emptyTitle")} description={t("emptyText")} /> : (
         <Card className="overflow-x-auto">
           <Table>

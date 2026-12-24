@@ -2412,7 +2412,8 @@
     "bucket_d90plus": "Plus de 90 j",
     "fileSales": "ventes",
     "fileReceivables": "creances",
-    "filePayables": "dettes"
+    "filePayables": "dettes",
+    "uncosted": "{count, plural, one {# produit stocké a été facturé} other {# produits stockés ont été facturés}} au-delà de ce qui est sorti du stock sur la période (facture sans bon de livraison, ou livraison sur une autre période) : le coût manquant n'est pas compté et la marge est surestimée."
   },
   "imports": {
     "title": "Import de données",

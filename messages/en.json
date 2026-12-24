@@ -2412,7 +2412,8 @@
     "bucket_d90plus": "Over 90 days",
     "fileSales": "sales",
     "fileReceivables": "receivables",
-    "filePayables": "payables"
+    "filePayables": "payables",
+    "uncosted": "{count, plural, one {# stocked product was invoiced} other {# stocked products were invoiced}} beyond what left the stock over the period (invoice without delivery note, or delivered in another period): the missing cost is not counted and the margin is overstated."
   },
   "imports": {
     "title": "Data import",

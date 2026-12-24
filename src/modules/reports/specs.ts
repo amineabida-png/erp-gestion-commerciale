@@ -17,7 +17,10 @@ import { assertModuleEnabled } from "@/platform/tenancy/modules";
 export const GROUPS = ["customer", "product", "category", "rep", "month"] as const;
 export type Group = (typeof GROUPS)[number];
 export type SalesRow = { key: string; label: string; code: string | null; quantity: string | null; ht: string; cost: string | null; margin: string | null; marginPercent: string | null };
-export type SalesReport = { from: string; to: string; by: Group; rows: SalesRow[]; total: { ht: string; cost: string | null; margin: string | null; marginPercent: string | null }; showMargin: boolean };
+export type SalesReport = { from: string; to: string; by: Group; rows: SalesRow[]; total: { ht: string; cost: string | null; margin: string | null; marginPercent: string | null }; showMargin: boolean;
+  /** Stocked products invoiced over the period beyond what left the stock (invoice without delivery note, or delivered
+   *  in another period): their cost is missing, so the margin is overstated. */
+  uncostedProducts: number };
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "errors.date_format" }).refine((v) => !Number.isNaN(Date.parse(`${v}T00:00:00Z`)), { message: "errors.date_format" });
 export const salesInput = z.object({ from: day, to: day, by: z.enum(GROUPS) }).superRefine((v, c) => {
@@ -83,6 +86,24 @@ async function salesRows(tx: Tx, from: Date, to: Date, by: Group): Promise<Raw[]
     ORDER BY sum(f.ht) DESC NULLS LAST, 1`, from, to);
 }
 
+async function uncostedProducts(tx: Tx, from: Date, to: Date): Promise<number> {
+  const r = await tx.$queryRaw<{ n: number }[]>`
+    WITH invoiced AS (
+      SELECT l.product_id, sum(CASE WHEN d.type = 'INVOICE' THEN l.quantity ELSE -l.quantity END) AS q
+      FROM sales_document d JOIN sales_document_line l ON l.document_id = d.id JOIN product p ON p.id = l.product_id
+      WHERE d.status = 'VALIDATED' AND d.type IN ('INVOICE', 'CREDIT_NOTE') AND d.pos_ticket_id IS NULL AND p.kind = 'STOCK'
+        AND d.date BETWEEN ${from}::date AND ${to}::date
+      GROUP BY 1),
+    delivered AS (
+      SELECT m.product_id, sum(CASE WHEN m.kind = 'DELIVERY_OUT' THEN m.quantity ELSE -m.quantity END) AS q
+      FROM stock_move m
+      WHERE m.kind IN ('DELIVERY_OUT', 'DELIVERY_CANCEL', 'RETURN_IN') AND m.date BETWEEN ${from}::date AND ${to}::date
+      GROUP BY 1)
+    SELECT count(*)::int AS n FROM invoiced i LEFT JOIN delivered d ON d.product_id = i.product_id
+    WHERE i.q > coalesce(d.q, 0)`;
+  return r[0].n;
+}
+
 export const getSalesReportSpec: ActionSpec<z.output<typeof salesInput>, SalesReport> = {
   permission: "reports.analytics.view", module: "sales", input: salesInput as unknown as z.ZodType<z.output<typeof salesInput>>,
   async handler({ ctx, input, tx }) {
@@ -104,6 +125,7 @@ export const getSalesReportSpec: ActionSpec<z.output<typeof salesInput>, SalesRe
     const tMargin = tHt.minus(tCost);
     return {
       from: input.from, to: input.to, by: input.by, rows, showMargin,
+      uncostedProducts: showMargin ? await uncostedProducts(tx, new Date(`${input.from}T00:00:00Z`), new Date(`${input.to}T00:00:00Z`)) : 0,
       total: { ht: money(tHt), cost: showMargin ? money(tCost) : null, margin: showMargin ? money(tMargin) : null, marginPercent: showMargin ? pct(tMargin, tHt) : null },
     };
   },

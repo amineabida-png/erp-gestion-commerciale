@@ -44,6 +44,9 @@ describe("rapports de ventes", () => {
     expect(r.rows).toHaveLength(1);
     expect(r.rows[0]).toMatchObject({ key: A.product, label: "Ciment 35 kg", quantity: backdated ? "15.000" : "10.000", ht, cost: "200.00" });
     expect(r.total).toMatchObject({ ht, cost: "200.00", margin: backdated ? "1000.00" : "600.00", marginPercent: backdated ? "83.3" : "75.0" });
+    // 10 (ou 15) facturés, 4 seulement sortis du stock : la marge est surestimée et le rapport le signale.
+    expect(r.uncostedProducts).toBe(1);
+    expect(dataOf(await runAction(getSalesReportSpec, A.ctx, { from: "2020-01-01", to: "2020-01-31", by: "product" })).uncostedProducts).toBe(0);
   });
 
   it("par client, par mois, par famille : même total que le tableau de bord", async () => {
