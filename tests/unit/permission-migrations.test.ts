@@ -17,7 +17,7 @@ function grantsOf(file: string): Map<string, Set<string>> {
 describe("migrations de droits ↔ rôles par défaut", () => {
   it("phase 3 lot A : chaque rôle système reçoit exactement ses droits clients et catalogue", () => {
     const grants = grantsOf("prisma/migrations/20261222100100_crm_catalog_permissions/migration.sql");
-    const isNew = (p: string) => (p.startsWith("crm.") || p.startsWith("catalog.")) && p !== "crm.customers.validate"; // vague D
+    const isNew = (p: string) => (p.startsWith("crm.") || p.startsWith("catalog.")) && p !== "crm.customers.validate" && !p.startsWith("catalog.prices."); // vague D
     for (const role of DEFAULT_ROLES) {
       const expected = resolveRolePermissions(role).filter(isNew).sort();
       expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
@@ -27,7 +27,7 @@ describe("migrations de droits ↔ rôles par défaut", () => {
   it("phase 3 lot B : chaque rôle système reçoit exactement ses droits de vente", () => {
     const grants = grantsOf("prisma/migrations/20261223100100_sales_permissions/migration.sql");
     for (const role of DEFAULT_ROLES) {
-      const expected = resolveRolePermissions(role).filter((p) => p.startsWith("sales.") && !p.startsWith("sales.payments.") && !p.startsWith("sales.commissions.")).sort(); // encaissements : lot C ; commissions : vague C
+      const expected = resolveRolePermissions(role).filter((p) => p.startsWith("sales.") && !p.startsWith("sales.payments.") && !p.startsWith("sales.commissions.") && !p.startsWith("sales.dunning.")).sort(); // encaissements : lot C ; commissions : vague C
       expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);
     }
   });
@@ -82,9 +82,9 @@ describe("migrations de droits ↔ rôles par défaut", () => {
     }
   });
 
-  it("vague D : chaque rôle système reçoit exactement ses droits de vérification des conventions de délai", () => {
+  it("vague D : chaque rôle système reçoit exactement ses nouveaux droits (conventions, rapports, import, relances, tarifs, API)", () => {
     const grants = grantsOf("prisma/migrations/20270101100100_payment_term_permissions/migration.sql");
-    const isNew = (p: string) => p === "crm.customers.validate" || p === "purchases.suppliers.validate";
+    const isNew = (p: string) => /^(crm\.customers\.validate|purchases\.suppliers\.validate|reports\.|data\.imports\.|sales\.dunning\.|catalog\.prices\.|settings\.api_keys\.)/.test(p);
     for (const role of DEFAULT_ROLES) {
       const expected = resolveRolePermissions(role).filter(isNew).sort();
       expect([...(grants.get(role.key) ?? [])].sort(), role.key).toEqual(expected);

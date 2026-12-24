@@ -276,7 +276,9 @@
     "payment_term_nothing_to_decide": "No agreement waiting for verification.",
     "attachment_too_large": "File too large: 5 MB at most.",
     "attachment_type": "Format refused: PDF, PNG or JPEG only.",
-    "attachment_in_use": "This file is the record's payment-term agreement: it cannot be removed."
+    "attachment_in_use": "This file is the record's payment-term agreement: it cannot be removed.",
+    "period_order": "The end date must follow the start date.",
+    "period_too_long": "Period too long: 3 years at most."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -340,7 +342,12 @@
     "supplierPayments": "Supplier payments",
     "expenses": "Expenses",
     "vat": "VAT",
-    "commissions": "Commissions"
+    "commissions": "Commissions",
+    "reports": "Reports",
+    "dunning": "Reminders",
+    "imports": "Data import",
+    "prices": "Customer prices",
+    "apiKeys": "API keys"
   },
   "shell": {
     "switchCompany": "Switch company",
@@ -590,7 +597,12 @@
       "accounting_bank": "Bank reconciliation",
       "accounting_vat": "VAT returns",
       "inventory_transfers": "Warehouse transfers",
-      "sales_commissions": "Sales commissions"
+      "sales_commissions": "Sales commissions",
+      "reports_analytics": "Reports (revenue, margins, ageing)",
+      "data_imports": "Data import",
+      "sales_dunning": "Payment reminders",
+      "catalog_prices": "Customer prices",
+      "settings_api_keys": "Public API keys"
     },
     "actions": {
       "view": "View",
@@ -1843,7 +1855,8 @@
     "vatHistory": "Recorded returns",
     "vatPeriod": "Period",
     "filedOn": "Recorded on",
-    "vatHelp": "Deduction in the period of payment (CGI art. 101). The deductions statement follows the DGI EDI specification (v2.0): check it before “Envoi EDI”. Corrective returns are handled with your chartered accountant."
+    "vatHelp": "Deduction in the period of payment (CGI art. 101). The deductions statement follows the DGI EDI specification (v2.0): check it before “Envoi EDI”. Corrective returns are handled with your chartered accountant.",
+    "exportXlsx": "Export (Excel)"
   },
   "print": {
     "back": "Back",
@@ -2326,5 +2339,59 @@
     "remove": "Remove",
     "removeConfirm": "Remove “{name}”? The file will be deleted.",
     "removed": "File removed"
+  },
+  "reports": {
+    "title": "Reports",
+    "tabs": {
+      "label": "Reports",
+      "sales": "Sales and margins",
+      "receivables": "Customer receivables",
+      "payables": "Supplier payables"
+    },
+    "salesTitle": "Revenue and margins",
+    "salesHelp": "Validated invoices minus credit notes, plus till tickets, excluding tax.",
+    "marginHelp": "Margin = revenue excl. tax − cost of stock issued in the period (weighted average cost).",
+    "from": "From",
+    "to": "To",
+    "groupBy": "Group by",
+    "show": "Show",
+    "period": "From {from} to {to}",
+    "by_customer": "Customer",
+    "by_product": "Product",
+    "by_category": "Family",
+    "by_rep": "Sales rep",
+    "by_month": "Month",
+    "code": "Code",
+    "quantity": "Quantity",
+    "revenueHt": "Revenue excl. tax",
+    "cost": "Cost",
+    "margin": "Margin",
+    "marginPercent": "Margin rate",
+    "total": "Total",
+    "counter": "Counter sales",
+    "none": "Not set",
+    "emptyTitle": "No sales in the period",
+    "emptyText": "Change the dates or validate invoices.",
+    "exportXlsx": "Excel",
+    "exportCsv": "CSV",
+    "print": "Print or PDF",
+    "receivablesTitle": "Customer receivables by age",
+    "receivablesHelp": "Amount still due on validated invoices on {date}, after credit notes and payments, by days past due.",
+    "payablesTitle": "Supplier payables by age",
+    "payablesHelp": "Amount still to pay on supplier invoices on {date}, after credit notes and payments, by days past due.",
+    "receivablesEmpty": "No receivable outstanding",
+    "payablesEmpty": "No payable outstanding",
+    "agingEmptyText": "Every validated invoice is settled.",
+    "customer": "Customer",
+    "supplier": "Supplier",
+    "invoices": "Invoices",
+    "bucket_notDue": "Not due",
+    "bucket_d1_30": "1–30 days",
+    "bucket_d31_60": "31–60 days",
+    "bucket_d61_90": "61–90 days",
+    "bucket_d90plus": "Over 90 days",
+    "fileSales": "sales",
+    "fileReceivables": "receivables",
+    "filePayables": "payables"
   }
 }

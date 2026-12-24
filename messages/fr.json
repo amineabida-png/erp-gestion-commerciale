@@ -276,7 +276,9 @@
     "payment_term_nothing_to_decide": "Aucune convention en attente de vérification.",
     "attachment_too_large": "Fichier trop lourd : 5 Mo au plus.",
     "attachment_type": "Format refusé : PDF, PNG ou JPEG seulement.",
-    "attachment_in_use": "Cette pièce est la convention de délai de paiement de la fiche : elle ne peut pas être retirée."
+    "attachment_in_use": "Cette pièce est la convention de délai de paiement de la fiche : elle ne peut pas être retirée.",
+    "period_order": "La date de fin doit suivre la date de début.",
+    "period_too_long": "Période trop longue : 3 ans au plus."
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -340,7 +342,12 @@
     "supplierPayments": "Paiements fournisseurs",
     "expenses": "Dépenses",
     "vat": "TVA",
-    "commissions": "Commissions"
+    "commissions": "Commissions",
+    "reports": "Rapports",
+    "dunning": "Relances",
+    "imports": "Import de données",
+    "prices": "Tarifs clients",
+    "apiKeys": "Clés d'API"
   },
   "shell": {
     "switchCompany": "Changer d'entreprise",
@@ -590,7 +597,12 @@
       "accounting_bank": "Rapprochement bancaire",
       "accounting_vat": "Déclarations de TVA",
       "inventory_transfers": "Transferts entre entrepôts",
-      "sales_commissions": "Commissions des commerciaux"
+      "sales_commissions": "Commissions des commerciaux",
+      "reports_analytics": "Rapports (CA, marges, ancienneté)",
+      "data_imports": "Import de données",
+      "sales_dunning": "Relances d'impayés",
+      "catalog_prices": "Tarifs clients",
+      "settings_api_keys": "Clés de l'API publique"
     },
     "actions": {
       "view": "Consulter",
@@ -1843,7 +1855,8 @@
     "vatHistory": "Déclarations enregistrées",
     "vatPeriod": "Période",
     "filedOn": "Enregistrée le",
-    "vatHelp": "Déduction dans la période du paiement (CGI art. 101). Le relevé des déductions suit le cahier des charges EDI de la DGI (v2.0) : vérifiez-le avant l'« Envoi EDI ». Une déclaration rectificative se traite avec votre expert-comptable."
+    "vatHelp": "Déduction dans la période du paiement (CGI art. 101). Le relevé des déductions suit le cahier des charges EDI de la DGI (v2.0) : vérifiez-le avant l'« Envoi EDI ». Une déclaration rectificative se traite avec votre expert-comptable.",
+    "exportXlsx": "Exporter (Excel)"
   },
   "print": {
     "back": "Retour",
@@ -2326,5 +2339,59 @@
     "remove": "Retirer",
     "removeConfirm": "Retirer « {name} » ? Le fichier sera supprimé.",
     "removed": "Fichier retiré"
+  },
+  "reports": {
+    "title": "Rapports",
+    "tabs": {
+      "label": "Rapports",
+      "sales": "Ventes et marges",
+      "receivables": "Créances clients",
+      "payables": "Dettes fournisseurs"
+    },
+    "salesTitle": "Chiffre d'affaires et marges",
+    "salesHelp": "Factures validées moins avoirs, plus tickets de caisse, hors taxes.",
+    "marginHelp": "Marge = CA HT − coût des sorties de stock de la période (coût moyen pondéré).",
+    "from": "Du",
+    "to": "Au",
+    "groupBy": "Regrouper par",
+    "show": "Afficher",
+    "period": "Du {from} au {to}",
+    "by_customer": "Client",
+    "by_product": "Produit",
+    "by_category": "Famille",
+    "by_rep": "Commercial",
+    "by_month": "Mois",
+    "code": "Code",
+    "quantity": "Quantité",
+    "revenueHt": "CA HT",
+    "cost": "Coût",
+    "margin": "Marge",
+    "marginPercent": "Taux de marge",
+    "total": "Total",
+    "counter": "Ventes au comptoir",
+    "none": "Non renseigné",
+    "emptyTitle": "Aucune vente sur la période",
+    "emptyText": "Changez les dates ou validez des factures.",
+    "exportXlsx": "Excel",
+    "exportCsv": "CSV",
+    "print": "Imprimer ou PDF",
+    "receivablesTitle": "Créances clients par ancienneté",
+    "receivablesHelp": "Reste dû des factures validées au {date}, avoirs et encaissements déduits, selon le retard sur l'échéance.",
+    "payablesTitle": "Dettes fournisseurs par ancienneté",
+    "payablesHelp": "Reste à payer des factures fournisseurs au {date}, avoirs et paiements déduits, selon le retard sur l'échéance.",
+    "receivablesEmpty": "Aucune créance en cours",
+    "payablesEmpty": "Aucune dette en cours",
+    "agingEmptyText": "Toutes les factures validées sont soldées.",
+    "customer": "Client",
+    "supplier": "Fournisseur",
+    "invoices": "Factures",
+    "bucket_notDue": "Non échu",
+    "bucket_d1_30": "1 à 30 j",
+    "bucket_d31_60": "31 à 60 j",
+    "bucket_d61_90": "61 à 90 j",
+    "bucket_d90plus": "Plus de 90 j",
+    "fileSales": "ventes",
+    "fileReceivables": "creances",
+    "filePayables": "dettes"
   }
 }

@@ -36,7 +36,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader
         title={t("title")} description={t("description")}
-        actions={ctx.permissions.has("accounting.entries.export") ? <a href={`/accounting/export?${q({})}`} className={buttonClass("secondary")}><Download className="h-4 w-4" aria-hidden />{t("export")}</a> : null}
+        actions={ctx.permissions.has("accounting.entries.export") ? <span className="flex flex-wrap gap-2"><a href={`/accounting/export?${q({})}`} className={buttonClass("secondary")}><Download className="h-4 w-4" aria-hidden />{t("export")}</a><a href={`/accounting/export?${q({ format: "xlsx" })}`} className={buttonClass("secondary")}><Download className="h-4 w-4" aria-hidden />{t("exportXlsx")}</a></span> : null}
       />
       <PeriodFilter journal={journal} journals={JOURNALS} from={from} to={to} />
       {rows.length === 0 ? <EmptyState icon={<BookOpen className="h-8 w-8" />} title={t("emptyTitle")} description={t("emptyText")} /> : (

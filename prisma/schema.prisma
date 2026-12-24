@@ -192,7 +192,12 @@ model Tenant {
   salesTargets          SalesTarget[]
   commissionPayouts     CommissionPayout[]
 
-  attachments Attachment[]
+  attachments        Attachment[]
+  customerCategories CustomerCategory[]
+  priceRules         PriceRule[]
+  dunningLetters     DunningLetter[]
+  apiKeys            ApiKey[]
+  apiCalls           ApiCall[]
 
   @@map("tenant")
 }
@@ -703,6 +708,8 @@ model Customer {
   paymentTermDecidedBy    String?           @map("payment_term_decided_by") @db.Uuid
   paymentTermDecidedAt    DateTime?         @map("payment_term_decided_at") @db.Timestamptz(6)
   creditLimitMad          Decimal?          @map("credit_limit_mad") @db.Decimal(14, 2)
+  categoryId              String?           @map("category_id") @db.Uuid
+  category                CustomerCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   salesRepId              String?           @map("sales_rep_id") @db.Uuid
   notes                   String?
   active                  Boolean           @default(true)
@@ -1818,4 +1825,98 @@ model Attachment {
 
   @@index([tenantId, entityType, entityId])
   @@map("attachment")
+}
+
+/// Catégorie de clients (vague D) : sert aux tarifs par catégorie.
+model CustomerCategory {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String     @map("tenant_id") @db.Uuid
+  name      String
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant    Tenant     @relation(fields: [tenantId], references: [id])
+  customers Customer[]
+
+  @@unique([tenantId, name])
+  @@map("customer_category")
+}
+
+enum PriceRuleKind {
+  FIXED_PRICE
+  DISCOUNT_PERCENT
+}
+
+/// Tarif particulier (vague D) : pour un client ou une catégorie de clients ; sur un produit (prix fixe ou remise),
+/// une famille de produits ou tous les produits (remise). Le plus précis l'emporte.
+model PriceRule {
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String        @map("tenant_id") @db.Uuid
+  customerId         String?       @map("customer_id") @db.Uuid
+  customerCategoryId String?       @map("customer_category_id") @db.Uuid
+  productId          String?       @map("product_id") @db.Uuid
+  productCategoryId  String?       @map("product_category_id") @db.Uuid
+  kind               PriceRuleKind
+  value              Decimal       @db.Decimal(14, 2)
+  createdBy          String?       @map("created_by") @db.Uuid
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant        @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, customerId])
+  @@index([tenantId, customerCategoryId])
+  @@map("price_rule")
+}
+
+/// Relance d'impayés envoyée (vague D) : niveau 1 à 3, factures visées et montant dû à la date de la relance.
+model DunningLetter {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  customerId String   @map("customer_id") @db.Uuid
+  level      Int
+  date       DateTime @db.Date
+  language   String
+  invoiceIds String[] @map("invoice_ids") @db.Uuid
+  amountDue  Decimal  @map("amount_due") @db.Decimal(14, 2)
+  createdBy  String?  @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant     Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, customerId])
+  @@map("dunning_letter")
+}
+
+/// Clé de l'API publique en lecture (vague D) : seule l'empreinte SHA-256 est conservée ; le préfixe sert à la retrouver.
+model ApiKey {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  name       String
+  prefix     String    @unique
+  hash       String
+  scopes     String[]
+  createdBy  String?   @map("created_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedBy  String?   @map("revoked_by") @db.Uuid
+  tenant     Tenant    @relation(fields: [tenantId], references: [id])
+  calls      ApiCall[]
+
+  @@index([tenantId])
+  @@map("api_key")
+}
+
+/// Journal des appels de l'API publique (vague D).
+model ApiCall {
+  id       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId String   @map("tenant_id") @db.Uuid
+  apiKeyId String   @map("api_key_id") @db.Uuid
+  method   String
+  path     String
+  status   Int
+  ip       String?
+  at       DateTime @default(now()) @db.Timestamptz(6)
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+  apiKey   ApiKey   @relation(fields: [apiKeyId], references: [id])
+
+  @@index([tenantId, at])
+  @@index([apiKeyId, at])
+  @@map("api_call")
 }

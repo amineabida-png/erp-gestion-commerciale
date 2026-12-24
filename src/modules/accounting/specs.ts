@@ -60,21 +60,33 @@ export const getTrialBalanceSpec: ActionSpec<z.infer<typeof balanceInput>, { row
   },
 };
 
-/** Journal as CSV for the accountant (one line per entry line; ";" separator, decimal comma as used in Morocco). */
 const exportInput = balanceInput.extend({ journal: z.preprocess((v) => (v === "" ? undefined : v), z.enum(JOURNALS).optional()) });
-export const exportEntriesSpec: ActionSpec<z.infer<typeof exportInput>, string> = {
+export const ENTRY_EXPORT_HEADER = ["Journal", "Numéro", "Date", "Compte", "Intitulé du compte", "Code tiers", "Tiers", "Libellé", "Débit", "Crédit", "Lettrage"];
+export type EntryExportRow = [string, string, string, string, string, string, string, string, number, number, string];
+
+/** Journal for the accountant: one row per entry line, with the third party (customer or supplier) and the lettering code. */
+export const exportEntriesSpec: ActionSpec<z.infer<typeof exportInput>, EntryExportRow[]> = {
   permission: "accounting.entries.export", module: "accounting", input: exportInput,
   handler: async ({ input, tx }) => {
     const where = {
       ...(input.journal ? { journal: input.journal } : {}),
       ...(input.from || input.to ? { date: { ...(input.from ? { gte: input.from } : {}), ...(input.to ? { lte: input.to } : {}) } } : {}),
     };
-    const entries = await tx.journalEntry.findMany({ where, orderBy: [{ date: "asc" }, { number: "asc" }], include: { lines: { orderBy: { position: "asc" }, include: { account: true } } } });
-    const cell = (v: string) => (/[";\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-    const out = ["Journal;Numéro;Date;Compte;Intitulé du compte;Libellé;Débit;Crédit"];
+    const entries = await tx.journalEntry.findMany({
+      where, orderBy: [{ date: "asc" }, { number: "asc" }],
+      include: { lines: { orderBy: { position: "asc" }, include: { account: true, lettering: { include: { lettering: { select: { code: true } } } } } } },
+    });
+    const custIds = [...new Set(entries.flatMap((e) => e.lines.map((l) => l.customerId)).filter((v): v is string => !!v))];
+    const supIds = [...new Set(entries.flatMap((e) => e.lines.map((l) => l.supplierId)).filter((v): v is string => !!v))];
+    const parties = new Map<string, { code: string | null; name: string }>([
+      ...(await tx.customer.findMany({ where: { id: { in: custIds } }, select: { id: true, code: true, name: true } })).map((c) => [c.id, c] as const),
+      ...(await tx.supplier.findMany({ where: { id: { in: supIds } }, select: { id: true, code: true, name: true } })).map((c) => [c.id, c] as const),
+    ]);
+    const rows: EntryExportRow[] = [];
     for (const e of entries) for (const l of e.lines) {
-      out.push([e.journal, e.number, e.date.toISOString().slice(0, 10), l.accountCode, label(l.account.label), l.label, l.debit.toFixed(2).replace(".", ","), l.credit.toFixed(2).replace(".", ",")].map(cell).join(";"));
+      const party = parties.get(l.customerId ?? l.supplierId ?? "");
+      rows.push([e.journal, e.number, e.date.toISOString().slice(0, 10), l.accountCode, label(l.account.label), party?.code ?? "", party?.name ?? "", l.label, Number(l.debit.toFixed(2)), Number(l.credit.toFixed(2)), l.lettering?.lettering.code ?? ""]);
     }
-    return out.join("\r\n") + "\r\n";
+    return rows;
   },
 };

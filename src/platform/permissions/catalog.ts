@@ -61,6 +61,16 @@ const RESOURCES = {
   "purchases.payments": ["view", "create", "cancel"],
   // Dépenses payées sur le champ, avec justificatif ; annulées avec un motif.
   "expenses.expenses": ["view", "create", "cancel"],
+  // Vague D : rapports (CA, marges, ancienneté des créances et dettes) ; les marges exigent aussi catalog.costs.view.
+  "reports.analytics": ["view", "export"],
+  // Vague D : import de clients, fournisseurs, produits, stock d'ouverture (exige aussi le droit de création visé).
+  "data.imports": ["create"],
+  // Vague D : relances d'impayés ; create = enregistrer une relance envoyée.
+  "sales.dunning": ["view", "create"],
+  // Vague D : tarifs par client ou par catégorie de clients.
+  "catalog.prices": ["view", "update"],
+  // Vague D : clés de l'API publique en lecture (affichées une seule fois, révocables).
+  "settings.api_keys": ["view", "create", "delete"],
 } as const satisfies Record<string, readonly Action[]>;
 
 type Resources = typeof RESOURCES;
