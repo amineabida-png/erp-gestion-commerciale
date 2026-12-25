@@ -478,10 +478,10 @@ Contrôle d'écart Prisma (schéma ↔ migrations, sur erp_test) : « This is an
 
 ### Points ouverts
 
-- **Adresse IP du client** : lue dans `x-real-ip` puis dans le **dernier** élément de `x-forwarded-for`. Le comportement
-  exact du proxy Railway reste à vérifier sur un déploiement de préproduction (avec votre accord).
-- **Sauvegardes** : `pg_dump` exige un rôle `erp_backup` BYPASSRLS en lecture seule (voir `docs/deploiement.md` §5), à
-  créer avec votre accord.
+- ~~Adresse IP du client~~ : vérifiée en production le 25/12/2026. Une connexion envoyant de faux `X-Real-IP` et
+  `X-Forwarded-For` a enregistré la vraie adresse du visiteur : le proxy Railway remplace `X-Real-IP`.
+- ~~Sauvegardes~~ : rôle `erp_backup` créé, sauvegarde quotidienne programmée et restauration testée le 25/12/2026
+  (voir `docs/deploiement.md` §5).
 - **Avertissement `pg`** : le moteur de Prisma 7.10.1 lance en parallèle les requêtes de relations (`include`) d'une même
   transaction ; `pg` 8.23.1 les met en file et affiche une dépréciation. Sans effet aujourd'hui ; à vérifier avant tout
   passage à `pg` 9.

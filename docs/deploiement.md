@@ -93,13 +93,23 @@ Ne jamais utiliser `migrate dev` ni `migrate reset` en production.
 
 ## 5. Sauvegardes et restauration
 
-- **Rôle de sauvegarde dédié** : `erp_owner` est soumis à FORCE RLS, donc `pg_dump` échoue avec lui
-  (« query would be affected by row-level security policy », vérifié sur erp_test le 21/12/2026). Créer, avec accord :
-  `CREATE ROLE erp_backup LOGIN BYPASSRLS PASSWORD '…'; GRANT pg_read_all_data TO erp_backup;` (lecture seule, aucun droit d'écriture).
-- Sauvegarde quotidienne : `pg_dump --format=custom --no-owner "$URL_BACKUP" > erp-$(date +%F).dump`, conservée hors de Railway
-  (au moins 30 jours glissants + 1 mensuelle sur 12 mois) ; le volume `STORAGE_DIR` est sauvegardé en même temps.
-- Restauration testée sur une base vide : `pg_restore --no-owner --dbname "$URL_VIDE" erp-AAAA-MM-JJ.dump`,
-  puis recréation des droits (`GRANT …` de la migration RLS) et `npm test` pointé sur cette base de contrôle.
+- **Rôle de sauvegarde `erp_backup`** (créé le 25/12/2026 avec l'accord du propriétaire) : `erp_owner` est soumis à
+  FORCE RLS, donc `pg_dump` échoue avec lui. `erp_backup` : LOGIN, BYPASSRLS, NOINHERIT, 3 connexions au plus,
+  `default_transaction_read_only = on`, `USAGE` sur le schéma `erp_gestion` et `SELECT` sur ses tables et séquences
+  (y compris les futures, par `ALTER DEFAULT PRIVILEGES FOR ROLE erp_owner`). **Pas** de `pg_read_all_data` : ce rôle
+  aurait lu les autres applications. Vérifié : lecture de l'ERP OK, écriture refusée, autre schéma refusé
+  (« permission denied for schema »). Photo du catalogue avant/après : 0 changement. Son URL n'existe que dans
+  `.superpowers/deploy/railway.env.json` (clé `BACKUP`, ignoré par git).
+- **Sauvegarde quotidienne** : `node .superpowers/deploy/backup.mjs` (local, ignoré par git) lance
+  `pg_dump --format=custom --no-owner --schema=erp_gestion --extension=btree_gist` (l'extension `btree_gist`, installée
+  dans `erp_gestion`, sert à la contrainte `fiscal_year_no_overlap` et n'est pas incluse sans `--extension`), contrôle le
+  fichier avec `pg_restore --list`, l'écrit dans `C:\Users\HP\Documents\ERP-SAUVEGARDES` et garde 30 sauvegardes
+  quotidiennes + la première de chaque mois sur 12 mois. Tâche Windows « ERP Gestion - sauvegarde quotidienne », chaque
+  jour à 13 h (lancée au démarrage suivant si le PC était éteint). Les pièces jointes sont en base : elles sont incluses.
+- **Restauration testée le 25/12/2026** sur une base locale vide : `pg_restore --no-owner --no-privileges --exit-on-error
+  --dbname <base vide> erp-gestion-AAAA-MM-JJ.dump` → 0 erreur, 77 tables, 35 migrations, 70 politiques RLS, et le même
+  nombre de lignes que la production sur les 77 tables (914 lignes, 0 écart). Après une vraie restauration, recréer les
+  rôles et les droits (`GRANT …` de la migration RLS).
 - Les journaux d'audit ne sont jamais supprimés (conservation 10 ans, spec §10 bis).
 
 ## 7. Constat de l'inspection en lecture seule de PRACTICAL-GRACE (2026-12-21)
