@@ -1,5 +1,44 @@
 # État d'avancement
 
+## Loi 69-21 complète (PR #19, en ligne le 24/12/2026)
+
+Texte lu : BO n° 7204 du 15/06/2023 (version arabe). Règles, choix et sources : `docs/conformite/registre-reglementaire.md`,
+section « Délais de paiement ».
+
+### Fait
+
+- Champ d'application (art. 78-1) : chiffre d'affaires HT du dernier exercice dans *Paramètres › Entreprise* ; à
+  2 000 000 DH ou moins, entreprise non soumise et aucune amende. Plafond 60/120 jours maintenu pour tous (choix du
+  propriétaire).
+- Départ du délai (art. 78-2) : date de livraison sur la facture (par défaut celle du BL ou de la réception) ; facture
+  émise après la fin du mois de livraison : départ à la fin de ce mois ; facturation périodique (case sur les fiches
+  client et fournisseur) : départ le 1er du mois suivant ; établissement public : départ au constat du service fait,
+  saisi sur la facture validée.
+- Décret sectoriel : délai jusqu'à 180 jours, déclaré sous la responsabilité de l'utilisateur ; contrôle en base aligné.
+- Facture en litige devant le tribunal (vente et achat) : marquage journalisé, seule modification permise sur une
+  facture validée avec le constat du service fait.
+- Amende (art. 78-3) sur les factures fournisseurs : taux directeur de Bank Al-Maghrib + 0,85 % par mois commencé,
+  dispositions transitoires appliquées ; taux 2023 à 2026 ajoutés au référentiel fiscal, « non vérifiés ».
+- Déclaration trimestrielle (art. 78-4) : *Rapports › Délais de paiement*, écran, Excel et CSV, date limite, visa
+  requis et sanction encourue.
+
+### Vérification — sortie réelle du 24/12/2026
+
+tsc et eslint sans erreur ; Vitest 560/560 ; build OK ; Playwright 40/40 sur GitHub. Migration
+`20270102100000_loi_69_21_complete` appliquée en production : 0 changement hors du schéma erp_gestion.
+
+### Reste à faire
+
+- Super Admin : valider les taux de Bank Al-Maghrib sur bkam.ma (*Référentiel fiscal*).
+- Chaque entreprise : saisir son chiffre d'affaires.
+- Expert-comptable : confirmer les choix d'interprétation listés dans le registre.
+- Paiement CMI : après signature d'un contrat.
+
+## Bons de livraison et réceptions sans stock (PR #18, en ligne le 24/12/2026)
+
+Les menus Livraisons et Réceptions restent visibles quand le stock est désactivé (sociétés de services) ; seul le menu
+Stock est masqué.
+
 ## Vague D — Rapports et confort (branche `feat/vague-d-rapports-confort`, 24/12/2026)
 
 Règles et choix : `docs/conformite/registre-reglementaire.md`, section « Rapports, délais de paiement et confort ».
@@ -26,8 +65,8 @@ Règles et choix : `docs/conformite/registre-reglementaire.md`, section « Rappo
 - Modes de paiement (décision du propriétaire du 24/12/2026) : virement, chèque, effet et espèces seulement ; la
   carte n'est plus proposée (ni en caisse) tant qu'aucun contrat CMI n'est signé. Anciens enregistrements lisibles.
 - Paramètres de l'entreprise, carte « Activité » : type d'activité (services, commerce, industrie, BTP, autre) et
-  gestion avec ou sans stock. Sans stock : menus Stock, Livraisons et Réceptions masqués, pas de marge dans les
-  rapports. Société de services : nouveaux produits proposés en « Service ».
+  gestion avec ou sans stock. Sans stock : menu Stock masqué (Livraisons et Réceptions restent visibles depuis
+  la PR #18), pas de marge dans les rapports. Société de services : nouveaux produits proposés en « Service ».
 - Migrations additives : `20270101100500_activite_entreprise`, `20270101100000_pieces_jointes_delais`, `20270101100100_payment_term_permissions`,
   `20270101100200_rapports_tarifs_relances_api`, `20270101100300_api_key_lookup`,
   `20270101100400_payment_term_trigger`. Aucune donnée existante modifiée ni supprimée.

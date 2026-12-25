@@ -357,7 +357,7 @@ tant que le Super Admin ne les a pas confirmés sur bkam.ma. Un nouveau taux s'a
 | Texte | Loi n° 69-21 modifiant et complétant la loi n° 15-95 formant Code de commerce, promulguée par le dahir n° 1-23-40, publiée au BO du 15/06/2023 (articles 78-1 et suivants du Code de commerce) | — |
 | Délai à défaut d'accord | 60 jours à compter de la date d'exécution de la prestation ou de la livraison | Délai saisi limité à 60 jours sans convention ; une fiche existante au-delà de 60 jours sans convention se voit appliquer 60 jours aux échéances |
 | Délai convenu | 120 jours au plus, par accord écrit entre les parties | Au-delà de 60 jours (jusqu'à 120) : convention **scannée et jointe** (vérifiée puis validée par un membre habilité, 60 jours appliqués en attendant) ou **déclarée** par l'utilisateur qui coche qu'il en prend la responsabilité (décision du propriétaire du 24/12/2026) ; jamais plus de 120 jours (contrôle en base) |
-| Dérogations sectorielles | Délais différents possibles par décret pour certains secteurs (jusqu'à 180 jours selon les sources) | Non gérées dans cette version : 120 jours au plus pour tous |
+| Dérogations sectorielles | Délais différents possibles par décret pour certains secteurs (180 jours au plus, art. 78-2 ; voir la section détaillée d'après le BO n° 7204) | Gérées depuis le 24/12/2026 (PR #19) : référence du décret et délai maximum (121 à 180 jours) déclarés dans *Paramètres › Entreprise* sous la responsabilité de l'utilisateur ; sans décret, 120 jours au plus (contrôle en base) |
 
 Sources consultées le 24/12/2026 (secondaires) : sage.com/fr-ma (« Loi 69-21 sur les délais de paiement : ce qui va
 changer »), cms.law (« Réforme des délais de paiements au Maroc »), medias24.com (03/01/2025, délais de paiement),
